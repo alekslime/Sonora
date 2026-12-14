@@ -262,6 +262,24 @@ fun vibrantFromPixels(pixels: IntArray): Color? {
     )
 }
 
+/** [vibrantFromPixels] over a cover bitmap, sampled on a stride. */
+fun vibrantColor(art: ImageBitmap): Color? {
+    val w = art.width
+    val h = art.height
+    if (w <= 0 || h <= 0) return null
+    val pixels = IntArray(w * h)
+    art.readPixels(pixels, 0, 0, w, h)
+    val stride = 4
+    val sampled = IntArray(((w + stride - 1) / stride) * ((h + stride - 1) / stride))
+    var n = 0
+    for (y in 0 until h step stride) {
+        for (x in 0 until w step stride) {
+            sampled[n++] = pixels[y * w + x]
+        }
+    }
+    return vibrantFromPixels(sampled.copyOf(n))
+}
+
 /**
  * Remembers the pre-blurred backdrop bitmap, loading it off-thread on
  * first use. Null while loading; callers keep their gradient wash.

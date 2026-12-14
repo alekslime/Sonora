@@ -487,9 +487,14 @@ private fun ObsidianBackdrop(album: Album, accent: Color? = null, modifier: Modi
     val art = rememberBackdropArtwork(album)
     val colors = LocalSonoraColors.current
     val light = colors.isLight
-    val tintTarget = remember(album.artSeed, light) {
-        val hue = ((album.artSeed % 360 + 360) % 360).toFloat()
-        if (light) Color.hsv(hue, 0.30f, 0.92f) else Color.hsv(hue, 0.55f, 0.20f)
+    val tintTarget = remember(album.artSeed, light, accent) {
+        if (accent != null) {
+            // Real cover colour, pushed toward the canvas so text stays legible.
+            if (light) lerp(accent, Color.White, 0.72f) else lerp(accent, Color.Black, 0.74f)
+        } else {
+            val hue = ((album.artSeed % 360 + 360) % 360).toFloat()
+            if (light) Color.hsv(hue, 0.30f, 0.92f) else Color.hsv(hue, 0.55f, 0.20f)
+        }
     }
     val tint by animateColorAsState(tintTarget, animationSpec = tween(600), label = "backdrop-tint")
     val scrim = if (light) Color.White else Color.Black

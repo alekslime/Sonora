@@ -13,6 +13,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode as AnimRepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -948,6 +949,7 @@ private fun ObsidianSeekBar(
                         .clip(CircleShape)
                         .background(colors.content.copy(alpha = 0.22f)),
                 )
+                val thumb by animateDpAsState(if (scrubbing) 18.dp else 12.dp, label = "seek-thumb")
                 val fillBrush = if (accent != null) {
                     Brush.horizontalGradient(listOf(accent, colors.content))
                 } else {
@@ -956,7 +958,7 @@ private fun ObsidianSeekBar(
                 Box(
                     Modifier
                         .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                        .height(4.dp)
+                        .height(if (scrubbing) 6.dp else 4.dp)
                         .shadow(
                             6.dp,
                             CircleShape,
@@ -965,6 +967,17 @@ private fun ObsidianSeekBar(
                         )
                         .clip(CircleShape)
                         .background(fillBrush),
+                )
+                Box(
+                    Modifier
+                        .offset {
+                            val thumbPx = thumb.toPx()
+                            IntOffset((fraction.coerceIn(0f, 1f) * widthPx - thumbPx / 2f).toInt(), 0)
+                        }
+                        .size(thumb)
+                        .shadow(4.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(colors.content),
                 )
             }
         }

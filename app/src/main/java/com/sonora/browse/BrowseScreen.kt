@@ -60,7 +60,9 @@ import com.sonora.components.CoverArt
 import com.sonora.components.FastScroller
 import com.sonora.components.RowEnter
 import com.sonora.data.Album
+import com.sonora.data.AlbumSort
 import com.sonora.data.LibraryLists
+import com.sonora.data.LibrarySort
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.nowplaying.LikedEntry
 import com.sonora.nowplaying.LikedStore
@@ -73,12 +75,6 @@ import com.sonora.theme.contentInverse
 import com.sonora.theme.field
 import com.sonora.theme.wash
 import com.sonora.theme.SonoraShapes
-
-private enum class SortMode(val label: String) {
-    TITLE("Title"),
-    ARTIST("Artist"),
-    YEAR("Year"),
-}
 
 private enum class LibraryPane(val label: String) {
     TRACKS("Tracks"),
@@ -112,7 +108,7 @@ fun BrowseScreen(
     val type = LocalSonoraTypography.current
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     var query by rememberSaveable { mutableStateOf("") }
-    var sort by rememberSaveable { mutableStateOf(SortMode.TITLE) }
+    var sort by rememberSaveable { mutableStateOf(AlbumSort.TITLE) }
     var grid by rememberSaveable { mutableStateOf(false) }
     var pane by rememberSaveable { mutableStateOf(LibraryPane.TRACKS) }
     var naming by rememberSaveable { mutableStateOf(false) }
@@ -123,13 +119,7 @@ fun BrowseScreen(
                 it.title.contains(query, ignoreCase = true) ||
                 it.artist.contains(query, ignoreCase = true)
         }
-        .let { list ->
-            when (sort) {
-                SortMode.TITLE -> list.sortedBy { it.title }
-                SortMode.ARTIST -> list.sortedBy { it.artist }
-                SortMode.YEAR -> list.sortedByDescending { it.year }
-            }
-        }
+        .let { LibrarySort.albums(it, sort) }
     val visibleSongs = LibraryLists.allSongs(albums).filter {
         query.isBlank() ||
             it.album.tracks[it.trackIndex].title.contains(query, ignoreCase = true) ||

@@ -307,6 +307,14 @@ fun NowPlayingScreen(
         context.startActivity(Intent.createChooser(intent, null))
     }
 
+    val coverSwipe = rememberCoverSwipe(
+        trackIndex = state.trackIndex,
+        canNext = { state.previewNext() != null },
+        prevChangesTrack = { state.prevChangesTrack() },
+        onNext = { state.next() },
+        onPrev = { state.prev() },
+    )
+
     BoxWithConstraints(
         modifier
             .fillMaxSize()
@@ -327,7 +335,8 @@ fun NowPlayingScreen(
                         onOpenLiquid = onOpenLiquid,
                         modifier = Modifier
                             .fillMaxHeight()
-                            .aspectRatio(1f),
+                            .aspectRatio(1f)
+                            .then(coverSwipe),
                         glow = glassTint,
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
@@ -379,7 +388,8 @@ fun NowPlayingScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp)
-                        .aspectRatio(1f),
+                        .aspectRatio(1f)
+                        .then(coverSwipe),
                     glow = glassTint,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,

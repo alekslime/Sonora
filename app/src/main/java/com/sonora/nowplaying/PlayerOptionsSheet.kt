@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.WaterDrop
@@ -48,6 +49,7 @@ fun PlayerOptionsSheet(
     onOpenLiquidSettings: () -> Unit,
     onOpenPlus: () -> Unit = {},
     onShareTrack: () -> Unit = {},
+    onOpenSleep: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalSonoraColors.current
@@ -98,6 +100,13 @@ fun PlayerOptionsSheet(
             icon = Icons.Filled.PlaylistPlay,
             label = "Add to playlist",
             onClick = onOpenPlus,
+        )
+        OptionRow(
+            icon = Icons.Filled.Bedtime,
+            label = "Sleep timer",
+            value = if (SleepTimer.isActive) SleepTimer.format(SleepTimer.remainingMs) else "Off",
+            active = SleepTimer.isActive,
+            onClick = onOpenSleep,
         )
         OptionRow(
             icon = Icons.Filled.Share,

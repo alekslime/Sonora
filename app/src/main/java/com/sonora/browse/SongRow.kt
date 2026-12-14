@@ -27,6 +27,7 @@ import com.sonora.components.RowEnter
 import com.sonora.components.SwipeLeftActions
 import com.sonora.components.SwipeLike
 import com.sonora.components.rememberTapTick
+import com.sonora.data.artistOf
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.data.toMinSec
 import com.sonora.nowplaying.LikedEntry
@@ -87,7 +88,7 @@ fun SongRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        "${entry.album.artist}  •  ${track.durationMs.toMinSec()}",
+                        "${artistOf(entry)}  •  ${track.durationMs.toMinSec()}",
                         style = type.caption,
                         color = colors.ivoryDim,
                         maxLines = 1,

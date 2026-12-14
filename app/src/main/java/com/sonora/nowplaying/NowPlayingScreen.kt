@@ -785,6 +785,7 @@ private fun PlayerStack(
             Spacer(Modifier.height(16.dp))
         }
         ObsidianTransport(
+            accent = tint,
             isPlaying = state.isPlaying,
             onPrev = { state.prev() },
             onToggle = { state.toggle() },
@@ -986,6 +987,7 @@ private fun ObsidianSeekBar(
 
 @Composable
 private fun ObsidianTransport(
+    accent: Color?,
     isPlaying: Boolean,
     onPrev: () -> Unit,
     onToggle: () -> Unit,
@@ -1050,7 +1052,7 @@ private fun ObsidianTransport(
                                 alpha = 0.5f
                             }
                             .clip(CircleShape)
-                            .background(colors.content),
+                            .background(accent ?: colors.content),
                     )
                 }
             }

@@ -62,6 +62,10 @@ data class SonoraColors(
             ivoryDim = Color(0xFF55526E),
             ivoryFaint = Color(0xFF706D8C),
             hairline = Color(0xFFD9D6EA),
+            // Iris darkened so it holds 4.5:1 on the light canvas.
+            amber = Color(0xFF5B4BD6),
+            amberDeep = Color(0xFF4636B8),
+            amberGlow = Color(0x665B4BD6),
         )
     }
 }

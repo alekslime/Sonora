@@ -311,7 +311,7 @@ fun NowPlayingScreen(
             .fillMaxSize()
             .semantics { contentDescription = "Now playing" },
     ) {
-        ObsidianBackdrop(album = artAlbum)
+        ObsidianBackdrop(album = artAlbum, accent = glassTint)
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -482,7 +482,7 @@ fun NowPlayingScreen(
  * the hue gradient instead of rendering sharp behind the controls.
  */
 @Composable
-private fun ObsidianBackdrop(album: Album, modifier: Modifier = Modifier) {
+private fun ObsidianBackdrop(album: Album, accent: Color? = null, modifier: Modifier = Modifier) {
     // Pre-blurred once per album off-thread: no GPU blur in the frame path.
     val art = rememberBackdropArtwork(album)
     val colors = LocalSonoraColors.current

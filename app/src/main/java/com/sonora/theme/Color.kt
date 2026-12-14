@@ -27,7 +27,7 @@ data class SonoraColors(
     /** Secondary text — paper/40. */
     val ivoryDim: Color = Color(0xFFA7A3B8),
     /** Faint text, captions — paper/25. */
-    val ivoryFaint: Color = Color(0xFF6E6A85),
+    val ivoryFaint: Color = Color(0xFF8A86A3),
     /** Hairlines and dividers — ink/600. */
     val hairline: Color = Color(0xFF2B2B3D),
     /** Selection / brand — Iris, color/accent. (M0 name kept.) */

@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import com.sonora.components.rememberTapTick
 import com.sonora.theme.SonoraMotion
 import kotlinx.coroutines.delay
@@ -101,6 +104,14 @@ fun rememberCoverSwipe(
     }
 
     return Modifier
+        .semantics {
+            customActions = listOf(
+                CustomAccessibilityAction("Next track") {
+                    if (canNextNow()) { onNextNow(); true } else false
+                },
+                CustomAccessibilityAction("Previous track") { onPrevNow(); true },
+            )
+        }
         .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
         .graphicsLayer {
             translationX = offset.value

@@ -634,6 +634,7 @@ private fun ObsidianArtwork(
     album: Album,
     onOpenLiquid: () -> Unit,
     modifier: Modifier = Modifier,
+    glow: Color? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
@@ -651,7 +652,12 @@ private fun ObsidianArtwork(
     Box(
         heroModifier
             .then(modifier)
-            .shadow(12.dp, ArtShape, ambientColor = Color.Black, spotColor = Color.Black)
+            .shadow(
+                if (glow != null) 28.dp else 12.dp,
+                ArtShape,
+                ambientColor = glow ?: Color.Black,
+                spotColor = glow ?: Color.Black,
+            )
             .clip(ArtShape)
             .clickable(
                 role = Role.Button,

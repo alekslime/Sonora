@@ -327,6 +327,7 @@ fun NowPlayingScreen(
                         modifier = Modifier
                             .fillMaxHeight()
                             .aspectRatio(1f),
+                        glow = glassTint,
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
                     )
@@ -378,6 +379,7 @@ fun NowPlayingScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp)
                         .aspectRatio(1f),
+                    glow = glassTint,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                 )

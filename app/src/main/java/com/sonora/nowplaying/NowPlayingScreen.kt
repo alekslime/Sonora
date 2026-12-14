@@ -772,6 +772,7 @@ private fun PlayerStack(
         ObsidianSeekBar(
             state = state,
             onSeek = { state.seekTo((it * state.durationMs).toLong()) },
+            accent = tint,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(8.dp))
@@ -877,7 +878,12 @@ private fun TimeRow(state: NowPlayingState, badge: String, modifier: Modifier = 
 }
 
 @Composable
-private fun ObsidianSeekBar(state: NowPlayingState, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
+private fun ObsidianSeekBar(
+    state: NowPlayingState,
+    onSeek: (Float) -> Unit,
+    accent: Color? = null,
+    modifier: Modifier = Modifier,
+) {
     // Reads the clock here so the player body skips per-tick recomposition.
     val fraction = state.fraction
     val tick = rememberTapTick()

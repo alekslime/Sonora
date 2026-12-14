@@ -36,9 +36,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.remember
 import com.sonora.data.Album
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.data.toMinSec
+import com.sonora.data.vibrantColor
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.content
@@ -69,6 +71,7 @@ fun MiniPlayer(
     val art = rememberAlbumArtwork(artAlbum)
     val tick = rememberTapTick()
     val colors = LocalSonoraColors.current
+    val accent = remember(art) { art?.let(::vibrantColor) }
     val heroModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             Modifier.sharedElement(
@@ -85,7 +88,11 @@ fun MiniPlayer(
             .fillMaxWidth()
             .semantics { contentDescription = "Open Now Playing" },
         shape = MiniShape,
-        color = colors.frost,
+        color = if (accent != null) {
+            androidx.compose.ui.graphics.lerp(colors.frost, accent.copy(alpha = colors.frost.alpha), 0.4f)
+        } else {
+            colors.frost
+        },
     ) {
         Box {
             Row(

@@ -63,6 +63,7 @@ import com.sonora.data.Album
 import com.sonora.data.AlbumSort
 import com.sonora.data.LibraryLists
 import com.sonora.data.LibrarySort
+import com.sonora.data.SongSort
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.nowplaying.LikedEntry
 import com.sonora.nowplaying.LikedStore
@@ -109,6 +110,7 @@ fun BrowseScreen(
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(AlbumSort.TITLE) }
+    var songSort by rememberSaveable { mutableStateOf(SongSort.TITLE) }
     var grid by rememberSaveable { mutableStateOf(false) }
     var pane by rememberSaveable { mutableStateOf(LibraryPane.TRACKS) }
     var naming by rememberSaveable { mutableStateOf(false) }
@@ -125,7 +127,7 @@ fun BrowseScreen(
             it.album.tracks[it.trackIndex].title.contains(query, ignoreCase = true) ||
             it.album.artist.contains(query, ignoreCase = true) ||
             it.album.title.contains(query, ignoreCase = true)
-    }
+    }.let { LibrarySort.songs(it, songSort) }
     val visibleArtists = LibraryLists.artists(albums).filter {
         query.isBlank() || it.name.contains(query, ignoreCase = true)
     }
@@ -232,35 +234,43 @@ fun BrowseScreen(
                 if (visibleSongs.isEmpty()) {
                     EmptyPane("No songs match.")
                 } else {
-                    Box(Modifier.fillMaxSize()) {
-                        LazyColumn(
-                            state = tracksState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                        ) {
-                            itemsIndexed(
-                                visibleSongs,
-                                key = { _, entry -> "${entry.album.id}#${entry.trackIndex}" },
-                            ) { index, entry ->
-                                val key = remember(entry) {
-                                    LikedStore.keyFor(entry.album, entry.trackIndex)
+                    Column(Modifier.fillMaxSize()) {
+                        SortChipRow(
+                            entries = SongSort.entries,
+                            selected = songSort,
+                            label = { it.label },
+                            onSelect = { songSort = it },
+                        )
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            LazyColumn(
+                                state = tracksState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                            ) {
+                                itemsIndexed(
+                                    visibleSongs,
+                                    key = { _, entry -> "${entry.album.id}#${entry.trackIndex}" },
+                                ) { index, entry ->
+                                    val key = remember(entry) {
+                                        LikedStore.keyFor(entry.album, entry.trackIndex)
+                                    }
+                                    SongRow(
+                                        entry = entry,
+                                        onPlay = { onPlaySong(entry, visibleSongs) },
+                                        enterIndex = index,
+                                        liked = LikedStore.isLiked(key),
+                                        onSwipeLike = { LikedStore.toggle(key) },
+                                        onSwipeLeft = { onPlaySong(entry, visibleSongs) },
+                                        nowPlaying = key == sessionKey,
+                                    )
                                 }
-                                SongRow(
-                                    entry = entry,
-                                    onPlay = { onPlaySong(entry, visibleSongs) },
-                                    enterIndex = index,
-                                    liked = LikedStore.isLiked(key),
-                                    onSwipeLike = { LikedStore.toggle(key) },
-                                    onSwipeLeft = { onPlaySong(entry, visibleSongs) },
-                                    nowPlaying = key == sessionKey,
-                                )
                             }
+                            FastScroller(tracksState, sectionFor = {
+                                visibleSongs.getOrNull(it)?.let { song ->
+                                    LibrarySort.songSection(song, songSort)
+                                } ?: ""
+                            })
                         }
-                        FastScroller(tracksState, sectionFor = {
-                            visibleSongs.getOrNull(it)?.let { song ->
-                                song.album.tracks[song.trackIndex].title.firstOrNull()?.uppercase() ?: ""
-                            } ?: ""
-                        })
                     }
                 }
             }

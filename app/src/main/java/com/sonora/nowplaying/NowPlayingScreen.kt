@@ -111,6 +111,7 @@ import com.sonora.components.CoverArt
 import com.sonora.components.rememberTapTick
 import com.sonora.data.Album
 import com.sonora.data.averageColor
+import com.sonora.data.vibrantColor
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.data.rememberBackdropArtwork
 import com.sonora.data.toMinSec
@@ -198,7 +199,7 @@ fun NowPlayingScreen(
     }
     val artAlbum = remember(album.id, state.trackIndex) { artAlbumFor(state.trackIndex) }
     val heroArt = rememberAlbumArtwork(artAlbum)
-    val glassTint = remember(heroArt) { heroArt?.let(::averageColor) }
+    val glassTint = remember(heroArt) { heroArt?.let { vibrantColor(it) ?: averageColor(it) } }
     val engine = remember(album.id) { if (album.isReal) ServiceEngine.get(context) else null }
     // Service stopped alone (swiped away while paused) across a relaunch:
     // restart the session where it stood instead of commanding a ghost.

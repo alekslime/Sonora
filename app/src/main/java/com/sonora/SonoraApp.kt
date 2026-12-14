@@ -257,6 +257,11 @@ fun SonoraApp() {
                 }
             }
         }
+        // Sleep timer lives at the root so it still fires from the
+        // mini-player, Home or any other screen.
+        LaunchedEffect(Unit) {
+            com.sonora.nowplaying.SleepTimer.run { session?.pause() }
+        }
         val current = stack.last()
         // System bar glyphs follow the theme: dark icons on paper.
         val view = LocalView.current

@@ -25,6 +25,7 @@ tracking.
 - M16 — Cover-driven colour: vibrant accent from the art tints backdrop, glass, glow, seek bar and mini-player; lavender light theme; contrast pass. (done)
 - M17 — Library: case-insensitive sorting, sortable Tracks and Artists, Play all, scroller bubble follows the sort. (done)
 - M18 — Now Playing: swipe the cover to skip (tilt, fade, glide-in), with TalkBack actions. (done)
+- M19 — Now Playing redesign: shuffle/repeat on the transport, labelled glass dock, "playing from" header, app-wide sleep timer, seek-bar accessibility, rest-scale cover and breathing play glow. (done)
 
 ## Build
 

@@ -70,7 +70,7 @@ val LocalSonoraColors = staticCompositionLocalOf { SonoraColors() }
 
 /** Primary on-glass content: white in dark, ink in light. */
 val SonoraColors.content: Color
-    get() = if (isLight) Color(0xFF1C1A17) else Color.White
+    get() = if (isLight) Color(0xFF16152A) else Color.White
 
 /** Glyphs sitting on the primary disc: inverse of [content]. */
 val SonoraColors.contentInverse: Color
@@ -82,8 +82,8 @@ val SonoraColors.frost: Color
 
 /** Card wash over the canvas gradient. */
 val SonoraColors.wash: Color
-    get() = if (isLight) Color(0xFF1C1A17).copy(alpha = 0.05f) else Color.White.copy(alpha = 0.07f)
+    get() = if (isLight) Color(0xFF16152A).copy(alpha = 0.05f) else Color.White.copy(alpha = 0.07f)
 
 /** Field fill for inputs. */
 val SonoraColors.field: Color
-    get() = if (isLight) Color(0xFF1C1A17).copy(alpha = 0.07f) else Color.White.copy(alpha = 0.08f)
+    get() = if (isLight) Color(0xFF16152A).copy(alpha = 0.07f) else Color.White.copy(alpha = 0.08f)

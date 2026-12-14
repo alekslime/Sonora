@@ -325,35 +325,35 @@ fun BrowseScreen(
                     EmptyPane("No artists match.")
                 } else {
                     Column(Modifier.fillMaxSize()) {
-                    SortChipRow(
-                        entries = ArtistSort.entries,
-                        selected = artistSort,
-                        label = { it.label },
-                        onSelect = { artistSort = it },
-                    )
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        LazyColumn(
-                            state = artistsState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                        ) {
-                            itemsIndexed(visibleArtists, key = { _, artist -> artist.name }) { index, artist ->
-                                ArtistRow(
-                                    name = artist.name,
-                                    subtitle = "${artist.songCount} songs  •  " +
-                                        if (artist.albums.size == 1) "1 album" else "${artist.albums.size} albums",
-                                    album = artist.albums.first(),
-                                    onOpen = { onOpenArtist(artist.name) },
-                                    enterIndex = index,
-                                )
+                        SortChipRow(
+                            entries = ArtistSort.entries,
+                            selected = artistSort,
+                            label = { it.label },
+                            onSelect = { artistSort = it },
+                        )
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            LazyColumn(
+                                state = artistsState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                            ) {
+                                itemsIndexed(visibleArtists, key = { _, artist -> artist.name }) { index, artist ->
+                                    ArtistRow(
+                                        name = artist.name,
+                                        subtitle = "${artist.songCount} songs  •  " +
+                                            if (artist.albums.size == 1) "1 album" else "${artist.albums.size} albums",
+                                        album = artist.albums.first(),
+                                        onOpen = { onOpenArtist(artist.name) },
+                                        enterIndex = index,
+                                    )
+                                }
                             }
+                            FastScroller(artistsState, sectionFor = {
+                                visibleArtists.getOrNull(it)?.let { artist ->
+                                    LibrarySort.artistSection(artist, artistSort)
+                                } ?: ""
+                            })
                         }
-                        FastScroller(artistsState, sectionFor = {
-                            visibleArtists.getOrNull(it)?.let { artist ->
-                                LibrarySort.artistSection(artist, artistSort)
-                            } ?: ""
-                        })
-                    }
                     }
                 }
             }

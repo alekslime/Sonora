@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -240,6 +241,9 @@ fun BrowseScreen(
                             selected = songSort,
                             label = { it.label },
                             onSelect = { songSort = it },
+                            trailing = {
+                                PlayAllPill(onClick = { onPlaySong(visibleSongs.first(), visibleSongs) })
+                            },
                         )
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             LazyColumn(
@@ -504,6 +508,30 @@ private fun ArtistRow(name: String, subtitle: String, album: Album, onOpen: () -
         }
         Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = colors.ivoryFaint)
     }
+    }
+}
+
+/** Compact "play everything in this list" button. */
+@Composable
+private fun PlayAllPill(onClick: () -> Unit) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    Row(
+        Modifier
+            .clip(SonoraShapes.large)
+            .background(colors.content)
+            .clickable(role = Role.Button, onClickLabel = "Play all songs", onClick = onClick)
+            .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Filled.PlayArrow,
+            contentDescription = null,
+            tint = colors.contentInverse,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text("Play all".uppercase(), style = type.labelCaps, color = colors.contentInverse)
     }
 }
 

@@ -62,6 +62,7 @@ import com.sonora.components.FastScroller
 import com.sonora.components.RowEnter
 import com.sonora.data.Album
 import com.sonora.data.AlbumSort
+import com.sonora.data.ArtistSort
 import com.sonora.data.LibraryLists
 import com.sonora.data.LibrarySort
 import com.sonora.data.SongSort
@@ -112,6 +113,7 @@ fun BrowseScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(AlbumSort.TITLE) }
     var songSort by rememberSaveable { mutableStateOf(SongSort.TITLE) }
+    var artistSort by rememberSaveable { mutableStateOf(ArtistSort.NAME) }
     var grid by rememberSaveable { mutableStateOf(false) }
     var pane by rememberSaveable { mutableStateOf(LibraryPane.TRACKS) }
     var naming by rememberSaveable { mutableStateOf(false) }
@@ -131,7 +133,7 @@ fun BrowseScreen(
     }.let { LibrarySort.songs(it, songSort) }
     val visibleArtists = LibraryLists.artists(albums).filter {
         query.isBlank() || it.name.contains(query, ignoreCase = true)
-    }
+    }.let { LibrarySort.artists(it, artistSort) }
     val playlists = PlaylistsStore.lists.filter {
         query.isBlank() || it.name.contains(query, ignoreCase = true)
     }
@@ -322,7 +324,14 @@ fun BrowseScreen(
                 if (visibleArtists.isEmpty()) {
                     EmptyPane("No artists match.")
                 } else {
-                    Box(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize()) {
+                    SortChipRow(
+                        entries = ArtistSort.entries,
+                        selected = artistSort,
+                        label = { it.label },
+                        onSelect = { artistSort = it },
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
                         LazyColumn(
                             state = artistsState,
                             modifier = Modifier.fillMaxSize(),
@@ -340,8 +349,11 @@ fun BrowseScreen(
                             }
                         }
                         FastScroller(artistsState, sectionFor = {
-                            visibleArtists.getOrNull(it)?.name?.firstOrNull()?.uppercase() ?: ""
+                            visibleArtists.getOrNull(it)?.let { artist ->
+                                LibrarySort.artistSection(artist, artistSort)
+                            } ?: ""
                         })
+                    }
                     }
                 }
             }

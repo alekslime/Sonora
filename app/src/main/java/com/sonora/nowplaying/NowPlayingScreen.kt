@@ -498,7 +498,7 @@ private fun ObsidianBackdrop(album: Album, modifier: Modifier = Modifier) {
             .background(
                 Brush.verticalGradient(
                     0f to tint,
-                    0.5f to if (light) Color(0xFFF8F4EC) else Color(0xFF0B0B10),
+                    0.5f to if (light) Color(0xFFF8F7FD) else Color(0xFF0B0B10),
                     1f to if (light) colors.abyss else Color.Black,
                 ),
             ),

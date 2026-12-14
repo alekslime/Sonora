@@ -22,6 +22,7 @@ tracking.
 - M13 — Polish: serif display face, hero transitions, backdrop fade, shimmer covers, haptics, splash, wide adaptivity. (done)
 - M14 — Performance: pre-blurred cached backdrops, scoped ticker reads, installable release build. (done)
 - M15 — Light theme, marquee titles, fast scroller, scrub bubble, swipe-to-like, pull-to-rescan, skip toast, entrances, tinted glass. (done)
+- M16 — Cover-driven colour: vibrant accent from the art tints backdrop, glass, glow, seek bar and mini-player; lavender light theme; contrast pass. (done)
 
 ## Build
 

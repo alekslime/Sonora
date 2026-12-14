@@ -51,17 +51,17 @@ data class SonoraColors(
     val energy: Color get() = coral
 
     companion object {
-        /** Warm paper light scheme in the same voice. */
+        /** Cool lavender-paper light scheme: same ink-violet voice, daylight. */
         fun light() = SonoraColors(
             isLight = true,
-            obsidian = Color(0xFFF5F1E8),
-            abyss = Color(0xFFE8E2D4),
+            obsidian = Color(0xFFF4F3FB),
+            abyss = Color(0xFFE6E4F4),
             charcoal = Color(0xFFFFFFFF),
-            graphite = Color(0xFFEDE8DD),
-            ivory = Color(0xFF1C1A17),
-            ivoryDim = Color(0xFF6F695E),
-            ivoryFaint = Color(0xFFA8A094),
-            hairline = Color(0xFFDCD5C4),
+            graphite = Color(0xFFECEAF7),
+            ivory = Color(0xFF16152A),
+            ivoryDim = Color(0xFF55526E),
+            ivoryFaint = Color(0xFF706D8C),
+            hairline = Color(0xFFD9D6EA),
         )
     }
 }

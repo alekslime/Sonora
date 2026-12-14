@@ -178,7 +178,7 @@ fun MiniPlayer(
                             .fillMaxWidth(session.fraction.coerceIn(0f, 1f))
                             .height(3.dp)
                             .clip(CircleShape)
-                            .background(colors.content.copy(alpha = 0.85f)),
+                            .background(accent ?: colors.content.copy(alpha = 0.85f)),
                     )
                     Box(
                         Modifier

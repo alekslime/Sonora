@@ -265,29 +265,13 @@ fun BrowseScreen(
                 }
             }
             LibraryPane.ALBUMS -> {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    SortMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = sort == mode,
-                            onClick = { sort = mode },
-                            label = { Text(mode.label, style = type.caption) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = colors.content.copy(alpha = 0.06f),
-                                labelColor = colors.ivoryDim,
-                                selectedContainerColor = colors.content,
-                                selectedLabelColor = colors.contentInverse,
-                            ),
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    ViewToggle(grid = grid, onToggle = { grid = it })
-                }
+                SortChipRow(
+                    entries = AlbumSort.entries,
+                    selected = sort,
+                    label = { it.label },
+                    onSelect = { sort = it },
+                    trailing = { ViewToggle(grid = grid, onToggle = { grid = it }) },
+                )
                 if (visibleAlbums.isEmpty()) {
                     EmptyPane("No records match.")
                 } else if (grid) {
@@ -510,6 +494,42 @@ private fun ArtistRow(name: String, subtitle: String, album: Album, onOpen: () -
         }
         Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = colors.ivoryFaint)
     }
+    }
+}
+
+/** One row of sort chips with an optional trailing control. */
+@Composable
+private fun <T> SortChipRow(
+    entries: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    trailing: @Composable () -> Unit = {},
+) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        entries.forEach { entry ->
+            FilterChip(
+                selected = selected == entry,
+                onClick = { onSelect(entry) },
+                label = { Text(label(entry), style = type.caption) },
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = colors.content.copy(alpha = 0.06f),
+                    labelColor = colors.ivoryDim,
+                    selectedContainerColor = colors.content,
+                    selectedLabelColor = colors.contentInverse,
+                ),
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        trailing()
     }
 }
 

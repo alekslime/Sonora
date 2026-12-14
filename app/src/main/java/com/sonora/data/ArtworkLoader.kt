@@ -211,6 +211,58 @@ fun averageColor(art: ImageBitmap): Color {
 }
 
 /**
+ * Most vivid cover colour, for accents that follow the album. Buckets
+ * pixels by hue weighted by saturation x brightness, averages the winning
+ * bucket and lifts it into a range that reads on glass. Null for
+ * grayscale or near-black art. Pure over ARGB pixels.
+ */
+fun vibrantFromPixels(pixels: IntArray): Color? {
+    val buckets = 12
+    val weight = FloatArray(buckets)
+    val sumR = FloatArray(buckets)
+    val sumG = FloatArray(buckets)
+    val sumB = FloatArray(buckets)
+    for (px in pixels) {
+        val r = ((px shr 16) and 0xFF) / 255f
+        val g = ((px shr 8) and 0xFF) / 255f
+        val b = (px and 0xFF) / 255f
+        val max = maxOf(r, g, b)
+        val min = minOf(r, g, b)
+        val delta = max - min
+        if (max < 0.2f || delta <= 0f) continue
+        val sat = delta / max
+        if (sat < 0.25f) continue
+        val hue = when (max) {
+            r -> ((g - b) / delta + 6f) % 6f
+            g -> (b - r) / delta + 2f
+            else -> (r - g) / delta + 4f
+        } * 60f
+        val bucket = ((hue / 360f) * buckets).toInt().coerceIn(0, buckets - 1)
+        val w = sat * max
+        weight[bucket] += w
+        sumR[bucket] += r * w
+        sumG[bucket] += g * w
+        sumB[bucket] += b * w
+    }
+    var best = -1
+    for (i in 0 until buckets) {
+        if (weight[i] > 0f && (best < 0 || weight[i] > weight[best])) best = i
+    }
+    if (best < 0) return null
+    val r = sumR[best] / weight[best]
+    val g = sumG[best] / weight[best]
+    val b = sumB[best] / weight[best]
+    // Lift toward a bright, saturated accent: scale so the peak channel is 0.9.
+    val peak = maxOf(r, g, b).coerceAtLeast(0.001f)
+    val scale = 0.9f / peak
+    return Color(
+        (r * scale).coerceIn(0f, 1f),
+        (g * scale).coerceIn(0f, 1f),
+        (b * scale).coerceIn(0f, 1f),
+    )
+}
+
+/**
  * Remembers the pre-blurred backdrop bitmap, loading it off-thread on
  * first use. Null while loading; callers keep their gradient wash.
  */

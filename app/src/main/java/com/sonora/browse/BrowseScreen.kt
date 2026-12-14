@@ -299,7 +299,7 @@ fun BrowseScreen(
                             }
                         }
                         FastScroller(albumsState, sectionFor = {
-                            visibleAlbums.getOrNull(it)?.title?.firstOrNull()?.uppercase() ?: ""
+                            visibleAlbums.getOrNull(it)?.let { album -> LibrarySort.albumSection(album, sort) } ?: ""
                         })
                     }
                 }

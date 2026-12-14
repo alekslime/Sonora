@@ -948,13 +948,23 @@ private fun ObsidianSeekBar(
                         .clip(CircleShape)
                         .background(colors.content.copy(alpha = 0.22f)),
                 )
+                val fillBrush = if (accent != null) {
+                    Brush.horizontalGradient(listOf(accent, colors.content))
+                } else {
+                    Brush.horizontalGradient(listOf(colors.content, colors.content))
+                }
                 Box(
                     Modifier
                         .fillMaxWidth(fraction.coerceIn(0f, 1f))
                         .height(4.dp)
-                        .shadow(6.dp, CircleShape, ambientColor = colors.content.copy(alpha = 0.5f))
+                        .shadow(
+                            6.dp,
+                            CircleShape,
+                            ambientColor = (accent ?: colors.content).copy(alpha = 0.6f),
+                            spotColor = (accent ?: colors.content).copy(alpha = 0.6f),
+                        )
                         .clip(CircleShape)
-                        .background(colors.content),
+                        .background(fillBrush),
                 )
             }
         }

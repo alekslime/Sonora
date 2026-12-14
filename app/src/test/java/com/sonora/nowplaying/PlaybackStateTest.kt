@@ -24,6 +24,16 @@ class PlaybackStateTest {
     )
 
     @Test
+    fun prevChangesTrackOnlyAfterTheRestartWindow() {
+        val state = NowPlayingState(album(), 1)
+        assertTrue(state.prevChangesTrack())
+        state.seekTo(5_000L)
+        assertFalse(state.prevChangesTrack())
+        val first = NowPlayingState(album(), 0)
+        assertFalse(first.prevChangesTrack())
+    }
+
+    @Test
     fun startsPausedAtRequestedTrack() {
         val state = NowPlayingState(album(), 1)
         assertEquals(1, state.trackIndex)

@@ -9,10 +9,9 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Sonora Nova typography — twin of the Figma Sonora text styles.
- * Display face is Space Grotesk in Figma; on-device it resolves to
- * the platform grotesque (bundled-font hook: see SonoraFonts) with
- * the same ramp: Display 32/36 Bold -0.6, Headline 24/29 Medium,
- * Title 17 ExtraBold-ish, Body 15 Medium, caps labels + mono.
+ * Display face is the bundled Source Serif 4 (see SonoraFonts); UI text
+ * uses the platform sans. Ramp: Display 32/36 Bold -0.6, Headline 24/29
+ * Medium, Title 17 ExtraBold-ish, Body 15 Medium, caps labels + mono.
  */
 @Immutable
 data class SonoraTypography(

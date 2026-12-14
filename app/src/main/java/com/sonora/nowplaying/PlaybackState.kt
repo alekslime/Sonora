@@ -115,8 +115,14 @@ class NowPlayingState(album: Album, startTrackIndex: Int) {
         }
     }
 
+    /**
+     * True when [prev] would move to the previous track; false when it
+     * would only restart the current one (past the threshold, or first track).
+     */
+    fun prevChangesTrack(): Boolean = !(positionMs > RESTART_THRESHOLD_MS || trackIndex == 0)
+
     fun prev() {
-        if (positionMs > RESTART_THRESHOLD_MS || trackIndex == 0) {
+        if (!prevChangesTrack()) {
             positionMs = 0L
         } else {
             trackIndex -= 1

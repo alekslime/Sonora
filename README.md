@@ -24,6 +24,7 @@ tracking.
 - M15 — Light theme, marquee titles, fast scroller, scrub bubble, swipe-to-like, pull-to-rescan, skip toast, entrances, tinted glass. (done)
 - M16 — Cover-driven colour: vibrant accent from the art tints backdrop, glass, glow, seek bar and mini-player; lavender light theme; contrast pass. (done)
 - M17 — Library: case-insensitive sorting, sortable Tracks and Artists, Play all, scroller bubble follows the sort. (done)
+- M18 — Now Playing: swipe the cover to skip (tilt, fade, glide-in), with TalkBack actions. (done)
 
 ## Build
 

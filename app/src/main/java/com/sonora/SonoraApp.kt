@@ -10,7 +10,9 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -31,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -131,6 +134,52 @@ private val DestinationSaver = Saver<Destination, String>(
     },
 )
 
+private val Destination.isTab: Boolean
+    get() = this == Destination.Home || this == Destination.Browse || this == Destination.Liked
+
+/** Saver scope for turning a destination into its route key outside rememberSaveable. */
+private object SaverScopeStub : androidx.compose.runtime.saveable.SaverScope {
+    override fun canBeSaved(value: Any): Boolean = true
+}
+
+/** Stable string key for a destination (its saved route). */
+private fun routeOf(d: Destination): String = with(DestinationSaver) { SaverScopeStub.save(d) }!!
+
+/**
+ * Short, directional transitions: tabs cross-fade quickly, pushes slide
+ * in slightly from the right (pops reverse it), and Now Playing rises
+ * from below. Kept under 220ms so navigation never feels sluggish.
+ */
+private fun navTransition(
+    from: Destination,
+    to: Destination,
+    forward: Boolean,
+): ContentTransform {
+    val fast = tween<Float>(SonoraMotion.TAB_MILLIS)
+    return when {
+        to is Destination.NowPlaying ->
+            (slideInVertically(tween(SonoraMotion.PUSH_MILLIS, easing = SonoraMotion.EmphasisEasing)) { it / 10 } +
+                fadeIn(tween(SonoraMotion.PUSH_MILLIS)))
+                .togetherWith(fadeOut(tween(SonoraMotion.TAB_MILLIS)))
+        from is Destination.NowPlaying ->
+            fadeIn(tween(SonoraMotion.TAB_MILLIS))
+                .togetherWith(
+                    slideOutVertically(tween(SonoraMotion.PUSH_MILLIS)) { it / 10 } +
+                        fadeOut(tween(SonoraMotion.PUSH_MILLIS)),
+                )
+        from.isTab && to.isTab -> fadeIn(fast).togetherWith(fadeOut(fast))
+        else -> {
+            val dir = if (forward) 1 else -1
+            (slideInHorizontally(tween(SonoraMotion.PUSH_MILLIS, easing = SonoraMotion.EmphasisEasing)) { dir * it / 8 } +
+                fadeIn(tween(SonoraMotion.PUSH_MILLIS)))
+                .togetherWith(
+                    slideOutHorizontally(tween(SonoraMotion.PUSH_MILLIS)) { -dir * it / 12 } +
+                        fadeOut(tween(SonoraMotion.TAB_MILLIS)),
+                )
+        }
+    }
+}
+
 private val StackSaver = Saver<List<Destination>, ArrayList<String>>(
     save = { stack -> ArrayList(stack.map { with(DestinationSaver) { save(it)!! } }) },
     restore = { routes -> routes.map { DestinationSaver.restore(it)!! } },
@@ -209,7 +258,7 @@ fun SonoraApp() {
             PlaylistsStore.replace(SonoraPrefs.loadPlaylists(appContext))
             ThemeStore.replace(SonoraPrefs.loadTheme(appContext))
             SonoraPrefs.loadStats(appContext)?.let {
-                ListeningStats.replace(it.plays, it.ms, it.artists, it.tracks)
+                ListeningStats.replace(it.plays, it.ms, it.artists, it.tracks, it.dayPlays)
             }
             snapshot = SonoraPrefs.loadSnapshot(appContext)
             launch { snapshotFlow { AudioStudioStore.config }.collect { SonoraPrefs.saveStudio(appContext, it) } }
@@ -279,13 +328,28 @@ fun SonoraApp() {
             current is Destination.NowPlaying -> GestureContext.NOW_PLAYING
             else -> GestureContext.OTHER
         }
+        // Each destination keeps its own saved state (scroll positions,
+        // search text, sort) so switching tabs or coming back from a
+        // detail page lands exactly where you left.
+        val saveableStates = rememberSaveableStateHolder()
+        var navForward by remember { mutableStateOf(true) }
         fun push(destination: Destination) {
+            navForward = true
             stack = stack + destination
         }
         fun pop() {
-            if (stack.size > 1) stack = stack.dropLast(1)
+            if (stack.size > 1) {
+                navForward = false
+                val gone = stack.last()
+                stack = stack.dropLast(1)
+                if (gone !in stack && !gone.isTab) {
+                    saveableStates.removeState(routeOf(gone))
+                }
+            }
         }
         fun selectTab(tab: HomeTab) {
+            navForward = true
+            stack.filter { !it.isTab }.forEach { saveableStates.removeState(routeOf(it)) }
             stack = listOf(
                 when (tab) {
                     HomeTab.HOME -> Destination.Home
@@ -399,14 +463,16 @@ fun SonoraApp() {
                             AnimatedContent(
                         targetState = current,
                         transitionSpec = {
-                            (fadeIn(tween(SonoraMotion.SCREEN_MILLIS)) + scaleIn(tween(SonoraMotion.SCREEN_MILLIS), 0.985f))
-                                .togetherWith(fadeOut(tween(SonoraMotion.SCREEN_MILLIS)))
+                            navTransition(initialState, targetState, navForward)
                         },
                         label = "sonora-nav",
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
                     ) { destination ->
+                      saveableStates.SaveableStateProvider(
+                          routeOf(destination),
+                      ) {
                         when (destination) {
                             Destination.Home -> HomeScreen(
                                 albums = libraryAlbums,
@@ -441,7 +507,7 @@ fun SonoraApp() {
                                         playQueue(entry, context, QueueSpecs.liked(context.size))
                                     },
                                     session = session,
-                                    onOpenLibrary = { push(Destination.Browse) },
+                                    onOpenLibrary = { selectTab(HomeTab.LIBRARY) },
                                 )
                             }
                             is Destination.ArtistPage -> {
@@ -534,6 +600,7 @@ fun SonoraApp() {
                                 )
                             }
                         }
+                      }
                     }
                         val miniSession = session
                         AnimatedVisibility(

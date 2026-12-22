@@ -24,8 +24,14 @@ object SonoraMotion {
         easing = EmphasisEasing,
     )
 
-    /** Screen enter/exit. */
-    const val SCREEN_MILLIS = 240
+    /** Screen enter/exit (mini-player and overlays). */
+    const val SCREEN_MILLIS = 220
+
+    /** Tab-to-tab cross-fade: fast enough to feel instant. */
+    const val TAB_MILLIS = 120
+
+    /** Push/pop of detail pages and the player. */
+    const val PUSH_MILLIS = 200
 
     val EmphasisEasing: Easing = CubicBezierEasing(0.2f, 0.0f, 0.2f, 1.0f)
 }

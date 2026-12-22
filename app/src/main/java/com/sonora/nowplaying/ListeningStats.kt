@@ -100,6 +100,7 @@ object ListeningStats {
         totalMs = 0L
         artistPlays = emptyMap()
         trackPlays = emptyMap()
+        dayPlays = emptyMap()
     }
 
     fun record(artist: String, key: String, durationMs: Long) {

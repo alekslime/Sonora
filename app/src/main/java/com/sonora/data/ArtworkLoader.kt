@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.util.LruCache
+import android.util.Size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,39 +18,131 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * M1 artwork pipeline, M5-backed. Real albums load their embedded cover
- * art; anything without usable art (mock albums, missing tags, revoked
- * permission mid-scroll) falls back to deterministic procedural covers.
- * Loading always runs off the UI thread; covers are shared through a
- * small LRU so scrolling never reloads or reallocates per frame.
+ * Requested cover sizes, in pixels on the long edge. Every request is
+ * rounded up to one of these buckets, so a 52dp row and a 64dp row
+ * share one bitmap instead of decoding twice.
+ */
+object ArtSize {
+    /** List rows, mini-player, small cards. */
+    const val THUMB = 192
+    /** Grid tiles and shelf cards. */
+    const val CARD = 384
+    /** Album hero and Now Playing cover. */
+    const val HERO = 768
+
+    fun bucket(px: Int): Int = when {
+        px <= THUMB -> THUMB
+        px <= CARD -> CARD
+        else -> HERO
+    }
+}
+
+/**
+ * Artwork pipeline. Real albums load their embedded cover; anything
+ * without usable art (mock albums, missing tags, revoked permission)
+ * falls back to deterministic procedural covers.
  *
- * M14: entries are keyed by album and size, and the player backdrop
- * gets its own pre-blurred bitmaps — the heavy blur runs once per
- * album off-thread instead of on the GPU every frame.
+ * Performance notes, since covers drive most of the scrolling cost:
+ * - The system's cached MediaStore thumbnail is tried first (API 29+),
+ *   which is far cheaper than opening the file with a retriever.
+ * - Embedded pictures decode with inSampleSize, never at full size.
+ * - The cache is bounded by bytes (1/8 of the heap), not by count, so
+ *   a long list of thumbnails stays resident while scrolling back.
+ * - Concurrent requests for one cover share a single load, and loads
+ *   run on a small pool so a fling cannot spawn dozens of decoders.
+ * - Accent colours and pre-blurred backdrops are computed once per
+ *   album off the main thread and cached next to the bitmaps.
  */
 object ArtworkCache {
-    private const val MAX_ENTRIES = 24
     private const val MAX_BACKDROPS = 8
     private const val BACKDROP_PX = 160
     private const val BACKDROP_BLUR_RADIUS = 5
 
-    private val cache = object : LruCache<String, ImageBitmap>(MAX_ENTRIES) {}
-    private val backdrops = object : LruCache<String, ImageBitmap>(MAX_BACKDROPS) {}
+    private val cacheBytes: Int =
+        (Runtime.getRuntime().maxMemory() / 8).coerceIn(16L * 1024 * 1024, 96L * 1024 * 1024).toInt()
+
+    private val cache = object : LruCache<String, ImageBitmap>(cacheBytes) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
+    }
+    private val backdrops = LruCache<String, ImageBitmap>(MAX_BACKDROPS)
+    private val accents = ConcurrentHashMap<String, Color>()
+    private val noAccent: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Albums known to have no embedded art: skip straight to procedural. */
+    private val noArt: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    private val inFlight = ConcurrentHashMap<String, Deferred<ImageBitmap>>()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val loaderDispatcher = Dispatchers.IO.limitedParallelism(4)
+    private val scope = CoroutineScope(SupervisorJob() + loaderDispatcher)
 
     fun get(albumId: String, sizePx: Int): ImageBitmap? =
-        synchronized(cache) { cache.get(key(albumId, sizePx)) }
+        cache.get(key(albumId, ArtSize.bucket(sizePx)))
 
+    /** Cached cover or a shared in-flight load of it. Never throws. */
+    suspend fun load(context: Context, album: Album, sizePx: Int): ImageBitmap {
+        val bucket = ArtSize.bucket(sizePx)
+        val key = key(album.id, bucket)
+        cache.get(key)?.let { return it }
+        val appContext = context.applicationContext
+        val fresh = CompletableDeferred<ImageBitmap>()
+        val existing = inFlight.putIfAbsent(key, fresh)
+        if (existing != null) return existing.await()
+        scope.launch {
+            val art = try {
+                decode(appContext, album, bucket)
+            } catch (_: Throwable) {
+                ArtworkGenerator.generate(album.artSeed, bucket).asImageBitmap()
+            }
+            cache.put(key, art)
+            inFlight.remove(key)
+            fresh.complete(art)
+        }
+        return fresh.await()
+    }
+
+    /** Blocking variant for callers already on a worker thread. */
     fun getOrLoad(context: Context, album: Album, sizePx: Int): ImageBitmap {
-        val key = key(album.id, sizePx)
-        synchronized(cache) { cache.get(key)?.let { return it } }
-        val art = loadEmbeddedArt(context, album, sizePx)
-            ?: ArtworkGenerator.generate(album.artSeed, sizePx).asImageBitmap()
-        synchronized(cache) { cache.put(key, art) }
+        val bucket = ArtSize.bucket(sizePx)
+        val key = key(album.id, bucket)
+        cache.get(key)?.let { return it }
+        val art = decode(context.applicationContext, album, bucket)
+        cache.put(key, art)
         return art
+    }
+
+    private fun decode(context: Context, album: Album, bucket: Int): ImageBitmap {
+        val bitmap = loadRealBitmap(context, album, bucket)
+            ?: ArtworkGenerator.generate(album.artSeed, bucket)
+        return bitmap.asImageBitmap()
+    }
+
+    /**
+     * Vivid cover colour for tints, or null for grey art. Computed from
+     * the thumbnail once per album and cached; null while unknown.
+     */
+    fun cachedAccent(albumId: String): Color? = accents[albumId]
+
+    fun accentKnown(albumId: String): Boolean = accents.containsKey(albumId) || albumId in noAccent
+
+    suspend fun accent(context: Context, album: Album): Color? {
+        accents[album.id]?.let { return it }
+        if (album.id in noAccent) return null
+        val thumb = load(context, album, ArtSize.THUMB)
+        val color = vibrantColor(thumb) ?: averageColor(thumb)
+        if (color != null) accents[album.id] = color else noAccent += album.id
+        return color
     }
 
     /**
@@ -57,40 +151,62 @@ object ArtworkCache {
      * out of the frame path on every API level.
      */
     fun getBackdrop(context: Context, album: Album): ImageBitmap {
-        synchronized(backdrops) { backdrops.get(album.id)?.let { return it } }
-        val bitmap = loadEmbeddedBitmap(context, album, BACKDROP_PX)
+        backdrops.get(album.id)?.let { return it }
+        val bitmap = loadRealBitmap(context.applicationContext, album, BACKDROP_PX)
             ?: ArtworkGenerator.generate(album.artSeed, BACKDROP_PX)
         val art = blurBitmap(bitmap, BACKDROP_BLUR_RADIUS).asImageBitmap()
-        synchronized(backdrops) { backdrops.put(album.id, art) }
+        backdrops.put(album.id, art)
         return art
     }
 
-    fun evictAll() = synchronized(cache) {
+    fun evictAll() {
         cache.evictAll()
-        synchronized(backdrops) { backdrops.evictAll() }
+        backdrops.evictAll()
+        accents.clear()
+        noAccent.clear()
+        noArt.clear()
     }
 
-    private fun key(albumId: String, sizePx: Int) = "$albumId@$sizePx"
+    private fun key(albumId: String, bucket: Int) = "$albumId@$bucket"
 
-    /**
-     * Embedded picture of the album's representative track, downscaled to
-     * [sizePx] on the long edge. Null for mock albums and every failure.
-     */
-    private fun loadEmbeddedArt(context: Context, album: Album, sizePx: Int): ImageBitmap? {
-        return loadEmbeddedBitmap(context, album, sizePx)?.asImageBitmap()
-    }
-
-    private fun loadEmbeddedBitmap(context: Context, album: Album, sizePx: Int): Bitmap? {
-        val bytes = embeddedBytes(context, album) ?: return null
-        val full = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-        return scaleDown(full, sizePx)
-    }
-
-    private fun embeddedBytes(context: Context, album: Album): ByteArray? {
+    /** Real cover for [album] scaled to about [sizePx], or null. */
+    private fun loadRealBitmap(context: Context, album: Album, sizePx: Int): Bitmap? {
         val artUri = album.artUri ?: return null
+        if (album.id in noArt) return null
+        val uri = Uri.parse(artUri)
+        val bitmap = systemThumbnail(context, uri, sizePx) ?: embeddedBitmap(context, uri, sizePx)
+        if (bitmap == null) noArt += album.id
+        return bitmap
+    }
+
+    /** MediaStore's own cached thumbnail; cheap when the system has it. */
+    private fun systemThumbnail(context: Context, uri: Uri, sizePx: Int): Bitmap? {
+        if (Build.VERSION.SDK_INT < 29) return null
+        return try {
+            val thumb = context.contentResolver.loadThumbnail(uri, Size(sizePx, sizePx), null)
+            scaleDown(thumb, sizePx)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun embeddedBitmap(context: Context, uri: Uri, sizePx: Int): Bitmap? {
+        val bytes = embeddedBytes(context, uri) ?: return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val longest = maxOf(bounds.outWidth, bounds.outHeight)
+        if (longest <= 0) return null
+        var sample = 1
+        while (longest / (sample * 2) >= sizePx) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
+        return scaleDown(decoded, sizePx)
+    }
+
+    private fun embeddedBytes(context: Context, uri: Uri): ByteArray? {
         val retriever = MediaMetadataRetriever()
         return try {
-            retriever.setDataSource(context, Uri.parse(artUri))
+            retriever.setDataSource(context, uri)
             retriever.embeddedPicture
         } catch (_: Exception) {
             null
@@ -111,9 +227,9 @@ object ArtworkCache {
     private fun blurBitmap(src: Bitmap, radius: Int): Bitmap {
         val w = src.width
         val h = src.height
-        var input = IntArray(w * h)
+        val input = IntArray(w * h)
         src.getPixels(input, 0, w, 0, 0, w, h)
-        var output = IntArray(w * h)
+        val output = IntArray(w * h)
         repeat(2) {
             blurPass(input, output, w, h, radius, horizontal = true)
             blurPass(output, input, w, h, radius, horizontal = false)
@@ -167,20 +283,36 @@ object ArtworkCache {
 
 /**
  * Remembers an album cover, loading it asynchronously on first use.
- * Returns null while loading so callers can show a seeded placeholder.
+ * Returns null while loading so callers can show a placeholder. Pass
+ * [ArtSize.THUMB] for rows: it is several times cheaper than the hero.
  */
 @Composable
-fun rememberAlbumArtwork(album: Album, sizePx: Int = 512): ImageBitmap? {
+fun rememberAlbumArtwork(album: Album, sizePx: Int = ArtSize.HERO): ImageBitmap? {
     val context = LocalContext.current
-    var art by remember(album.id, sizePx) { mutableStateOf(ArtworkCache.get(album.id, sizePx)) }
+    val bucket = ArtSize.bucket(sizePx)
+    var art by remember(album.id, bucket) { mutableStateOf(ArtworkCache.get(album.id, bucket)) }
     if (art == null) {
-        LaunchedEffect(album.id, sizePx) {
-            art = withContext(Dispatchers.IO) {
-                ArtworkCache.getOrLoad(context, album, sizePx)
-            }
+        LaunchedEffect(album.id, bucket) {
+            art = ArtworkCache.load(context, album, bucket)
         }
     }
     return art
+}
+
+/**
+ * Remembers the cover's accent colour (vivid hue, else the average).
+ * Null while it is being computed.
+ */
+@Composable
+fun rememberAlbumAccent(album: Album): Color? {
+    val context = LocalContext.current
+    var accent by remember(album.id) { mutableStateOf(ArtworkCache.cachedAccent(album.id)) }
+    if (accent == null && !ArtworkCache.accentKnown(album.id)) {
+        LaunchedEffect(album.id) {
+            accent = ArtworkCache.accent(context, album)
+        }
+    }
+    return accent
 }
 
 /**
@@ -290,7 +422,7 @@ fun rememberBackdropArtwork(album: Album): ImageBitmap? {
     var art by remember(album.id) { mutableStateOf<ImageBitmap?>(null) }
     if (art == null) {
         LaunchedEffect(album.id) {
-            art = withContext(Dispatchers.IO) {
+            art = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 ArtworkCache.getBackdrop(context, album)
             }
         }

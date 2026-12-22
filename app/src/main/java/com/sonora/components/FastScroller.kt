@@ -11,10 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -120,21 +116,12 @@ fun BoxScope.FastScroller(
 }
 
 /**
- * M15 row entrance: a short fade-and-rise staggered by index. Rows
- * keep their state once in, so the motion plays on first load only.
+ * Former M15 row entrance. AnimatedVisibility(visible = true) starts
+ * already visible, so it never animated and only cost every row an
+ * extra transition. Kept as a plain wrapper for call sites.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun RowEnter(index: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    AnimatedVisibility(
-        visible = true,
-        enter = fadeIn(
-            animationSpec = tween(220, delayMillis = index.coerceIn(0, 8) * 30),
-        ) + slideInVertically(
-            animationSpec = tween(220, delayMillis = index.coerceIn(0, 8) * 30),
-            initialOffsetY = { it / 6 },
-        ),
-        label = "row-enter",
-    ) {
-        Box(modifier) { content() }
-    }
+    Box(modifier) { content() }
 }

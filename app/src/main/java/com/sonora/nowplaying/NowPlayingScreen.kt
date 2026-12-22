@@ -89,6 +89,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.border
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,6 +113,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -129,8 +134,8 @@ import androidx.core.content.ContextCompat
 import com.sonora.components.CoverArt
 import com.sonora.components.rememberTapTick
 import com.sonora.data.Album
-import com.sonora.data.averageColor
-import com.sonora.data.vibrantColor
+import com.sonora.data.rememberAlbumAccent
+import com.sonora.data.ArtSize
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.data.rememberBackdropArtwork
 import com.sonora.data.toMinSec
@@ -149,6 +154,14 @@ import com.sonora.theme.rememberSonoraScale
 import com.sonora.theme.scaled
 
 private val ArtShape = RoundedCornerShape(28.dp)
+
+private data class Persisted(
+    val track: Int,
+    val position: Long,
+    val playing: Boolean,
+    val shuffle: Boolean,
+    val repeat: RepeatMode,
+)
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 private val DockShape = RoundedCornerShape(30.dp)
 
@@ -248,8 +261,7 @@ fun NowPlayingScreen(
         adopted ?: localState
     }
     val artAlbum = remember(album.id, state.trackIndex) { artAlbumFor(state.trackIndex) }
-    val heroArt = rememberAlbumArtwork(artAlbum)
-    val glassTint = remember(heroArt) { heroArt?.let { vibrantColor(it) ?: averageColor(it) } }
+    val glassTint = rememberAlbumAccent(artAlbum)
     val engine = remember(album.id) { if (album.isReal) ServiceEngine.get(context) else null }
     // Service stopped alone (swiped away while paused) across a relaunch:
     // restart the session where it stood instead of commanding a ghost.
@@ -281,12 +293,19 @@ fun NowPlayingScreen(
             )
         }
     }
-    LaunchedEffect(state.trackIndex, state.positionMs, state.isPlaying, state.shuffle, state.repeatMode) {
-        persistedTrack = state.trackIndex
-        persistedPosition = state.positionMs
-        persistedPlaying = state.isPlaying
-        persistedShuffle = state.shuffle
-        persistedRepeat = state.repeatMode
+    // Mirrors the session into saved state without reading the clock in
+    // composition: a 10 Hz position read here used to recompose the
+    // entire player on every tick.
+    LaunchedEffect(state) {
+        snapshotFlow {
+            Persisted(state.trackIndex, state.positionMs, state.isPlaying, state.shuffle, state.repeatMode)
+        }.collect {
+            persistedTrack = it.track
+            persistedPosition = it.position
+            persistedPlaying = it.playing
+            persistedShuffle = it.shuffle
+            persistedRepeat = it.repeat
+        }
     }
     // Queue strategy follows shuffle and gapless; startAlbum owns the
     // initial queue, so the first run only records what was applied.
@@ -527,7 +546,7 @@ fun NowPlayingScreen(
             LyricsView(
                 album = artAlbum,
                 trackIndex = state.trackIndex,
-                positionMs = state.positionMs,
+                positionMs = { state.positionMs },
                 onDismiss = { lyricsOpen = false },
             )
         }
@@ -752,7 +771,7 @@ private fun ObsidianArtwork(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    val art = rememberAlbumArtwork(album)
+    val art = rememberAlbumArtwork(album, ArtSize.HERO)
     // The cover settles back slightly while paused and springs forward on
     // play, like a record being set down; the shadow scales with it.
     val restScale by animateFloatAsState(
@@ -778,7 +797,7 @@ private fun ObsidianArtwork(
                 scaleY = restScale
             }
             .shadow(
-                if (glow != null) 28.dp else 12.dp,
+                if (glow != null) 24.dp else 12.dp,
                 ArtShape,
                 ambientColor = glow ?: Color.Black,
                 spotColor = glow ?: Color.Black,
@@ -788,53 +807,18 @@ private fun ObsidianArtwork(
                 role = Role.Button,
                 onClickLabel = "Open Liquid visualizer",
                 onClick = onOpenLiquid,
-            )
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .pointerInput("longpress") {
-                detectTapGestures(onLongPress = { onOpenLiquid() })
-            }
-            .drawWithContent {
-                drawContent()
-                // True alpha dissolve: the card's own pixels fade out,
-                // so the bottom corners melt into the backdrop instead
-                // of just darkening. DstIn on an offscreen layer keeps
-                // every pixel where the mask is opaque and erases where
-                // it is transparent — no black overlay involved.
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to Color.Black,
-                        0.55f to Color.Black,
-                        0.78f to Color.Black.copy(alpha = 0.5f),
-                        1f to Color.Transparent,
-                    ),
-                    blendMode = BlendMode.DstIn,
-                )
-            },
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        // Stacked rotating artwork: three cards — the front one is the
-        // hero, the two behind sit slightly offset and rotated so the
-        // stack has a 3-D feel.
-        listOf(0, -6, -12).forEach { offsetDp ->
-            Crossfade(targetState = art, animationSpec = tween(600), label = "hero-art-$offsetDp") { current ->
-                CoverArt(
-                    art = current,
-                    fallbackLetter = album.title.firstOrNull()?.uppercase() ?: "",
-                    contentDescription = if (offsetDp == 0) "Cover art for ${album.title}" else null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .offset {
-                            IntOffset(
-                                (offsetDp * 4).dp.toPx().toInt(),
-                                (-offsetDp * 2).dp.toPx().toInt(),
-                            )
-                        }
-                        .graphicsLayer {
-                            rotationY = offsetDp * 0.7f
-                            alpha = if (offsetDp == 0) 1f else 0.82f
-                        },
-                )
-            }
+        // One layer: the old three-card stack with an offscreen alpha
+        // mask cost three crossfades and a saveLayer every frame.
+        Crossfade(targetState = art, animationSpec = tween(320), label = "hero-art") { current ->
+            CoverArt(
+                art = current,
+                fallbackLetter = album.title.firstOrNull()?.uppercase() ?: "",
+                contentDescription = "Cover art for ${album.title}",
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
@@ -977,12 +961,13 @@ private fun TimeRow(state: NowPlayingState, badge: String, modifier: Modifier = 
     val type = LocalSonoraTypography.current
     val colors = LocalSonoraColors.current
     val scale = rememberSonoraScale()
+    // Whole seconds only: the clock ticks at 10 Hz but the labels change
+    // once a second, so this row recomposes once a second.
+    val elapsedMs by remember(state) { derivedStateOf { state.positionMs / 1000 * 1000 } }
+    val durationMs = state.durationMs
+    val timeStyle = type.caption.copy(fontSize = (12.0f * scale).sp, fontFeatureSettings = "tnum")
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            state.positionMs.toMinSec(),
-            style = type.caption.copy(fontSize = (12.0f * scale).sp, fontFeatureSettings = "tnum"),
-            color = colors.content.copy(alpha = 0.6f),
-        )
+        Text(elapsedMs.toMinSec(), style = timeStyle, color = colors.content.copy(alpha = 0.6f))
         Spacer(Modifier.weight(1f))
         Icon(
             Icons.Filled.GraphicEq,
@@ -998,13 +983,19 @@ private fun TimeRow(state: NowPlayingState, badge: String, modifier: Modifier = 
         )
         Spacer(Modifier.weight(1f))
         Text(
-            "-${(state.durationMs - state.positionMs).coerceAtLeast(0L).toMinSec()}",
-            style = type.caption.copy(fontSize = (12.0f * scale).sp, fontFeatureSettings = "tnum"),
+            "-${(durationMs - elapsedMs).coerceAtLeast(0L).toMinSec()}",
+            style = timeStyle,
             color = colors.content.copy(alpha = 0.6f),
         )
     }
 }
 
+/**
+ * Seek bar drawn in the draw phase: the 10 Hz clock invalidates one
+ * draw call instead of recomposing and re-laying-out the bar. Dragging
+ * previews the target and seeks once on release, so the engine is not
+ * flooded with seeks (which stuttered audio).
+ */
 @Composable
 private fun ObsidianSeekBar(
     state: NowPlayingState,
@@ -1012,14 +1003,18 @@ private fun ObsidianSeekBar(
     accent: Color? = null,
     modifier: Modifier = Modifier,
 ) {
-    // Reads the clock here so the player body skips per-tick recomposition.
-    val fraction = state.fraction
     val tick = rememberTapTick()
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val density = LocalDensity.current
     var scrubbing by remember { mutableStateOf(false) }
-    var scrubFraction by remember { mutableFloatStateOf(fraction) }
+    var scrubFraction by remember { mutableFloatStateOf(0f) }
+    val seconds by remember(state) { derivedStateOf { state.positionMs / 1000 } }
+    val thumbScale by animateFloatAsState(if (scrubbing) 1.5f else 1f, label = "seek-thumb")
+    val trackColor = colors.content.copy(alpha = 0.22f)
+    val fillStart = accent ?: colors.content
+    val fillEnd = colors.content
+    val knob = colors.content
     Column(modifier.fillMaxWidth()) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(26.dp)) {
             if (scrubbing) {
@@ -1041,82 +1036,63 @@ private fun ObsidianSeekBar(
                 }
             }
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().height(44.dp)) {
-            val widthPx = constraints.maxWidth.toFloat()
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .pointerInput("tap", widthPx) {
-                        detectTapGestures { offset ->
-                            tick(); onSeek((offset.x / widthPx).coerceIn(0f, 1f))
-                        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        tick(); onSeek((offset.x / size.width).coerceIn(0f, 1f))
                     }
-                    .pointerInput("drag", widthPx) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { start ->
-                                scrubbing = true
-                                scrubFraction = (start.x / widthPx).coerceIn(0f, 1f)
-                            },
-                            onDragEnd = { scrubbing = false },
-                            onDragCancel = { scrubbing = false },
-                        ) { change, _ ->
-                            val f = (change.position.x / widthPx).coerceIn(0f, 1f)
-                            scrubFraction = f
-                            onSeek(f)
-                            change.consume()
-                        }
-                    }
-                    .semantics {
-                        contentDescription = "Seek"
-                        stateDescription =
-                            "${(fraction * state.durationMs).toLong().toMinSec()} of ${state.durationMs.toMinSec()}"
-                        progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
-                        setProgress { target ->
-                            onSeek(target.coerceIn(0f, 1f))
-                            true
-                        }
-                    },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(colors.content.copy(alpha = 0.22f)),
-                )
-                val thumb by animateDpAsState(if (scrubbing) 18.dp else 12.dp, label = "seek-thumb")
-                val fillBrush = if (accent != null) {
-                    Brush.horizontalGradient(listOf(accent, colors.content))
-                } else {
-                    Brush.horizontalGradient(listOf(colors.content, colors.content))
                 }
-                Box(
-                    Modifier
-                        .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                        .height(if (scrubbing) 6.dp else 4.dp)
-                        .shadow(
-                            6.dp,
-                            CircleShape,
-                            ambientColor = (accent ?: colors.content).copy(alpha = 0.6f),
-                            spotColor = (accent ?: colors.content).copy(alpha = 0.6f),
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { start ->
+                            scrubbing = true
+                            scrubFraction = (start.x / size.width).coerceIn(0f, 1f)
+                        },
+                        onDragEnd = {
+                            onSeek(scrubFraction)
+                            scrubbing = false
+                        },
+                        onDragCancel = { scrubbing = false },
+                    ) { change, _ ->
+                        scrubFraction = (change.position.x / size.width).coerceIn(0f, 1f)
+                        change.consume()
+                    }
+                }
+                .semantics {
+                    val position = seconds * 1000
+                    val fraction = if (state.durationMs > 0) position.toFloat() / state.durationMs else 0f
+                    contentDescription = "Seek"
+                    stateDescription = "${position.toMinSec()} of ${state.durationMs.toMinSec()}"
+                    progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+                    setProgress { target ->
+                        onSeek(target.coerceIn(0f, 1f))
+                        true
+                    }
+                }
+                .drawBehind {
+                    val f = if (scrubbing) scrubFraction else state.fraction
+                    val h = (if (scrubbing) 6.dp else 4.dp).toPx()
+                    val cy = size.height / 2f
+                    val radius = CornerRadius(h / 2f)
+                    drawRoundRect(trackColor, Offset(0f, cy - h / 2f), Size(size.width, h), radius)
+                    val w = size.width * f.coerceIn(0f, 1f)
+                    if (w > 0f) {
+                        drawRoundRect(
+                            Brush.horizontalGradient(listOf(fillStart, fillEnd), endX = size.width),
+                            Offset(0f, cy - h / 2f),
+                            Size(w, h),
+                            radius,
                         )
-                        .clip(CircleShape)
-                        .background(fillBrush),
-                )
-                Box(
-                    Modifier
-                        .offset {
-                            val thumbPx = thumb.toPx()
-                            IntOffset((fraction.coerceIn(0f, 1f) * widthPx - thumbPx / 2f).toInt(), 0)
-                        }
-                        .size(thumb)
-                        .shadow(4.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(colors.content),
-                )
-            }
-        }
+                    }
+                    val r = 6.dp.toPx() * thumbScale
+                    val x = w.coerceIn(r, size.width - r)
+                    drawCircle(Color.Black.copy(alpha = 0.22f), r + 1.5.dp.toPx(), Offset(x, cy + 1.dp.toPx()))
+                    drawCircle(knob, r, Offset(x, cy))
+                },
+        )
     }
 }
 

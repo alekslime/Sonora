@@ -40,7 +40,14 @@ import androidx.compose.runtime.remember
 import com.sonora.data.Album
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.data.toMinSec
-import com.sonora.data.vibrantColor
+import com.sonora.data.ArtSize
+import com.sonora.data.rememberAlbumAccent
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.content
@@ -68,10 +75,10 @@ fun MiniPlayer(
     artAlbum: Album = session.album,
 ) {
     val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(artAlbum)
+    val art = rememberAlbumArtwork(artAlbum, ArtSize.THUMB)
     val tick = rememberTapTick()
     val colors = LocalSonoraColors.current
-    val accent = remember(art) { art?.let(::vibrantColor) }
+    val accent = rememberAlbumAccent(artAlbum)
     val heroModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             Modifier.sharedElement(
@@ -147,55 +154,64 @@ fun MiniPlayer(
                     }
                 }
             }
-            Column(
-                Modifier
+            MiniProgress(
+                session = session,
+                color = accent ?: colors.content.copy(alpha = 0.85f),
+                modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        session.positionMs.toMinSec(),
-                        style = type.caption.copy(fontSize = 11.sp),
-                        color = colors.content.copy(alpha = 0.6f),
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        session.durationMs.toMinSec(),
-                        style = type.caption.copy(fontSize = 11.sp),
-                        color = colors.content.copy(alpha = 0.6f),
-                    )
-                }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .clip(CircleShape),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(session.fraction.coerceIn(0f, 1f))
-                            .height(3.dp)
-                            .clip(CircleShape)
-                            .background(accent ?: colors.content.copy(alpha = 0.85f)),
-                    )
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(CircleShape)
-                            .pointerInput("seek") {
-                                detectTapGestures { offset ->
-                                    if (session.durationMs > 0) {
-                                        val fraction = (offset.x / size.width).coerceIn(0f, 1f)
-                                        session.seekTo((fraction * session.durationMs).toLong())
-                                    }
-                                }
-                            },
-                    )
-                }
-            }
+            )
         }
+    }
+}
+
+/**
+ * Times and progress hairline. Isolated so the 10 Hz clock touches only
+ * this: the labels recompose once a second, the bar redraws in the
+ * draw phase without recomposing anything.
+ */
+@Composable
+private fun MiniProgress(session: NowPlayingState, color: Color, modifier: Modifier = Modifier) {
+    val type = LocalSonoraTypography.current
+    val colors = LocalSonoraColors.current
+    val elapsedMs by remember(session) { derivedStateOf { session.positionMs / 1000 * 1000 } }
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                elapsedMs.toMinSec(),
+                style = type.caption.copy(fontSize = 11.sp, fontFeatureSettings = "tnum"),
+                color = colors.content.copy(alpha = 0.6f),
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                session.durationMs.toMinSec(),
+                style = type.caption.copy(fontSize = 11.sp, fontFeatureSettings = "tnum"),
+                color = colors.content.copy(alpha = 0.6f),
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .pointerInput(session) {
+                    detectTapGestures { offset ->
+                        if (session.durationMs > 0) {
+                            val fraction = (offset.x / size.width).coerceIn(0f, 1f)
+                            session.seekTo((fraction * session.durationMs).toLong())
+                        }
+                    }
+                }
+                .drawBehind {
+                    val w = size.width * session.fraction
+                    if (w > 0f) {
+                        drawRoundRect(
+                            color,
+                            size = Size(w, size.height),
+                            cornerRadius = CornerRadius(size.height / 2f),
+                        )
+                    }
+                },
+        )
     }
 }

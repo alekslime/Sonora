@@ -36,9 +36,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -188,8 +192,7 @@ fun HomeScreen(
                     album = session.album,
                     trackTitle = session.track.title,
                     artistLine = rememberQueueArtist(session.album, session.trackIndex, albums),
-                    fraction = session.fraction,
-                    positionMs = session.positionMs,
+                    positionMs = { session.positionMs },
                     durationMs = session.track.durationMs,
                     onResume = onResumeSession,
                     modifier = Modifier.padding(horizontal = 20.dp),
@@ -202,8 +205,7 @@ fun HomeScreen(
                 ContinueCard(
                     album = snapshotAlbum,
                     trackTitle = snapshot.trackTitles.getOrElse(snapshot.trackIndex) { snapshotAlbum.title },
-                    fraction = snapshot.positionMs.toFloat() / total,
-                    positionMs = snapshot.positionMs,
+                    positionMs = { snapshot.positionMs },
                     durationMs = total,
                     onResume = {
                         onResumeSnapshot(
@@ -325,11 +327,11 @@ private fun rememberSnapshotAlbum(snapshot: PlaybackSnapshot?, albums: List<Albu
 private fun ContinueCard(
     album: Album,
     trackTitle: String,
-    fraction: Float,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
     artistLine: String = album.artist,
-    positionMs: Long = 0L,
+    /** Read in draw/derived scopes only, never in this composable. */
+    positionMs: () -> Long = { 0L },
     durationMs: Long = 0L,
 ) {
     val colors = LocalSonoraColors.current
@@ -375,25 +377,31 @@ private fun ContinueCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(8.dp))
+                val trackTint = colors.content.copy(alpha = 0.18f)
+                val fillTint = if (light) colors.amber else colors.content
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(3.dp)
-                        .clip(CircleShape)
-                        .background(colors.content.copy(alpha = 0.18f)),
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                            .height(3.dp)
-                            .clip(CircleShape)
-                            .background(if (light) colors.amber else colors.content),
-                    )
-                }
+                        .drawBehind {
+                            val radius = CornerRadius(size.height / 2f)
+                            drawRoundRect(trackTint, cornerRadius = radius)
+                            val f = if (durationMs > 0) {
+                                (positionMs().toFloat() / durationMs).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+                            if (f > 0f) {
+                                drawRoundRect(fillTint, size = Size(size.width * f, size.height), cornerRadius = radius)
+                            }
+                        },
+                )
                 if (durationMs > 0) {
                     Spacer(Modifier.height(2.dp))
+                    val position by rememberUpdatedState(positionMs)
+                    val elapsed by remember { derivedStateOf { position() / 1000 * 1000 } }
                     Text(
-                        "${positionMs.toMinSec()} of ${durationMs.toMinSec()}",
+                        "${elapsed.toMinSec()} of ${durationMs.toMinSec()}",
                         style = type.caption,
                         color = colors.ivoryFaint,
                     )

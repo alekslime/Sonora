@@ -13,8 +13,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -33,7 +35,7 @@ import com.sonora.theme.content
 fun LyricsView(
     album: Album,
     trackIndex: Int,
-    positionMs: Long,
+    positionMs: () -> Long,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -53,8 +55,13 @@ fun LyricsView(
         }
         return
     }
-    val current = remember(positionMs) {
-        lines.indexOfLast { it.startMs <= positionMs }.coerceAtLeast(0)
+    // Derived so the 10 Hz clock only recomposes when the line changes.
+    val position by rememberUpdatedState(positionMs)
+    val current by remember(lines) {
+        derivedStateOf {
+            val now = position()
+            lines.indexOfLast { it.startMs <= now }.coerceAtLeast(0)
+        }
     }
     val listState = rememberLazyListState()
     LaunchedEffect(current) {

@@ -176,7 +176,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
 
 /**
  * M10 analyzer readout: whether the visualizer is hearing live audio
- * or running on the mock, with the session and capture age that
+ * or idle (paused, or demo playback on the mock), with the session and capture age that
  * prove it. Recomposes on every capture while live.
  */
 @Composable
@@ -190,7 +190,7 @@ private fun SignalReadout(modifier: Modifier = Modifier) {
     val (status, tint) = when {
         live != null && ageMs != null && ageMs < 500L -> "Live" to colors.mint
         live != null -> "Stale" to colors.sun
-        else -> "Mock" to colors.ivoryDim
+        else -> "Idle" to colors.ivoryDim
     }
     Column(modifier.fillMaxWidth()) {
         Text("Signal".uppercase(), style = type.labelCaps, color = colors.ivoryFaint)

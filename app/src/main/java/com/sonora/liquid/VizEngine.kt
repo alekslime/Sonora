@@ -12,9 +12,8 @@ const val VIZ_CYCLE_MS = 12_000L
 const val VIZ_FADE_MS = 1_500L
 
 /**
- * Frame-rate band follower. The analyzer publishes at ~20 Hz, so the
- * renderer interpolates toward the latest reading every frame: instant
- * attack for kick response, slower release so decays glide. Pure.
+ * Frame-rate band follower: eases toward each new reading every frame,
+ * fast attack for kick response, slower release so decays glide. Pure.
  */
 fun smoothBand(
     current: Float,

@@ -1,5 +1,6 @@
 package com.sonora.liquid
 
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,38 +17,46 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 
 /**
- * M9 show canvas, M10 signal. Runs the frame clock (shared by every
- * equation so transitions stay seamless), follows the analyzer
- * readings between captures for kick-fast response, and crossfades
- * the outgoing and incoming equations on GPU-composited layers. Band
- * levels are smoothed; the waveform and spectrum pass through raw so
- * the picture never lags the music.
+ * M9 show canvas, M20 sync. Runs one frame clock shared by every
+ * equation (so transitions stay seamless) and pulls the signal from
+ * [source] on every display frame: the live tap already blends frames
+ * to the audible instant, so the picture moves at the screen's rate.
+ *
+ * Smoothing state persists across frames (it used to reset on every
+ * capture, which is why levels jumped instead of gliding): levels rise
+ * almost instantly so kicks land on the beat, and fall slower so the
+ * motion stays liquid.
  */
 @Composable
 fun VizCanvas(
     show: VizShow,
-    signal: VizSignal,
+    source: (Long) -> VizSignal,
     config: LiquidConfig,
     motionEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     var timeSec by remember { mutableFloatStateOf(0f) }
-    var smooth by remember(signal.bands) { mutableStateOf(signal.bands) }
-    val latestBands by rememberUpdatedState(signal.bands)
+    val initial = remember { source(SystemClock.elapsedRealtime()) }
+    var render by remember { mutableStateOf(initial) }
+    val currentSource by rememberUpdatedState(source)
     LaunchedEffect(motionEnabled) {
+        var bands = render.bands
+        val spectrum = render.frame.spectrum.copyOf()
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
-            val dtMs = (now - last) / 1_000_000L
+            val dt = ((now - last) / 1_000_000_000f).coerceIn(0f, 0.1f)
             last = now
-            smooth = smoothBands(smooth, latestBands, dtMs / 1000f)
-            // Autonomous drift freezes under reduced motion; the mass
-            // still responds subtly as band levels change with the music.
-            if (motionEnabled) timeSec += dtMs / 1000f
-            show.frame(dtMs)
+            val raw = currentSource(SystemClock.elapsedRealtime())
+            bands = smoothBands(bands, raw.bands, dt, attackPerSec = 30f, releasePerSec = 8f)
+            smoothSpectrum(spectrum, raw.frame.spectrum, dt)
+            render = VizSignal(bands, raw.frame.copy(spectrum = spectrum.copyOf()))
+            // Autonomous drift freezes under reduced motion; the picture
+            // still answers the music.
+            if (motionEnabled) timeSec += dt
+            show.frame((dt * 1000f).toLong())
         }
     }
-    val render = remember(signal, smooth) { signal.copy(bands = smooth) }
     val outgoing = show.outgoing
     Box(modifier.fillMaxSize()) {
         VizModeLayer(
@@ -66,6 +75,22 @@ fun VizCanvas(
                 alpha = show.fade,
             )
         }
+    }
+}
+
+/**
+ * Per-bin follower for the spectrum: near-instant rise, slower fall.
+ * Mutates [current] in place. Pure.
+ */
+fun smoothSpectrum(
+    current: FloatArray,
+    target: FloatArray,
+    dtSec: Float,
+    attackPerSec: Float = 40f,
+    releasePerSec: Float = 10f,
+) {
+    for (i in current.indices) {
+        current[i] = smoothBand(current[i], target.getOrElse(i) { 0f }, dtSec, attackPerSec, releasePerSec)
     }
 }
 

@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -12,7 +11,13 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -24,7 +29,6 @@ import com.sonora.MainActivity
 import com.sonora.R
 import com.sonora.data.PlaybackSnapshot
 import com.sonora.data.SonoraPrefs
-import com.sonora.liquid.SpectrumAnalyzer
 import com.sonora.nowplaying.EngineHandle
 import com.sonora.nowplaying.NowPlayingState
 import com.sonora.nowplaying.RepeatMode
@@ -81,7 +85,8 @@ class SonoraPlaybackService : MediaSessionService() {
 
     private var effectsFront = StudioEffects()
     private var effectsBack = StudioEffects()
-    private val analyzer = SpectrumAnalyzer()
+    // One PCM tap per player; the visualizer follows the audible one.
+    private val taps = HashMap<ExoPlayer, AudioTap>()
 
     private var fade: FadeRun? = null
 
@@ -95,6 +100,7 @@ class SonoraPlaybackService : MediaSessionService() {
         back = buildPlayer()
         front.addListener(playerListener(front))
         back.addListener(playerListener(back))
+        VizFeed.active = taps[front]
         val contentIntent = PendingIntent.getActivity(
             this,
             0,
@@ -111,15 +117,6 @@ class SonoraPlaybackService : MediaSessionService() {
         setMediaNotificationProvider(provider)
         scope.launch { ensureStudio() }
         scope.launch {
-            snapshotFlow { analyzer.bands }.collect { PlaybackHub.publishBands(it) }
-        }
-        scope.launch {
-            snapshotFlow { analyzer.signal }.collect { it?.let(PlaybackHub::publishVizSignal) }
-        }
-        scope.launch {
-            snapshotFlow { analyzer.active }.collect { PlaybackHub.publishVizActive(it) }
-        }
-        scope.launch {
             while (isActive) {
                 delay(POLL_MS)
                 poll()
@@ -127,8 +124,23 @@ class SonoraPlaybackService : MediaSessionService() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     private fun buildPlayer(): ExoPlayer {
-        return ExoPlayer.Builder(this)
+        val tap = AudioTap()
+        // The tap sits in the audio sink after gapless trimming, so it
+        // sees exactly the samples that will be played.
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(
+                context: android.content.Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink = DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .setAudioProcessors(arrayOf(TeeAudioProcessor(tap)))
+                .build()
+        }
+        return ExoPlayer.Builder(this, renderers)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -143,6 +155,8 @@ class SonoraPlaybackService : MediaSessionService() {
                 repeatMode = Player.REPEAT_MODE_OFF
                 shuffleModeEnabled = false
                 volume = 1f
+                tap.bind(this)
+                taps[this] = tap
             }
     }
 
@@ -223,7 +237,7 @@ class SonoraPlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         scope.cancel()
-        analyzer.release()
+        VizFeed.active = null
         effectsFront.release()
         effectsBack.release()
         session.release()
@@ -505,7 +519,6 @@ class SonoraPlaybackService : MediaSessionService() {
                 effectsFront.attach(audioSessionId)
                 effectsFront.apply(studio)
                 PlaybackHub.publishAudioSession(audioSessionId)
-                analyzer.attach(audioSessionId)
             } else {
                 effectsBack.attach(audioSessionId)
                 effectsBack.apply(studio)
@@ -554,11 +567,27 @@ class SonoraPlaybackService : MediaSessionService() {
         maybeStartFade()
         tickFade()
         val tick = ++pollTicks
-        // Analyzer watch: a failed attach or stalled captures retry here.
-        if (tick % 10 == 0) analyzer.ensureAttached(front.audioSessionId, SystemClock.elapsedRealtime())
+        // Visualizer clock: the taps extrapolate between these reads.
+        taps[front]?.updateClock()
+        taps[back]?.updateClock()
+        publishVizReadout()
         // Position freshness for resume: a kill loses at most this window
         // on top of the event-driven saves.
         if (tick % SNAPSHOT_TICKS == 0 && front.isPlaying) persistSnapshot()
+    }
+
+    /** Low-rate copy of the live signal for the Liquid settings readout. */
+    private fun publishVizReadout() {
+        val tap = taps[front] ?: return
+        val now = SystemClock.elapsedRealtime()
+        val live = tap.isLive(now)
+        PlaybackHub.publishVizActive(live)
+        if (live) {
+            tap.sample(now)?.let {
+                PlaybackHub.publishVizSignal(it)
+                PlaybackHub.publishBands(it.bands)
+            }
+        }
     }
 
     private fun maybeStartFade() {
@@ -625,7 +654,7 @@ class SonoraPlaybackService : MediaSessionService() {
         applyVolumes()
         PlaybackHub.publishPosition(front.currentPosition)
         PlaybackHub.publishAudioSession(front.audioSessionId)
-        analyzer.attach(front.audioSessionId)
+        VizFeed.active = taps[front]
         PlaybackHub.emitTransition(run.targetIndex)
         publishFormat()
         prefetchNextArt(run.targetIndex)

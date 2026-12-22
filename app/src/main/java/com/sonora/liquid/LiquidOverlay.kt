@@ -1,6 +1,5 @@
 package com.sonora.liquid
 
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -15,10 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,13 +31,11 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sonora.nowplaying.NowPlayingState
-import com.sonora.playback.PlaybackHub
-import com.sonora.theme.LocalSonoraColors
+import com.sonora.playback.VizFeed
 import com.sonora.theme.LocalSonoraTypography
 import kotlinx.coroutines.delay
 
-/** Live captures older than this yield to the mock signal. */
-private const val LIVE_STALE_MS = 500L
+private val QuietSignal = VizSignal(Bands.Ambient, VizFrame.flat())
 
 /**
  * M3 Liquid overlay, M9 show. Full-screen and temporary: a tap returns
@@ -55,27 +52,23 @@ fun LiquidOverlay(
     motionEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val config = LiquidConfigStore.config
     BackHandler(onBack = onExit)
 
-    // Live signal rides the hub from the service analyzer while its
-    // captures are fresh; anything else (demo playback, dead analyzer,
-    // no session) falls back to the mock or a flat frame.
-    val sessionId = session?.audioSessionId ?: 0
-    val liveSignal by PlaybackHub.vizSignal.collectAsState()
-    val signal = run {
-        val live = liveSignal
-        if (sessionId != 0 && live != null &&
-            SystemClock.elapsedRealtime() - live.frame.atMs < LIVE_STALE_MS
-        ) {
-            return@run live
-        }
-        if (session != null) {
-            MockSpectrum.signal(session.positionMs, session.isPlaying)
-        } else {
-            VizSignal(Bands.Ambient, VizFrame.flat())
+    // Pulled every display frame. Real music reads the PCM tap at the
+    // audible position (never the mock: a fake show over real music is
+    // what made it feel disconnected); paused or not yet decoded falls
+    // to quiet so the picture settles. Demo playback keeps the mock.
+    val currentSession by rememberUpdatedState(session)
+    val source: (Long) -> VizSignal = remember {
+        { nowMs ->
+            val s = currentSession
+            when {
+                s == null -> QuietSignal
+                s.album.isReal -> VizFeed.active?.sample(nowMs) ?: QuietSignal
+                else -> MockSpectrum.signal(s.positionMs, s.isPlaying)
+            }
         }
     }
 
@@ -144,7 +137,7 @@ fun LiquidOverlay(
                 }
             },
     ) {
-        VizCanvas(show = show, signal = signal, config = config, motionEnabled = motionEnabled)
+        VizCanvas(show = show, source = source, config = config, motionEnabled = motionEnabled)
         if (hintVisible) {
             Column(
                 modifier = Modifier

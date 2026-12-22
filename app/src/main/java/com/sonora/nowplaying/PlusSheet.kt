@@ -1,5 +1,6 @@
 package com.sonora.nowplaying
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -90,8 +91,8 @@ fun PlusSheet(
             }
         }
         Text(
-            "Playlists".uppercase(),
-            style = type.labelCaps,
+            "Playlists",
+            style = type.caption.copy(fontWeight = FontWeight.SemiBold),
             color = colors.ivoryFaint,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )
@@ -154,8 +155,8 @@ fun PlusSheet(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Create".uppercase(),
-                    style = type.labelCaps,
+                    "Create",
+                    style = type.body.copy(fontWeight = FontWeight.SemiBold),
                     color = if (draft.isBlank()) colors.ivoryFaint else colors.contentInverse,
                     modifier = Modifier
                         .clip(SonoraShapes.small)

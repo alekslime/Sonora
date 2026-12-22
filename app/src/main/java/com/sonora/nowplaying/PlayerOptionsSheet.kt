@@ -1,6 +1,6 @@
 package com.sonora.nowplaying
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,37 +9,44 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sonora.components.CoverArt
+import com.sonora.components.QuickToggle
+import com.sonora.components.SheetDivider
+import com.sonora.components.SheetGroup
+import com.sonora.components.SheetRow
+import com.sonora.data.Album
+import com.sonora.data.ArtSize
+import com.sonora.data.rememberAlbumArtwork
 import com.sonora.liquid.LiquidConfigStore
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
-import com.sonora.theme.content
-import com.sonora.theme.SonoraShapes
 import com.sonora.theme.ThemeStore
 
 /**
- * M8 options sheet behind the player's "..." button: shuffle, repeat,
- * appearance, Liquid entry points and the playing track's format readout.
+ * The player's "..." sheet: which song it is about, three quick toggles
+ * (shuffle, repeat, sleep), then grouped actions in glass cards and the
+ * file's format at the foot.
  */
 @Composable
 fun PlayerOptionsSheet(
@@ -51,125 +58,140 @@ fun PlayerOptionsSheet(
     onShareTrack: () -> Unit = {},
     onOpenSleep: () -> Unit = {},
     modifier: Modifier = Modifier,
+    artAlbum: Album = state.album,
+    artist: String = state.track.artist ?: state.album.artist,
 ) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
-    ) {
+    val art = rememberAlbumArtwork(artAlbum, ArtSize.THUMB)
+    Column(modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(SonoraShapes.small)
-                .clickable(
-                    role = Role.Switch,
-                    onClickLabel = if (state.shuffle) "Turn shuffle off" else "Turn shuffle on",
-                    onClick = { state.toggleShuffle() },
-                )
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(start = 24.dp, end = 24.dp, bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Shuffle, contentDescription = null, tint = colors.ivory, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(16.dp))
-            Text("Shuffle", style = type.body, color = colors.ivory, modifier = Modifier.weight(1f))
-            Switch(
-                checked = state.shuffle,
-                onCheckedChange = { state.toggleShuffle() },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.content,
-                    checkedTrackColor = colors.content.copy(alpha = 0.4f),
-                    uncheckedThumbColor = colors.content.copy(alpha = 0.6f),
-                    uncheckedTrackColor = colors.content.copy(alpha = 0.18f),
-                ),
+            CoverArt(
+                art = art,
+                fallbackLetter = "",
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(14.dp)),
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    state.track.title,
+                    style = type.title.copy(fontWeight = FontWeight.Bold),
+                    color = colors.ivory,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "$artist · ${artAlbum.title}",
+                    style = type.caption,
+                    color = colors.ivoryDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            QuickToggle(
+                icon = Icons.Filled.Shuffle,
+                label = "Shuffle",
+                state = if (state.shuffle) "On" else "Off",
+                active = state.shuffle,
+                onClick = { state.toggleShuffle() },
+            )
+            QuickToggle(
+                icon = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                label = "Repeat",
+                state = when (state.repeatMode) {
+                    RepeatMode.OFF -> "Off"
+                    RepeatMode.ALL -> "All"
+                    RepeatMode.ONE -> "One song"
+                },
+                active = state.repeatMode != RepeatMode.OFF,
+                onClick = { state.cycleRepeat() },
+            )
+            QuickToggle(
+                icon = Icons.Filled.Bedtime,
+                label = "Sleep",
+                state = if (SleepTimer.isActive) SleepTimer.format(SleepTimer.remainingMs) else "Off",
+                active = SleepTimer.isActive,
+                onClick = onOpenSleep,
             )
         }
-        OptionRow(
-            icon = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-            label = "Repeat",
-            value = when (state.repeatMode) {
-                RepeatMode.OFF -> "Off"
-                RepeatMode.ALL -> "All"
-                RepeatMode.ONE -> "One"
-            },
-            active = state.repeatMode != RepeatMode.OFF,
-            onClick = { state.cycleRepeat() },
-        )
-        OptionRow(
-            icon = Icons.AutoMirrored.Filled.PlaylistPlay,
-            label = "Add to playlist",
-            onClick = onOpenPlus,
-        )
-        OptionRow(
-            icon = Icons.Filled.Bedtime,
-            label = "Sleep timer",
-            value = if (SleepTimer.isActive) SleepTimer.format(SleepTimer.remainingMs) else "Off",
-            active = SleepTimer.isActive,
-            onClick = onOpenSleep,
-        )
-        OptionRow(
-            icon = Icons.Filled.Share,
-            label = "Share track",
-            onClick = onShareTrack,
-        )
-        OptionRow(
-            icon = Icons.Filled.Palette,
-            label = "Appearance",
-            value = ThemeStore.mode.label,
-            onClick = { ThemeStore.cycle() },
-        )
-        OptionRow(
-            icon = Icons.Filled.WaterDrop,
-            label = "Liquid visualizer",
-            value = LiquidConfigStore.config.mode.label,
-            onClick = onOpenLiquid,
-        )
-        OptionRow(
-            icon = Icons.Filled.Settings,
-            label = "Liquid settings",
-            onClick = onOpenLiquidSettings,
-        )
+        Spacer(Modifier.height(16.dp))
+        SheetGroup {
+            SheetRow(
+                icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                title = "Add to playlist",
+                onClick = onOpenPlus,
+                trailing = { Chevron() },
+            )
+            SheetDivider()
+            SheetRow(
+                icon = Icons.Filled.Share,
+                title = "Share track",
+                subtitle = "Send the file to another app",
+                onClick = onShareTrack,
+                iconTint = colors.sky,
+                trailing = { Chevron() },
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        SheetGroup(title = "Visuals") {
+            SheetRow(
+                icon = Icons.Filled.WaterDrop,
+                title = "Liquid visualizer",
+                subtitle = LiquidConfigStore.config.mode.label,
+                onClick = onOpenLiquid,
+                iconTint = colors.mint,
+                trailing = { Chevron() },
+            )
+            SheetDivider()
+            SheetRow(
+                icon = Icons.Filled.Settings,
+                title = "Visualizer settings",
+                onClick = onOpenLiquidSettings,
+                iconTint = colors.mint,
+                trailing = { Chevron() },
+            )
+            SheetDivider()
+            SheetRow(
+                icon = Icons.Filled.Palette,
+                title = "Appearance",
+                subtitle = ThemeStore.mode.label,
+                onClick = { ThemeStore.cycle() },
+                iconTint = colors.sun,
+            )
+        }
         if (formatLine != null) {
             Text(
                 formatLine,
                 style = type.mono,
                 color = colors.ivoryFaint,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
             )
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
     }
 }
 
 @Composable
-private fun OptionRow(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    value: String? = null,
-    active: Boolean = false,
-) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(SonoraShapes.small)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = colors.ivory, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(16.dp))
-        Text(label, style = type.body, color = colors.ivory, modifier = Modifier.weight(1f))
-        if (value != null) {
-            Text(
-                value,
-                style = type.caption,
-                color = if (active) colors.ivory else colors.ivoryDim,
-            )
-        }
-    }
+private fun Chevron() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = LocalSonoraColors.current.ivoryFaint,
+        modifier = Modifier.size(22.dp),
+    )
 }

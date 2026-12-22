@@ -356,11 +356,13 @@ fun <T> GlassSegmented(
 fun GlassSheet(
     onDismiss: () -> Unit,
     tint: Color? = LocalGlassTint.current,
+    expanded: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalSonoraColors.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = expanded),
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         containerColor = sheetFill(tint),
         contentColor = colors.ivory,
@@ -467,4 +469,55 @@ fun SheetDivider(inset: Dp = 64.dp) {
             .height(1.dp)
             .background(colors.content.copy(alpha = 0.06f)),
     )
+}
+
+/** Switch in the glass palette: solid content thumb on a soft track. */
+@Composable
+fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val colors = LocalSonoraColors.current
+    androidx.compose.material3.Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedThumbColor = Color.White,
+            checkedTrackColor = colors.amber,
+            checkedBorderColor = Color.Transparent,
+            uncheckedThumbColor = colors.content.copy(alpha = 0.7f),
+            uncheckedTrackColor = colors.content.copy(alpha = 0.12f),
+            uncheckedBorderColor = Color.Transparent,
+        ),
+    )
+}
+
+/**
+ * Big quick-toggle tile (icon, label, state) for the top of a sheet,
+ * like a control-centre button; lights up in the accent when on.
+ */
+@Composable
+fun RowScope.QuickToggle(
+    icon: ImageVector,
+    label: String,
+    state: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    val tick = rememberTapTick()
+    val bg = if (active) colors.amber else colors.content.copy(alpha = if (colors.isLight) 0.05f else 0.06f)
+    val fg = if (active) Color.White else colors.ivory
+    Column(
+        Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(22.dp))
+            .background(bg)
+            .clickable(role = Role.Button, onClickLabel = "$label: $state") { tick(); onClick() }
+            .semantics { contentDescription = "$label, $state" }
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(14.dp))
+        Text(label, style = type.body.copy(fontWeight = FontWeight.SemiBold), color = fg, maxLines = 1)
+        Text(state, style = type.caption, color = fg.copy(alpha = 0.75f), maxLines = 1)
+    }
 }

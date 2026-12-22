@@ -46,7 +46,7 @@ fun SleepSheet(
             .fillMaxWidth()
             .padding(horizontal = 24.dp),
     ) {
-        Text("Sleep timer", style = type.title, color = colors.ivory)
+        Text("Sleep timer", style = type.headline, color = colors.ivory)
         Spacer(Modifier.height(4.dp))
         Text(
             if (SleepTimer.isActive) {

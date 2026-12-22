@@ -1,5 +1,6 @@
 package com.sonora.liquid
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +52,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
             .padding(horizontal = 24.dp)
             .padding(bottom = 32.dp),
     ) {
-        Text("Liquid".uppercase(), style = type.labelCaps, color = colors.ivory)
+        Text("Visualizer", style = type.headline, color = colors.ivory)
         Spacer(Modifier.height(4.dp))
         Text(
             "Equations, palette and performance",
@@ -61,7 +62,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(16.dp))
         SignalReadout()
         Spacer(Modifier.height(16.dp))
-        Text("Equation".uppercase(), style = type.labelCaps, color = colors.ivoryFaint)
+        Text("Equation", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         Spacer(Modifier.height(8.dp))
         VizMode.entries.chunked(2).forEach { row ->
             Row(
@@ -111,7 +112,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
             )
         }
         Spacer(Modifier.height(16.dp))
-        Text("Preset".uppercase(), style = type.labelCaps, color = colors.ivoryFaint)
+        Text("Preset", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         Spacer(Modifier.height(8.dp))
         LiquidPreset.entries.chunked(2).forEach { row ->
             Row(
@@ -131,7 +132,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
             Spacer(Modifier.height(10.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text("Intensity".uppercase(), style = type.labelCaps, color = colors.ivoryFaint)
+        Text("Intensity", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         Slider(
             value = config.intensity,
             onValueChange = { LiquidConfigStore.setIntensity(it) },
@@ -143,7 +144,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
             ),
         )
         Spacer(Modifier.height(6.dp))
-        Text("Quality".uppercase(), style = type.labelCaps, color = colors.ivoryFaint)
+        Text("Quality", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         Spacer(Modifier.height(8.dp))
         Row(
             Modifier.fillMaxWidth(),
@@ -193,7 +194,7 @@ private fun SignalReadout(modifier: Modifier = Modifier) {
         else -> "Idle" to colors.ivoryDim
     }
     Column(modifier.fillMaxWidth()) {
-        Text("Signal".uppercase(), style = type.labelCaps, color = colors.ivoryFaint)
+        Text("Signal", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         Spacer(Modifier.height(8.dp))
         Row(
             Modifier

@@ -498,6 +498,8 @@ fun NowPlayingScreen(
                 PlayerOptionsSheet(
                     state = state,
                     formatLine = format?.displayLine,
+                    artAlbum = artAlbum,
+                    artist = artistFor(state.trackIndex),
                     onOpenLiquid = {
                         optionsOpen = false
                         onOpenLiquid()

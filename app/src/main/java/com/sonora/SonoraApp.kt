@@ -1,5 +1,9 @@
 package com.sonora
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.sonora.data.rememberAlbumAccent
+import com.sonora.components.LocalGlassTint
+import com.sonora.components.ArtBackdrop
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -495,7 +499,19 @@ fun SonoraApp() {
                     }
                 },
             ) {
+                // One ambient cover backdrop behind the browsing tabs, from
+                // what is playing (or last played), so the whole app shares
+                // the player's glass instead of flat black panels.
+                val shellArt = session?.let { rememberQueueArtAlbum(it.album, it.trackIndex, libraryAlbums) }
+                    ?: remember(PlayHistory.entries, libraryAlbums) {
+                        PlayHistory.entries.firstOrNull()
+                            ?.let { LibraryIndex.of(libraryAlbums).entryFor(it)?.album }
+                            ?: libraryAlbums.first()
+                    }
+                val shellAccent = rememberAlbumAccent(shellArt)
                 Box(Modifier.fillMaxSize().background(colors.obsidian)) {
+                    ArtBackdrop(album = shellArt, accent = shellAccent, ambient = true)
+                  CompositionLocalProvider(LocalGlassTint provides shellAccent) {
                     SharedTransitionLayout(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize()) {
                             AnimatedContent(
@@ -524,6 +540,7 @@ fun SonoraApp() {
                                 onOpenLibrary = { selectTab(HomeTab.LIBRARY) },
                                 onOpenAlbum = { push(Destination.Detail(it.id)) },
                                 onOpenSettings = { settingsOpen = true },
+                                onOpenArtist = { push(Destination.ArtistPage(it)) },
                             )
                             Destination.Browse -> BrowseScreen(
                                 albums = libraryAlbums,
@@ -675,7 +692,7 @@ fun SonoraApp() {
                                         miniSession.album, miniSession.trackIndex, libraryAlbums,
                                     ),
                                     onExpand = ::expandPlayer,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
                                     sharedTransitionScope = this@SharedTransitionLayout,
                                     animatedVisibilityScope = this,
                                 )
@@ -694,6 +711,7 @@ fun SonoraApp() {
                         }
                     }
                     }
+                  }
                     if (settingsOpen) {
                         SettingsSheet(
                             onDismiss = { settingsOpen = false },

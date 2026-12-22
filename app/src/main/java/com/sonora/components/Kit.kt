@@ -1,9 +1,7 @@
 package com.sonora.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -26,10 +23,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,7 +54,6 @@ import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.content
 import com.sonora.theme.contentInverse
-import com.sonora.theme.field
 
 /**
  * Shared building blocks so every screen speaks the same layout
@@ -85,7 +81,7 @@ fun ScreenHeader(
     Row(
         modifier
             .fillMaxWidth()
-            .padding(start = PageInset, end = PageInset - 8.dp, top = 16.dp, bottom = 8.dp),
+            .padding(start = PageInset, end = PageInset, top = 12.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -107,11 +103,13 @@ fun ScreenHeader(
                 )
             }
         }
-        actions()
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            actions()
+        }
     }
 }
 
-/** 44dp round icon button with a quiet wash; used in headers. */
+/** 44dp frosted round button, the player's glass circle; used in headers. */
 @Composable
 fun HeaderIconButton(
     icon: ImageVector,
@@ -121,16 +119,8 @@ fun HeaderIconButton(
     tint: Color? = null,
 ) {
     val colors = LocalSonoraColors.current
-    val tick = rememberTapTick()
-    Box(
-        modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = description) { tick(); onClick() }
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = tint ?: colors.ivory, modifier = Modifier.size(24.dp))
+    GlassCircleButton(onClick = onClick, description = description, size = 44.dp, modifier = modifier) {
+        Icon(icon, contentDescription = null, tint = tint ?: colors.content, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -152,9 +142,9 @@ fun SearchField(
         modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.field)
-            .padding(start = 14.dp, end = 4.dp),
+            .clip(CircleShape)
+            .background(glassFill())
+            .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Search, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(20.dp))
@@ -193,8 +183,8 @@ fun SearchField(
 }
 
 /**
- * Horizontally scrolling pill tabs (Tracks / Albums / ...). The active
- * pill is solid; the rest are quiet text on a faint wash.
+ * Library-style tabs: the glass segmented control (frosted track, the
+ * chosen segment lifted in solid content colour), inset to the page.
  */
 @Composable
 fun <T> PillTabs(
@@ -205,38 +195,19 @@ fun <T> PillTabs(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = PageInset),
 ) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val tick = rememberTapTick()
-    Row(
-        modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(contentPadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        entries.forEach { entry ->
-            val active = entry == selected
-            Text(
-                label(entry),
-                style = type.caption.copy(fontWeight = FontWeight.SemiBold),
-                color = if (active) colors.contentInverse else colors.ivoryDim,
-                maxLines = 1,
-                modifier = Modifier
-                    .heightIn(min = 36.dp)
-                    .clip(CircleShape)
-                    .background(if (active) colors.content else colors.content.copy(alpha = 0.06f))
-                    .clickable(role = Role.Tab) { tick(); onSelect(entry) }
-                    .semantics { this.selected = active }
-                    .padding(horizontal = 16.dp, vertical = 9.dp),
-            )
-        }
-    }
+    GlassSegmented(
+        options = entries,
+        selected = selected,
+        label = label,
+        onSelect = onSelect,
+        modifier = modifier.padding(contentPadding),
+    )
 }
 
 /**
- * "Sort: Title" text button that opens a menu of [entries]. Takes one
- * line's worth of space instead of a whole row of chips.
+ * Glass chip showing the current order; tapping opens a sort sheet with
+ * every option and a check on the active one. Replaces the old popup
+ * menu, which floated as a bare grey list.
  */
 @Composable
 fun <T> SortMenu(
@@ -248,43 +219,97 @@ fun <T> SortMenu(
 ) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
+    val tick = rememberTapTick()
     var open by remember { mutableStateOf(false) }
-    Box(modifier) {
-        Row(
-            Modifier
-                .heightIn(min = 36.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClickLabel = "Change sort order") { open = true }
-                .padding(start = 10.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Sort: ", style = type.caption, color = colors.ivoryFaint)
+    Row(
+        modifier
+            .heightIn(min = 36.dp)
+            .clip(CircleShape)
+            .background(glassFill())
+            .clickable(role = Role.Button, onClickLabel = "Change sort order") { tick(); open = true }
+            .semantics { contentDescription = "Sorted by ${label(selected)}. Change sort order" }
+            .padding(start = 12.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, tint = colors.content, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            label(selected),
+            style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.content,
+            maxLines = 1,
+        )
+    }
+    if (open) {
+        GlassSheet(onDismiss = { open = false }) {
             Text(
-                label(selected),
-                style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                "Sort by",
+                style = type.headline,
                 color = colors.ivory,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
             )
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(18.dp))
-        }
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            modifier = Modifier.background(colors.charcoal),
-        ) {
-            entries.forEach { entry ->
-                DropdownMenuItem(
-                    text = { Text(label(entry), style = type.body, color = colors.ivory) },
-                    trailingIcon = {
-                        if (entry == selected) {
-                            Icon(Icons.Filled.Check, contentDescription = null, tint = colors.amber)
+            SheetGroup {
+                entries.forEachIndexed { index, entry ->
+                    if (index > 0) SheetDivider(inset = 18.dp)
+                    val active = entry == selected
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .clickable(role = Role.RadioButton) {
+                                tick()
+                                onSelect(entry)
+                                open = false
+                            }
+                            .semantics { this.selected = active }
+                            .padding(horizontal = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            label(entry),
+                            style = type.body.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal),
+                            color = if (active) colors.ivory else colors.ivoryDim,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (active) {
+                            Icon(Icons.Filled.Check, contentDescription = null, tint = colors.amber, modifier = Modifier.size(22.dp))
                         }
-                    },
-                    onClick = {
-                        onSelect(entry)
-                        open = false
-                    },
-                )
+                    }
+                }
             }
+            Spacer(Modifier.height(28.dp))
+        }
+    }
+}
+
+/**
+ * Compact transport for lists: a frosted shuffle circle beside a solid
+ * play disc, the player's controls in miniature. Saves the full-width
+ * Play/Shuffle row that used to push content down.
+ */
+@Composable
+fun PlayShuffleButtons(
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = LocalSonoraColors.current
+    val tick = rememberTapTick()
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        GlassCircleButton(onClick = { if (enabled) onShuffle() }, description = "Shuffle", size = 44.dp) {
+            Icon(Icons.Filled.Shuffle, contentDescription = null, tint = colors.content, modifier = Modifier.size(20.dp))
+        }
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(colors.content.copy(alpha = if (enabled) 1f else 0.4f))
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Play") { tick(); onPlay() }
+                .semantics { contentDescription = "Play" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.contentInverse, modifier = Modifier.size(26.dp))
         }
     }
 }
@@ -303,7 +328,7 @@ fun PillButton(
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
     val fg = if (primary) colors.contentInverse else colors.ivory
-    val bg = if (primary) colors.content else colors.content.copy(alpha = 0.09f)
+    val bg = if (primary) colors.content else glassFill()
     Row(
         modifier
             .heightIn(min = 48.dp)
@@ -384,8 +409,7 @@ fun EmptyState(
             Modifier
                 .size(64.dp)
                 .clip(CircleShape)
-                .background(colors.content.copy(alpha = 0.06f))
-                .border(1.dp, colors.content.copy(alpha = 0.06f), CircleShape),
+                .background(glassFill()),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(28.dp))

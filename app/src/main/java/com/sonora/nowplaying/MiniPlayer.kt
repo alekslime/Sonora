@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonora.components.CoverArt
+import com.sonora.components.LocalGlassTint
+import com.sonora.components.glassFill
 import com.sonora.components.rememberTapTick
 import com.sonora.data.Album
 import com.sonora.data.ArtSize
@@ -49,7 +51,7 @@ import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.content
 import com.sonora.theme.contentInverse
 
-private val MiniShape = RoundedCornerShape(18.dp)
+private val MiniShape = RoundedCornerShape(24.dp)
 
 /**
  * Floating mini-player above the tab bar on every screen but Now
@@ -83,8 +85,8 @@ fun MiniPlayer(
     } else {
         Modifier
     }
-    val base = if (colors.isLight) Color.White else Color(0xFF1C1B29)
-    val fill = if (accent != null) lerp(base, accent, if (colors.isLight) 0.16f else 0.22f) else base
+    // Same frosted, cover-tinted glass as the dock below it.
+    val fill = glassFill(accent ?: LocalGlassTint.current)
     val progressTrack = colors.content.copy(alpha = 0.10f)
     val progressFill = accent?.let { if (colors.isLight) lerp(it, Color.Black, 0.2f) else it } ?: colors.content
     Surface(
@@ -94,7 +96,6 @@ fun MiniPlayer(
             .semantics { contentDescription = "Now playing: ${session.track.title}. Open player" },
         shape = MiniShape,
         color = fill,
-        shadowElevation = if (colors.isLight) 6.dp else 0.dp,
     ) {
         Row(
             Modifier
@@ -106,7 +107,7 @@ fun MiniPlayer(
                     drawRect(progressTrack, Offset(0f, y), Size(size.width, h))
                     drawRect(progressFill, Offset(0f, y), Size(size.width * session.fraction, h))
                 }
-                .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 10.dp),
+                .padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CoverArt(
@@ -114,7 +115,7 @@ fun MiniPlayer(
                 fallbackLetter = "",
                 modifier = heroModifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(10.dp)),
+                    .clip(RoundedCornerShape(14.dp)),
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

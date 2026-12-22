@@ -132,7 +132,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.sonora.components.ArtBackdrop
 import com.sonora.components.CoverArt
+import com.sonora.components.GlassCircleButton
+import com.sonora.components.GlassSheet
 import com.sonora.components.rememberTapTick
 import com.sonora.data.Album
 import com.sonora.data.rememberAlbumAccent
@@ -176,25 +179,6 @@ private fun rememberMotionEnabled(): Boolean {
             Settings.Global.ANIMATOR_DURATION_SCALE,
             1f,
         ) != 0f
-    }
-}
-
-/**
- * One bottom sheet for every player sheet. Opaque: the old frosted fill
- * let the transport and title bleed through the rows and read as a
- * rendering glitch.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun GlassSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    val colors = LocalSonoraColors.current
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        shape = SheetShape,
-        containerColor = colors.charcoal,
-        contentColor = colors.ivory,
-    ) {
-        content()
     }
 }
 
@@ -392,7 +376,7 @@ fun NowPlayingScreen(
             .fillMaxSize()
             .semantics { contentDescription = "Now playing" },
     ) {
-        ObsidianBackdrop(album = artAlbum, accent = glassTint)
+        ArtBackdrop(album = artAlbum, accent = glassTint)
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -499,7 +483,7 @@ fun NowPlayingScreen(
             }
         }
         if (queueOpen) {
-            GlassSheet(onDismiss = { queueOpen = false }) {
+            GlassSheet(tint = glassTint, onDismiss = { queueOpen = false }) {
                 QueueSheet(
                     album = album,
                     currentIndex = state.trackIndex,
@@ -510,7 +494,7 @@ fun NowPlayingScreen(
             }
         }
         if (optionsOpen) {
-            GlassSheet(onDismiss = { optionsOpen = false }) {
+            GlassSheet(tint = glassTint, onDismiss = { optionsOpen = false }) {
                 PlayerOptionsSheet(
                     state = state,
                     formatLine = format?.displayLine,
@@ -535,7 +519,7 @@ fun NowPlayingScreen(
             }
         }
         if (plusOpen) {
-            GlassSheet(onDismiss = { plusOpen = false }) {
+            GlassSheet(tint = glassTint, onDismiss = { plusOpen = false }) {
                 PlusSheet(
                     trackKey = likedKey,
                     isLiked = liked,
@@ -544,12 +528,12 @@ fun NowPlayingScreen(
             }
         }
         if (sleepOpen) {
-            GlassSheet(onDismiss = { sleepOpen = false }) {
+            GlassSheet(tint = glassTint, onDismiss = { sleepOpen = false }) {
                 SleepSheet(onDone = { sleepOpen = false })
             }
         }
         if (liquidSheetOpen) {
-            GlassSheet(onDismiss = { liquidSheetOpen = false }) {
+            GlassSheet(tint = glassTint, onDismiss = { liquidSheetOpen = false }) {
                 LiquidSettingsSheet()
             }
         }
@@ -569,64 +553,6 @@ fun NowPlayingScreen(
  * legibility scrim. Below API 31 blur is a no-op, so the art dims into
  * the hue gradient instead of rendering sharp behind the controls.
  */
-@Composable
-private fun ObsidianBackdrop(album: Album, accent: Color? = null, modifier: Modifier = Modifier) {
-    // Pre-blurred once per album off-thread: no GPU blur in the frame path.
-    val art = rememberBackdropArtwork(album)
-    val colors = LocalSonoraColors.current
-    val light = colors.isLight
-    val tintTarget = remember(album.artSeed, light, accent) {
-        if (accent != null) {
-            // Real cover colour, pushed toward the canvas so text stays legible.
-            if (light) lerp(accent, Color.White, 0.72f) else lerp(accent, Color.Black, 0.74f)
-        } else {
-            val hue = ((album.artSeed % 360 + 360) % 360).toFloat()
-            if (light) Color.hsv(hue, 0.30f, 0.92f) else Color.hsv(hue, 0.55f, 0.20f)
-        }
-    }
-    val tint by animateColorAsState(tintTarget, animationSpec = tween(600), label = "backdrop-tint")
-    val scrim = if (light) Color.White else Color.Black
-    Box(
-        modifier
-            .fillMaxSize()
-            .clipToBounds()
-            .background(
-                Brush.verticalGradient(
-                    0f to tint,
-                    0.5f to if (light) Color(0xFFF8F7FD) else Color(0xFF0B0B10),
-                    1f to if (light) colors.abyss else Color.Black,
-                ),
-            ),
-    ) {
-        Crossfade(targetState = art, animationSpec = tween(600), label = "backdrop-art") { current ->
-            if (current != null) {
-                Image(
-                    bitmap = current,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = 1.25f
-                            scaleY = 1.25f
-                        },
-                    contentScale = ContentScale.Crop,
-                )
-            }
-        }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to scrim.copy(alpha = 0.28f),
-                        0.45f to scrim.copy(alpha = 0.42f),
-                        1f to scrim.copy(alpha = 0.72f),
-                    ),
-                ),
-        )
-    }
-}
-
 @Composable
 private fun ObsidianTopBar(
     liked: Boolean,
@@ -745,33 +671,6 @@ private fun SleepPill(onClick: () -> Unit, tint: Color?, modifier: Modifier = Mo
  * Frosted-glass circle. The backdrop behind it is pre-blurred artwork,
  * which is what makes the translucent fill read as liquid glass.
  */
-@Composable
-private fun GlassCircleButton(
-    onClick: () -> Unit,
-    description: String,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    tint: Color? = null,
-    icon: @Composable () -> Unit,
-) {
-    val tick = rememberTapTick()
-    val colors = LocalSonoraColors.current
-    val fill = tint?.let { lerp(colors.frost, it.copy(alpha = colors.frost.alpha), 0.45f) }
-        ?: colors.frost
-    Surface(
-        onClick = { tick(); onClick() },
-        modifier = modifier
-            .size(size)
-            .semantics { contentDescription = description },
-        shape = CircleShape,
-        color = fill,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            icon()
-        }
-    }
-}
-
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ObsidianArtwork(

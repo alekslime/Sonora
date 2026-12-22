@@ -1,5 +1,10 @@
 package com.sonora.home
 
+import com.sonora.components.glassFill
+import com.sonora.components.GlassCard
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,6 +72,8 @@ import com.sonora.browse.AlbumTile
 import com.sonora.browse.SongRow
 import com.sonora.components.CoverArt
 import com.sonora.components.EmptyState
+import com.sonora.components.GlassDock
+import com.sonora.components.GlassDockItem
 import com.sonora.components.HeaderIconButton
 import com.sonora.components.PageInset
 import com.sonora.components.PillButton
@@ -103,7 +110,7 @@ enum class HomeTab(val label: String, val icon: ImageVector, val iconIdle: Image
     LIKED("Liked", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
 }
 
-private val CardShape = RoundedCornerShape(20.dp)
+private val CardShape = RoundedCornerShape(24.dp)
 
 /**
  * Home: a greeting, continue listening, liked songs, recently played,
@@ -125,21 +132,26 @@ fun HomeScreen(
     onOpenAlbum: (Album) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onSearch: () -> Unit = onOpenLibrary,
+    onOpenArtist: (String) -> Unit = {},
 ) {
     val colors = LocalSonoraColors.current
     val likedKeys = LikedStore.liked
     val liked = remember(likedKeys, albums) { LikedStore.resolve(likedKeys, albums) }
     val historyKeys = PlayHistory.entries
     val recentAll = remember(historyKeys, albums) { LibraryIndex.of(albums).resolveOrdered(historyKeys) }
-    val recent = recentAll.take(6)
+    val recent = recentAll.take(5)
     val totalPlays = ListeningStats.totalPlays
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     val snapshotAlbum = remember(snapshot, albums) { snapshotAlbumOf(snapshot, albums) }
     val shelf = remember(albums) { albums.take(12) }
+    val artists = remember(albums) { LibraryIndex.of(albums).artists.sortedByDescending { it.songCount }.take(12) }
+    // Recent albums first, then the rest of the library, for the grid.
+    val picks = remember(recentAll, albums) {
+        (recentAll.map { it.album } + albums).distinctBy { it.id }
+    }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.obsidian)
             .statusBarsPadding(),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
@@ -180,9 +192,42 @@ fun HomeScreen(
                 )
             }
         }
+        if (picks.isNotEmpty()) {
+            item(key = "picks") {
+                QuickPicks(
+                    albums = picks,
+                    likedCount = liked.size,
+                    onOpenLiked = onOpenLiked,
+                    onOpenAlbum = onOpenAlbum,
+                    modifier = Modifier.padding(horizontal = PageInset, vertical = 8.dp),
+                )
+            }
+        }
+        if (recent.isNotEmpty()) {
+            item(key = "recent") {
+                Spacer(Modifier.height(16.dp))
+                SectionTitle("Recently played")
+                Spacer(Modifier.height(8.dp))
+                GlassCard(Modifier.padding(horizontal = PageInset)) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        recent.forEach { entry ->
+                            val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
+                            SongRow(
+                                entry = entry,
+                                onPlay = { onPlayQueue(entry, recentAll, QueueSpecs.recent(recentAll.size)) },
+                                liked = LikedStore.isLiked(key),
+                                onSwipeLike = { LikedStore.toggle(key) },
+                                nowPlaying = key == sessionKey,
+                                subtitle = "${artistOf(entry)} · ${entry.album.title}",
+                            )
+                        }
+                    }
+                }
+            }
+        }
         if (liked.isNotEmpty()) {
             item(key = "liked") {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(24.dp))
                 SectionTitle("Liked songs", action = "See all", onAction = onOpenLiked)
                 Spacer(Modifier.height(8.dp))
                 LazyRow(
@@ -198,28 +243,9 @@ fun HomeScreen(
                 }
             }
         }
-        if (recent.isNotEmpty()) {
-            item(key = "recent-title") {
-                Spacer(Modifier.height(20.dp))
-                SectionTitle("Recently played")
-                Spacer(Modifier.height(4.dp))
-            }
-            items(recent, key = { "recent-" + LikedStore.keyFor(it.album, it.trackIndex) }) { entry ->
-                val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
-                SongRow(
-                    entry = entry,
-                    onPlay = { onPlayQueue(entry, recentAll, QueueSpecs.recent(recentAll.size)) },
-                    liked = LikedStore.isLiked(key),
-                    onSwipeLike = { LikedStore.toggle(key) },
-                    nowPlaying = key == sessionKey,
-                    subtitle = "${artistOf(entry)} · ${entry.album.title}",
-                    modifier = Modifier.padding(horizontal = PageInset),
-                )
-            }
-        }
         if (shelf.isNotEmpty()) {
             item(key = "albums") {
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(24.dp))
                 SectionTitle("Albums", action = "Library", onAction = onOpenLibrary)
                 Spacer(Modifier.height(8.dp))
                 LazyRow(
@@ -228,6 +254,25 @@ fun HomeScreen(
                 ) {
                     items(shelf, key = { it.id }) { album ->
                         AlbumTile(album = album, onOpen = { onOpenAlbum(album) }, modifier = Modifier.width(144.dp))
+                    }
+                }
+            }
+        }
+        if (artists.size > 1) {
+            item(key = "artists") {
+                Spacer(Modifier.height(24.dp))
+                SectionTitle("Artists")
+                Spacer(Modifier.height(10.dp))
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = PageInset),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    items(artists, key = { it.name }) { artist ->
+                        ArtistBubble(
+                            name = artist.name,
+                            album = artist.albums.first(),
+                            onOpen = { onOpenArtist(artist.name) },
+                        )
                     }
                 }
             }
@@ -277,7 +322,7 @@ private fun DemoBanner(onExitDemo: () -> Unit, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(colors.amber.copy(alpha = 0.14f))
+            .background(glassFill())
             .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -410,8 +455,7 @@ private fun StatsCard(albums: List<Album>, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(colors.wash)
-            .then(if (colors.isLight) Modifier.border(0.5.dp, colors.hairline, CardShape) else Modifier)
+            .background(glassFill())
             .padding(18.dp),
     ) {
         Text("Your listening", style = type.title.copy(fontWeight = FontWeight.Bold), color = colors.ivory)
@@ -573,66 +617,135 @@ private fun LikedCard(entry: LikedEntry, onPlay: () -> Unit) {
  */
 @Composable
 fun ObsidianTabBar(selected: HomeTab, onSelect: (HomeTab) -> Unit, modifier: Modifier = Modifier) {
+    // The player's labelled dock, floating on the same cover glass.
+    GlassDock(modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) {
+        HomeTab.entries.forEach { tab ->
+            val active = tab == selected
+            GlassDockItem(
+                icon = if (active) tab.icon else tab.iconIdle,
+                label = tab.label,
+                onClick = { onSelect(tab) },
+                selected = active,
+                description = "${tab.label} tab",
+                role = Role.Tab,
+            )
+        }
+    }
+}
+
+
+/**
+ * Two-column grid of compact tiles (cover + name) for the things you
+ * reach for most: Liked songs, then recent albums. Six at a glance in
+ * the space one shelf used to take.
+ */
+@Composable
+private fun QuickPicks(
+    albums: List<Album>,
+    likedCount: Int,
+    onOpenLiked: () -> Unit,
+    onOpenAlbum: (Album) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val slots = buildList<(@Composable (Modifier) -> Unit)> {
+        if (likedCount > 0) add { m -> LikedPick(likedCount, onOpenLiked, m) }
+        albums.take(if (likedCount > 0) 5 else 6).forEach { album -> add { m -> AlbumPick(album, { onOpenAlbum(album) }, m) } }
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        slots.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { slot -> slot(Modifier.weight(1f)) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+private val PickShape = RoundedCornerShape(16.dp)
+
+@Composable
+private fun PickTile(
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    leading: @Composable () -> Unit,
+) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
     Row(
         modifier
-            .fillMaxWidth()
-            .background(colors.obsidian)
-            .drawBehind {
-                drawLine(
-                    colors.content.copy(alpha = 0.08f),
-                    Offset(0f, 0f),
-                    Offset(size.width, 0f),
-                    strokeWidth = 1.dp.toPx(),
-                )
-            }
-            .padding(top = 6.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+            .height(60.dp)
+            .clip(PickShape)
+            .background(glassFill())
+            .clickable(role = Role.Button, onClickLabel = description) { tick(); onClick() },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        HomeTab.entries.forEach { tab ->
-            val active = tab == selected
-            Column(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 56.dp)
-                    .clickable(
-                        role = Role.Tab,
-                        onClickLabel = "Open ${tab.label}",
-                        onClick = { tick(); onSelect(tab) },
-                    )
-                    .semantics {
-                        contentDescription = "${tab.label} tab"
-                        this.selected = active
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Box(
-                    Modifier
-                        .size(width = 60.dp, height = 30.dp)
-                        .clip(CircleShape)
-                        .background(if (active) colors.content.copy(alpha = 0.10f) else Color.Transparent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (active) tab.icon else tab.iconIdle,
-                        contentDescription = null,
-                        tint = if (active) colors.ivory else colors.ivoryFaint,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    tab.label,
-                    style = type.caption.copy(
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp),
-                    ),
-                    color = if (active) colors.ivory else colors.ivoryFaint,
-                )
-            }
+        Box(Modifier.size(60.dp)) { leading() }
+        Text(
+            title,
+            style = type.caption.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 16.sp),
+            color = colors.ivory,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun AlbumPick(album: Album, onOpen: () -> Unit, modifier: Modifier) {
+    val art = rememberAlbumArtwork(album, ArtSize.THUMB)
+    PickTile(album.title, "Open ${album.title}", onOpen, modifier) {
+        CoverArt(art = art, fallbackLetter = "", modifier = Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+private fun LikedPick(count: Int, onOpen: () -> Unit, modifier: Modifier) {
+    val colors = LocalSonoraColors.current
+    PickTile("Liked songs", "Open liked songs, $count songs", onOpen, modifier) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Brush.linearGradient(listOf(colors.amber, colors.coral))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
         }
+    }
+}
+
+/** Round portrait (their first cover) with the name beneath. */
+@Composable
+private fun ArtistBubble(name: String, album: Album, onOpen: () -> Unit) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    val art = rememberAlbumArtwork(album, ArtSize.CARD)
+    val tick = rememberTapTick()
+    Column(
+        Modifier
+            .width(96.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClickLabel = "Open $name") { tick(); onOpen() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CoverArt(
+            art = art,
+            fallbackLetter = "",
+            modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape),
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            name,
+            style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.ivory,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

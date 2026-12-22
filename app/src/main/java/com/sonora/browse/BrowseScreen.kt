@@ -63,8 +63,9 @@ import com.sonora.components.EmptyState
 import com.sonora.components.FastScroller
 import com.sonora.components.HeaderIconButton
 import com.sonora.components.PageInset
-import com.sonora.components.PillButton
+
 import com.sonora.components.PillTabs
+import com.sonora.components.PlayShuffleButtons
 import com.sonora.components.ScreenHeader
 import com.sonora.components.SearchField
 import com.sonora.components.SortMenu
@@ -97,7 +98,7 @@ private enum class LibraryPane(val label: String) {
     PLAYLISTS("Playlists"),
 }
 
-private val TileShape = RoundedCornerShape(12.dp)
+private val TileShape = RoundedCornerShape(18.dp)
 
 /**
  * Library tab: search on top, then Songs / Albums / Artists /
@@ -172,7 +173,6 @@ fun BrowseScreen(
         onRefresh = onRefresh,
         modifier = modifier
             .fillMaxSize()
-            .background(colors.obsidian)
             .statusBarsPadding(),
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -220,6 +220,12 @@ fun BrowseScreen(
                 LibraryPane.TRACKS -> {
                     PaneToolbar(count = countLabel(visibleSongs.size, "song", "songs")) {
                         SortMenu(SongSort.entries, songSort, { it.label }, { songSort = it })
+                        if (visibleSongs.isNotEmpty()) {
+                            PlayShuffleButtons(
+                                onPlay = { onPlaySong(visibleSongs.first(), visibleSongs) },
+                                onShuffle = { onShuffleSongs(visibleSongs) },
+                            )
+                        }
                     }
                     if (visibleSongs.isEmpty()) {
                         NoMatches(query, "No songs yet.")
@@ -230,12 +236,6 @@ fun BrowseScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
                             ) {
-                                item(key = "actions", contentType = "actions") {
-                                    PlayShuffleRow(
-                                        onPlay = { onPlaySong(visibleSongs.first(), visibleSongs) },
-                                        onShuffle = { onShuffleSongs(visibleSongs) },
-                                    )
-                                }
                                 items(
                                     visibleSongs,
                                     key = { entry -> "${entry.album.id}#${entry.trackIndex}" },
@@ -252,8 +252,7 @@ fun BrowseScreen(
                                 }
                             }
                             FastScroller(tracksState, sectionFor = { index ->
-                                // Item 0 is the play/shuffle row.
-                                visibleSongs.getOrNull(index - 1)?.let { song ->
+                                visibleSongs.getOrNull(index)?.let { song ->
                                     LibrarySort.songSection(song, songSort)
                                 } ?: ""
                             })
@@ -400,25 +399,19 @@ private fun PaneToolbar(count: String, controls: @Composable () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .padding(start = PageInset, end = PageInset - 8.dp),
+            .heightIn(min = 60.dp)
+            .padding(horizontal = PageInset, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(count, style = type.caption, color = colors.ivoryFaint, modifier = Modifier.weight(1f))
-        controls()
-    }
-}
-
-@Composable
-private fun PlayShuffleRow(onPlay: () -> Unit, onShuffle: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        PillButton("Play", onPlay, Modifier.weight(1f), icon = Icons.Filled.PlayArrow)
-        PillButton("Shuffle", onShuffle, Modifier.weight(1f), icon = Icons.Filled.Shuffle, primary = false)
+        Text(
+            count,
+            style = type.body.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.ivoryDim,
+            modifier = Modifier.weight(1f),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            controls()
+        }
     }
 }
 
@@ -631,15 +624,16 @@ fun AlbumTile(album: Album, onOpen: () -> Unit, modifier: Modifier = Modifier) {
                 .clip(TileShape),
         )
         Spacer(Modifier.height(8.dp))
+        // Two lines for titles: album names were cut to "Afterglow S…".
         Text(
             album.title,
             style = type.body.copy(fontWeight = FontWeight.SemiBold),
             color = colors.ivory,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            album.artist,
+            listOfNotNull(album.artist, album.year.takeIf { it > 0 }?.toString()).joinToString(" · "),
             style = type.caption,
             color = colors.ivoryDim,
             maxLines = 1,

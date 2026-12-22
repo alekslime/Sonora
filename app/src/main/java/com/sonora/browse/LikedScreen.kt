@@ -55,7 +55,7 @@ import com.sonora.components.EmptyState
 import com.sonora.components.FastScroller
 import com.sonora.components.HeaderIconButton
 import com.sonora.components.PageInset
-import com.sonora.components.PillButton
+import com.sonora.components.PlayShuffleButtons
 import com.sonora.components.ScreenHeader
 import com.sonora.components.SearchField
 import com.sonora.components.rememberTapTick
@@ -104,7 +104,6 @@ fun LikedScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.obsidian)
             .statusBarsPadding(),
     ) {
         ScreenHeader(
@@ -120,7 +119,11 @@ fun LikedScreen(
                         icon = if (grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
                         description = if (grid) "Show as list" else "Show as grid",
                         onClick = { grid = !grid },
-                        tint = colors.ivoryDim,
+                    )
+                    PlayShuffleButtons(
+                        onPlay = { entries.firstOrNull()?.let { onPlayQueue(it, entries) } },
+                        onShuffle = { if (entries.isNotEmpty()) onShuffle(entries) },
+                        enabled = entries.isNotEmpty(),
                     )
                 }
             },
@@ -146,17 +149,7 @@ fun LikedScreen(
             EmptyState(icon = Icons.Filled.SearchOff, message = "Nothing matches \"$query\".")
             return
         }
-        val playShuffle: @Composable () -> Unit = {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                PillButton("Play", { onPlayQueue(entries.first(), entries) }, Modifier.weight(1f), icon = Icons.Filled.PlayArrow)
-                PillButton("Shuffle", { onShuffle(entries) }, Modifier.weight(1f), icon = Icons.Filled.Shuffle, primary = false)
-            }
-        }
+        Spacer(Modifier.height(8.dp))
         if (grid) {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(140.dp),
@@ -165,7 +158,6 @@ fun LikedScreen(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                item(key = "actions", span = { GridItemSpan(maxLineSpan) }) { playShuffle() }
                 items(entries, key = { LikedStore.keyFor(it.album, it.trackIndex) }) { entry ->
                     LikedTile(
                         entry = entry,
@@ -182,7 +174,6 @@ fun LikedScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
                 ) {
-                    item(key = "actions") { playShuffle() }
                     items(entries, key = { LikedStore.keyFor(it.album, it.trackIndex) }) { entry ->
                         val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
                         val title = entry.album.tracks[entry.trackIndex].title
@@ -197,7 +188,7 @@ fun LikedScreen(
                     }
                 }
                 FastScroller(listState, sectionFor = { index ->
-                    entries.getOrNull(index - 1)?.let { initialOf(it.album.tracks[it.trackIndex].title) } ?: ""
+                    entries.getOrNull(index)?.let { initialOf(it.album.tracks[it.trackIndex].title) } ?: ""
                 })
             }
         }

@@ -3,6 +3,7 @@ package com.sonora.nowplaying
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.sonora.data.Album
+import com.sonora.data.LibraryIndex
 import com.sonora.data.LibraryLists
 import com.sonora.data.Track
 
@@ -43,7 +44,7 @@ fun slugArtist(name: String): String {
 fun queueArtAlbum(album: Album, trackIndex: Int, library: List<Album>): Album {
     if (!QueueIds.isQueue(album.id)) return album
     val key = LikedStore.keyFor(album, trackIndex)
-    return LikedStore.resolveOrdered(listOf(key), library).firstOrNull()?.album ?: album
+    return LibraryIndex.of(library).entryFor(key)?.album ?: album
 }
 
 @Composable
@@ -158,7 +159,7 @@ fun rebuildQueue(
         }
         id.startsWith("queue/artist/") -> {
             val name = unslugArtist(id.removePrefix("queue/artist/"))
-            val entry = LibraryLists.artists(albums).firstOrNull { it.name == name } ?: return null
+            val entry = LibraryIndex.of(albums).artistByName[name] ?: return null
             val songs = LibraryLists.artistSongs(entry)
             if (songs.isEmpty()) null
             else buildQueueAlbum(QueueSpecs.artist(name, songs.size), songs)

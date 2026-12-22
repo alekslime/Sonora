@@ -7,25 +7,11 @@ import com.sonora.nowplaying.LikedEntry
  */
 object LibraryLists {
 
-    /** Every track in the library, sorted by title. */
-    fun allSongs(albums: List<Album>): List<LikedEntry> {
-        return albums.flatMap { album ->
-            album.tracks.indices.map { LikedEntry(album, it) }
-        }.sortedBy { it.album.tracks[it.trackIndex].title.lowercase() }
-    }
+    /** Every track in the library, sorted by title. Cached per scan. */
+    fun allSongs(albums: List<Album>): List<LikedEntry> = LibraryIndex.of(albums).songsByTitle
 
-    /** Artists A-Z with their albums in library order. */
-    fun artists(albums: List<Album>): List<ArtistEntry> {
-        return albums.groupBy { it.artist }
-            .map { (name, list) ->
-                ArtistEntry(
-                    name = name,
-                    albums = list,
-                    songCount = list.sumOf { it.tracks.size },
-                )
-            }
-            .sortedBy { it.name.lowercase() }
-    }
+    /** Artists A-Z with their albums in library order. Cached per scan. */
+    fun artists(albums: List<Album>): List<ArtistEntry> = LibraryIndex.of(albums).artists
 
     /** An artist's songs in album/track order. */
     fun artistSongs(entry: ArtistEntry): List<LikedEntry> {

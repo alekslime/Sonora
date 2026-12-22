@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.sonora.data.Album
+import com.sonora.data.LibraryIndex
 
 /**
  * M8 liked songs. Real tracks key by content URI (stable across scans);
@@ -48,11 +49,7 @@ object LikedStore {
      */
     fun resolve(keys: Set<String>, albums: List<Album>): List<LikedEntry> {
         if (keys.isEmpty()) return emptyList()
-        return albums.flatMap { album ->
-            album.tracks.indices.mapNotNull { index ->
-                if (keyFor(album, index) in keys) LikedEntry(album, index) else null
-            }
-        }
+        return LibraryIndex.of(albums).resolveInLibraryOrder(keys)
     }
 
     /**
@@ -61,13 +58,7 @@ object LikedStore {
      */
     fun resolveOrdered(keys: List<String>, albums: List<Album>): List<LikedEntry> {
         if (keys.isEmpty()) return emptyList()
-        val byKey = mutableMapOf<String, LikedEntry>()
-        albums.forEach { album ->
-            album.tracks.indices.forEach { index ->
-                byKey[keyFor(album, index)] = LikedEntry(album, index)
-            }
-        }
-        return keys.mapNotNull { byKey[it] }
+        return LibraryIndex.of(albums).resolveOrdered(keys)
     }
 }
 

@@ -1,5 +1,8 @@
 package com.sonora.browse
 
+import com.sonora.components.LocalChromeInset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -122,6 +125,8 @@ fun BrowseScreen(
     onRefresh: () -> Unit = {},
     session: NowPlayingState? = null,
     onOpenSettings: (() -> Unit)? = null,
+    /** Bumped by the search button: show songs and focus the field. */
+    searchRequest: Int = 0,
 ) {
     val colors = LocalSonoraColors.current
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
@@ -162,6 +167,13 @@ fun BrowseScreen(
     val allPlaylists = PlaylistsStore.lists
     val playlists = remember(allPlaylists, query) {
         allPlaylists.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
+    }
+    val searchFocus = remember { FocusRequester() }
+    LaunchedEffect(searchRequest) {
+        if (searchRequest > 0) {
+            pane = LibraryPane.TRACKS
+            runCatching { searchFocus.requestFocus() }
+        }
     }
     val tracksState = rememberLazyListState()
     val albumsState = rememberLazyListState()
@@ -206,6 +218,7 @@ fun BrowseScreen(
                     LibraryPane.PLAYLISTS -> "Search playlists"
                 },
                 modifier = Modifier.padding(horizontal = PageInset, vertical = 4.dp),
+                focusRequester = searchFocus,
             )
             Spacer(Modifier.height(8.dp))
             PillTabs(
@@ -234,7 +247,7 @@ fun BrowseScreen(
                             LazyColumn(
                                 state = tracksState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
+                                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
                             ) {
                                 items(
                                     visibleSongs,
@@ -276,7 +289,7 @@ fun BrowseScreen(
                             state = albumsGridState,
                             columns = GridCells.Adaptive(150.dp),
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = PageInset, end = PageInset, top = 4.dp, bottom = 20.dp),
+                            contentPadding = PaddingValues(start = PageInset, end = PageInset, top = 4.dp, bottom = 20.dp + LocalChromeInset.current),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalArrangement = Arrangement.spacedBy(18.dp),
                         ) {
@@ -289,7 +302,7 @@ fun BrowseScreen(
                             LazyColumn(
                                 state = albumsState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
+                                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
                             ) {
                                 items(visibleAlbums, key = { it.id }, contentType = { "album" }) { album ->
                                     AlbumRow(album = album, onOpen = { onOpenAlbum(album) })
@@ -312,7 +325,7 @@ fun BrowseScreen(
                             LazyColumn(
                                 state = artistsState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
+                                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
                             ) {
                                 items(visibleArtists, key = { it.name }, contentType = { "artist" }) { artist ->
                                     ArtistRow(
@@ -336,7 +349,7 @@ fun BrowseScreen(
                     PaneToolbar(count = countLabel(playlists.size, "playlist", "playlists")) {}
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
+                        contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
                     ) {
                         item(key = "new") {
                             NewPlaylistRow(onClick = { naming = true })
@@ -346,7 +359,7 @@ fun BrowseScreen(
                                 EmptyState(
                                     icon = Icons.AutoMirrored.Filled.QueueMusic,
                                     message = if (query.isBlank()) {
-                                        "Make a playlist, then add songs from the player's Save panel."
+                                        "Make a playlist, then add songs from any song's ⋯ menu."
                                     } else {
                                         "No playlists match \"$query\"."
                                     },

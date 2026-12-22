@@ -1,5 +1,6 @@
 package com.sonora.home
 
+import com.sonora.components.LocalChromeInset
 import com.sonora.components.glassFill
 import com.sonora.components.GlassCard
 import androidx.compose.ui.unit.sp
@@ -72,8 +73,6 @@ import com.sonora.browse.AlbumTile
 import com.sonora.browse.SongRow
 import com.sonora.components.CoverArt
 import com.sonora.components.EmptyState
-import com.sonora.components.GlassDock
-import com.sonora.components.GlassDockItem
 import com.sonora.components.HeaderIconButton
 import com.sonora.components.PageInset
 import com.sonora.components.PillButton
@@ -134,7 +133,6 @@ fun HomeScreen(
     onSearch: () -> Unit = onOpenLibrary,
     onOpenArtist: (String) -> Unit = {},
 ) {
-    val colors = LocalSonoraColors.current
     val likedKeys = LikedStore.liked
     val liked = remember(likedKeys, albums) { LikedStore.resolve(likedKeys, albums) }
     val historyKeys = PlayHistory.entries
@@ -153,7 +151,7 @@ fun HomeScreen(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(bottom = 24.dp + LocalChromeInset.current),
     ) {
         item(key = "header") {
             ScreenHeader(
@@ -611,27 +609,6 @@ private fun LikedCard(entry: LikedEntry, onPlay: () -> Unit) {
     }
 }
 
-/**
- * Bottom navigation: three destinations with an outlined/filled icon
- * pair and a soft pill behind the active one.
- */
-@Composable
-fun ObsidianTabBar(selected: HomeTab, onSelect: (HomeTab) -> Unit, modifier: Modifier = Modifier) {
-    // The player's labelled dock, floating on the same cover glass.
-    GlassDock(modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp)) {
-        HomeTab.entries.forEach { tab ->
-            val active = tab == selected
-            GlassDockItem(
-                icon = if (active) tab.icon else tab.iconIdle,
-                label = tab.label,
-                onClick = { onSelect(tab) },
-                selected = active,
-                description = "${tab.label} tab",
-                role = Role.Tab,
-            )
-        }
-    }
-}
 
 
 /**

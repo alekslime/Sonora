@@ -53,6 +53,7 @@ fun BoxScope.FastScroller(
         modifier
             .align(Alignment.CenterEnd)
             .fillMaxHeight()
+            .padding(bottom = LocalChromeInset.current)
             .width(40.dp),
     ) {
         val total = listState.layoutInfo.totalItemsCount

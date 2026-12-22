@@ -1,5 +1,21 @@
 package com.sonora
 
+import com.sonora.theme.SonoraColors
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import com.sonora.home.chromeHeight
+import com.sonora.home.GlassChrome
+import com.sonora.components.LocalChromeInset
+import com.sonora.components.LocalHazeState
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.HazeState
 import androidx.compose.runtime.CompositionLocalProvider
 import com.sonora.data.rememberAlbumAccent
 import com.sonora.components.LocalGlassTint
@@ -66,7 +82,6 @@ import com.sonora.data.audioLibraryPermission
 import com.sonora.detail.AlbumDetailScreen
 import com.sonora.home.HomeScreen
 import com.sonora.home.HomeTab
-import com.sonora.home.ObsidianTabBar
 import com.sonora.gesture.GestureAction
 import com.sonora.gesture.GestureConfigStore
 import com.sonora.gesture.GestureContext
@@ -445,6 +460,11 @@ fun SonoraApp() {
             resumedVirtual = album
             push(Destination.NowPlaying(album.id, trackIndex))
         }
+        var searchRequest by remember { mutableIntStateOf(0) }
+        fun openSearch() {
+            selectTab(HomeTab.LIBRARY)
+            searchRequest++
+        }
         fun expandPlayer() {
             val active = session ?: return
             push(Destination.NowPlaying(active.album.id, active.trackIndex))
@@ -509,20 +529,50 @@ fun SonoraApp() {
                             ?: libraryAlbums.first()
                     }
                 val shellAccent = rememberAlbumAccent(shellArt)
+                // Screens draw edge to edge under floating glass bars: the
+                // backdrop and screens are the blur source, the bars blur
+                // whatever scrolls beneath them.
+                val hazeState = remember { HazeState() }
+                val showChrome = current !is Destination.NowPlaying
+                var chromeCollapsed by remember { mutableStateOf(false) }
+                LaunchedEffect(current) { chromeCollapsed = false }
+                val collapseOnScroll = remember {
+                    object : NestedScrollConnection {
+                        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                            if (consumed.y < -6f) chromeCollapsed = true else if (consumed.y > 6f) chromeCollapsed = false
+                            return Offset.Zero
+                        }
+                    }
+                }
+                val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                val chromeInset = if (showChrome) chromeHeight(session != null) + navBottom else 0.dp
+                val rootTab = when (stack.first()) {
+                    Destination.Browse -> HomeTab.LIBRARY
+                    Destination.Liked -> HomeTab.LIKED
+                    else -> HomeTab.HOME
+                }
                 Box(Modifier.fillMaxSize().background(colors.obsidian)) {
-                    ArtBackdrop(album = shellArt, accent = shellAccent, ambient = true)
-                  CompositionLocalProvider(LocalGlassTint provides shellAccent) {
+                  CompositionLocalProvider(
+                      LocalGlassTint provides shellAccent,
+                      LocalHazeState provides hazeState,
+                      LocalChromeInset provides chromeInset,
+                  ) {
                     SharedTransitionLayout(Modifier.fillMaxSize()) {
-                        Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize()) {
+                          Box(
+                              Modifier
+                                  .fillMaxSize()
+                                  .haze(hazeState)
+                                  .nestedScroll(collapseOnScroll),
+                          ) {
+                            ArtBackdrop(album = shellArt, accent = shellAccent, ambient = true)
                             AnimatedContent(
                         targetState = current,
                         transitionSpec = {
                             navTransition(initialState, targetState, navForward)
                         },
                         label = "sonora-nav",
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
+                        modifier = Modifier.fillMaxSize(),
                     ) { destination ->
                       saveableStates.SaveableStateProvider(
                           routeOf(destination),
@@ -541,6 +591,7 @@ fun SonoraApp() {
                                 onOpenAlbum = { push(Destination.Detail(it.id)) },
                                 onOpenSettings = { settingsOpen = true },
                                 onOpenArtist = { push(Destination.ArtistPage(it)) },
+                                onSearch = ::openSearch,
                             )
                             Destination.Browse -> BrowseScreen(
                                 albums = libraryAlbums,
@@ -559,6 +610,7 @@ fun SonoraApp() {
                                 onOpenPlaylist = { push(Destination.PlaylistPage(it)) },
                                 session = session,
                                 onOpenSettings = { settingsOpen = true },
+                                searchRequest = searchRequest,
                             )
                             Destination.Liked -> {
                                 LikedScreen(
@@ -649,6 +701,8 @@ fun SonoraApp() {
                             }
                             is Destination.NowPlaying -> {
                                 val album = resolveAlbum(destination.albumId)
+                                // The player always sits on its cover in the dark palette.
+                                CompositionLocalProvider(LocalSonoraColors provides SonoraColors()) {
                                 NowPlayingScreen(
                                     album = album,
                                     startTrackIndex = destination.startTrackIndex,
@@ -667,49 +721,52 @@ fun SonoraApp() {
                                     sharedTransitionScope = this@SharedTransitionLayout,
                                     animatedVisibilityScope = this,
                                 )
+                                }
                             }
                         }
                       }
                     }
+                          }
                         val miniSession = session
                         AnimatedVisibility(
-                            visible = miniSession != null && current !is Destination.NowPlaying,
+                            visible = showChrome,
                             enter = slideInVertically(
                                 animationSpec = tween(SonoraMotion.SCREEN_MILLIS),
                                 initialOffsetY = { it / 2 },
                             ) + fadeIn(tween(SonoraMotion.SCREEN_MILLIS)),
                             exit = slideOutVertically(
                                 animationSpec = tween(SonoraMotion.SCREEN_MILLIS),
+                                targetOffsetY = { it / 2 },
                             ) + fadeOut(tween(SonoraMotion.SCREEN_MILLIS)),
+                            modifier = Modifier.align(Alignment.BottomCenter),
                         ) {
-                            if (miniSession != null) {
-                                MiniPlayer(
-                                    session = miniSession,
-                                    artistLine = rememberQueueArtist(
-                                        miniSession.album, miniSession.trackIndex, libraryAlbums,
-                                    ),
-                                    artAlbum = rememberQueueArtAlbum(
-                                        miniSession.album, miniSession.trackIndex, libraryAlbums,
-                                    ),
-                                    onExpand = ::expandPlayer,
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
-                                    sharedTransitionScope = this@SharedTransitionLayout,
-                                    animatedVisibilityScope = this,
-                                )
-                            }
+                            GlassChrome(
+                                selected = rootTab,
+                                onSelect = ::selectTab,
+                                onSearch = ::openSearch,
+                                collapsed = chromeCollapsed,
+                                onExpand = { chromeCollapsed = false },
+                                modifier = Modifier.navigationBarsPadding(),
+                                mini = miniSession?.let { live ->
+                                    { m ->
+                                        MiniPlayer(
+                                            session = live,
+                                            artistLine = rememberQueueArtist(
+                                                live.album, live.trackIndex, libraryAlbums,
+                                            ),
+                                            artAlbum = rememberQueueArtAlbum(
+                                                live.album, live.trackIndex, libraryAlbums,
+                                            ),
+                                            onExpand = ::expandPlayer,
+                                            modifier = m,
+                                            sharedTransitionScope = this@SharedTransitionLayout,
+                                            animatedVisibilityScope = this,
+                                        )
+                                    }
+                                },
+                            )
                         }
-                        when (current) {
-                            Destination.Home -> ObsidianTabBar(HomeTab.HOME, ::selectTab)
-                            Destination.Browse -> ObsidianTabBar(HomeTab.LIBRARY, ::selectTab)
-                            Destination.Liked -> ObsidianTabBar(HomeTab.LIKED, ::selectTab)
-                            else -> Unit
                         }
-                        // Now Playing draws edge to edge and pads its own
-                        // controls; everything else sits above the nav bar.
-                        if (current !is Destination.NowPlaying) {
-                            Spacer(Modifier.navigationBarsPadding())
-                        }
-                    }
                     }
                   }
                     if (settingsOpen) {

@@ -102,13 +102,19 @@ fun ArtBackdrop(
     accent: Color?,
     modifier: Modifier = Modifier,
     ambient: Boolean = false,
+    /** Saturated cover colour top to bottom, for pages that sit on the art. */
+    vivid: Boolean = false,
 ) {
     val art = album?.let { rememberBackdropArtwork(it) }
     val colors = LocalSonoraColors.current
-    val light = colors.isLight
-    val tintTarget = remember(album?.artSeed, light, accent, ambient) {
+    val light = colors.isLight && !vivid
+    val tintTarget = remember(album?.artSeed, light, accent, ambient, vivid) {
         val pull = if (ambient) 0.08f else 0f
-        if (accent != null) {
+        if (vivid) {
+            accent?.let { lerp(it, Color.Black, 0.5f) }
+                ?: album?.let { Color.hsv(((it.artSeed % 360 + 360) % 360).toFloat(), 0.6f, 0.35f) }
+                ?: Color(0xFF16161C)
+        } else if (accent != null) {
             if (light) lerp(accent, Color.White, 0.72f + pull) else lerp(accent, Color.Black, 0.74f + pull)
         } else if (album != null) {
             val hue = ((album.artSeed % 360 + 360) % 360).toFloat()
@@ -126,7 +132,9 @@ fun ArtBackdrop(
             .fillMaxSize()
             .clipToBounds()
             .background(
-                if (ambient) {
+                if (vivid) {
+                    Brush.verticalGradient(listOf(tint, tint))
+                } else if (ambient) {
                     Brush.verticalGradient(0f to tint, 0.35f to mid, 1f to colors.obsidian)
                 } else {
                     Brush.verticalGradient(0f to tint, 0.5f to mid, 1f to bottom)
@@ -153,7 +161,13 @@ fun ArtBackdrop(
             Modifier
                 .fillMaxSize()
                 .background(
-                    if (ambient) {
+                    if (vivid) {
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.08f),
+                            0.5f to Color.Black.copy(alpha = 0.22f),
+                            1f to Color.Black.copy(alpha = 0.42f),
+                        )
+                    } else if (ambient) {
                         Brush.verticalGradient(
                             0f to scrim.copy(alpha = if (light) 0.40f else 0.35f),
                             0.30f to scrim.copy(alpha = if (light) 0.72f else 0.62f),
@@ -238,72 +252,6 @@ fun GlassCard(
             .background(glassFill()),
         content = content,
     )
-}
-
-/** The player's labelled dock, as a reusable row of items. */
-@Composable
-fun GlassDock(
-    modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit,
-) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(GlassShape)
-            .background(glassFill())
-            .padding(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
-}
-
-/** One dock slot: icon over a small label; [selected] lifts it. */
-@Composable
-fun RowScope.GlassDockItem(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    selected: Boolean = false,
-    description: String = label,
-    role: Role = Role.Button,
-) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val tick = rememberTapTick()
-    Column(
-        Modifier
-            .weight(1f)
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(if (selected) colors.content.copy(alpha = if (colors.isLight) 0.08f else 0.12f) else Color.Transparent)
-            .clickable(role = role, onClickLabel = description) { tick(); onClick() }
-            .semantics {
-                contentDescription = description
-                if (role == Role.Tab) this.selected = selected
-            }
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = colors.content.copy(alpha = if (selected || role == Role.Button) 1f else 0.62f),
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.height(3.dp))
-        Text(
-            label,
-            style = type.caption.copy(
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            ),
-            color = colors.content.copy(alpha = if (selected) 0.95f else 0.62f),
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-        )
-    }
 }
 
 /**

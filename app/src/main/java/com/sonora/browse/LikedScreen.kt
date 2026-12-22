@@ -1,5 +1,6 @@
 package com.sonora.browse
 
+import com.sonora.components.LocalChromeInset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -154,7 +155,7 @@ fun LikedScreen(
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(140.dp),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 20.dp),
+                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 20.dp + LocalChromeInset.current),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -172,7 +173,7 @@ fun LikedScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
+                    contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
                 ) {
                     items(entries, key = { LikedStore.keyFor(it.album, it.trackIndex) }) { entry ->
                         val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }

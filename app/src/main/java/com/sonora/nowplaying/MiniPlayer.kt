@@ -1,5 +1,9 @@
 package com.sonora.nowplaying
 
+import com.sonora.components.liquidGlass
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -51,7 +55,7 @@ import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.content
 import com.sonora.theme.contentInverse
 
-private val MiniShape = RoundedCornerShape(24.dp)
+private val MiniShape = RoundedCornerShape(28.dp)
 
 /**
  * Floating mini-player above the tab bar on every screen but Now
@@ -85,77 +89,60 @@ fun MiniPlayer(
     } else {
         Modifier
     }
-    // Same frosted, cover-tinted glass as the dock below it.
-    val fill = glassFill(accent ?: LocalGlassTint.current)
-    val progressTrack = colors.content.copy(alpha = 0.10f)
-    val progressFill = accent?.let { if (colors.isLight) lerp(it, Color.Black, 0.2f) else it } ?: colors.content
-    Surface(
-        onClick = onExpand,
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = "Now playing: ${session.track.title}. Open player" },
-        shape = MiniShape,
-        color = fill,
+    // Liquid glass pill, tinted by the cover it is playing.
+    val tick = rememberTapTick()
+    Row(
+        modifier
+            .liquidGlass(MiniShape, tint = accent ?: LocalGlassTint.current)
+            .fillMaxSize()
+            .clickable(role = Role.Button, onClickLabel = "Open player") { tick(); onExpand() }
+            .semantics { contentDescription = "Now playing: ${session.track.title}. Open player" }
+            .padding(start = 8.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .drawWithContent {
-                    drawContent()
-                    val h = 2.dp.toPx()
-                    val y = size.height - h
-                    drawRect(progressTrack, Offset(0f, y), Size(size.width, h))
-                    drawRect(progressFill, Offset(0f, y), Size(size.width * session.fraction, h))
-                }
-                .padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CoverArt(
-                art = art,
-                fallbackLetter = "",
-                modifier = heroModifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp)),
+        CoverArt(
+            art = art,
+            fallbackLetter = "",
+            modifier = heroModifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp)),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                session.track.title,
+                style = type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                color = colors.ivory,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
             )
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    session.track.title,
-                    style = type.body.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.ivory,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                )
-                Text(
-                    artistLine,
-                    style = type.caption,
-                    color = colors.ivoryDim,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.width(4.dp))
-            MiniButton(
-                description = if (session.isPlaying) "Pause" else "Play",
-                onClick = { session.toggle() },
-                solid = true,
-            ) {
-                Icon(
-                    if (session.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    tint = colors.contentInverse,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            MiniButton(description = "Next track", onClick = { session.next() }) {
-                Icon(
-                    Icons.Filled.SkipNext,
-                    contentDescription = null,
-                    tint = colors.ivory,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
+            Text(
+                artistLine,
+                style = type.caption.copy(fontSize = 12.sp),
+                color = colors.ivoryDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        MiniButton(
+            description = if (session.isPlaying) "Pause" else "Play",
+            onClick = { session.toggle() },
+        ) {
+            Icon(
+                if (session.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                contentDescription = null,
+                tint = colors.content,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        MiniButton(description = "Next track", onClick = { session.next() }) {
+            Icon(
+                Icons.Filled.FastForward,
+                contentDescription = null,
+                tint = colors.content,
+                modifier = Modifier.size(26.dp),
+            )
         }
     }
 }
@@ -164,29 +151,17 @@ fun MiniPlayer(
 private fun MiniButton(
     description: String,
     onClick: () -> Unit,
-    solid: Boolean = false,
     icon: @Composable () -> Unit,
 ) {
-    val colors = LocalSonoraColors.current
     val tick = rememberTapTick()
     Box(
         Modifier
-            .size(48.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClickLabel = description) { tick(); onClick() }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        if (solid) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .then(Modifier.drawWithContent { drawCircle(colors.content); drawContent() }),
-                contentAlignment = Alignment.Center,
-            ) { icon() }
-        } else {
-            icon()
-        }
+        icon()
     }
 }

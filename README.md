@@ -26,6 +26,7 @@ tracking.
 - M17 — Library: case-insensitive sorting, sortable Tracks and Artists, Play all, scroller bubble follows the sort. (done)
 - M18 — Now Playing: swipe the cover to skip (tilt, fade, glide-in), with TalkBack actions. (done)
 - M19 — Now Playing redesign: shuffle/repeat on the transport, labelled glass dock, "playing from" header, app-wide sleep timer, seek-bar accessibility, rest-scale cover and breathing play glow. (done)
+- M20 — Redesign and speed: shared UI kit, rebuilt Home/Library/Liked and album, artist and playlist pages, Settings sheet, new mini-player and queue; 10 Hz clock kept out of composition, sized and cached artwork, library index, saved per-screen state, faster transitions, R8 release build; fixes for resume position, reattaching to live playback and daily stats. (done)
 
 ## Build
 
@@ -39,6 +40,13 @@ Install on a connected device or emulator:
 
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Release build (R8-minified, about 3 MB, signed with the debug key):
+
+```sh
+./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
 Run unit tests:
@@ -58,4 +66,5 @@ Run unit tests:
 - `app/src/main/java/com/sonora/studio/` — Audio Studio config, screen, M5 effects bridge.
 - `app/src/main/java/com/sonora/gesture/` — three-finger state machine, layer and config.
 - `app/src/main/java/com/sonora/browse/` — compact list/grid browsing, library gate.
-- `app/src/main/java/com/sonora/components/` — shared composables.
+- `app/src/main/java/com/sonora/components/` — shared composables; `Kit.kt` holds the headers, search field, tabs, buttons and empty states every screen uses.
+- `app/src/main/java/com/sonora/settings/` — Settings sheet.

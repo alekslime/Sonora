@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -57,6 +58,7 @@ fun PlayerOptionsSheet(
     onOpenPlus: () -> Unit = {},
     onShareTrack: () -> Unit = {},
     onOpenSleep: () -> Unit = {},
+    onOpenStudio: () -> Unit = {},
     modifier: Modifier = Modifier,
     artAlbum: Album = state.album,
     artist: String = state.track.artist ?: state.album.artist,
@@ -134,6 +136,15 @@ fun PlayerOptionsSheet(
                 icon = Icons.AutoMirrored.Filled.PlaylistPlay,
                 title = "Add to playlist",
                 onClick = onOpenPlus,
+                trailing = { Chevron() },
+            )
+            SheetDivider()
+            SheetRow(
+                icon = Icons.Filled.Tune,
+                title = "Audio Studio",
+                subtitle = "Equalizer, ReplayGain, crossfade",
+                onClick = onOpenStudio,
+                iconTint = colors.coral,
                 trailing = { Chevron() },
             )
             SheetDivider()

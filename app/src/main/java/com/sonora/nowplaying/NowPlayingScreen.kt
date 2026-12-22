@@ -1,5 +1,14 @@
 package com.sonora.nowplaying
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeMute
+import androidx.compose.material.icons.filled.MoreHoriz
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -157,9 +166,6 @@ import com.sonora.theme.frost
 import com.sonora.theme.rememberSonoraScale
 import com.sonora.theme.scaled
 
-/** The player keeps its original glass strength in both themes. */
-private const val PLAYER_GLASS_MIX = 0.45f
-
 private val ArtShape = RoundedCornerShape(28.dp)
 
 private data class Persisted(
@@ -169,8 +175,6 @@ private data class Persisted(
     val shuffle: Boolean,
     val repeat: RepeatMode,
 )
-private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-private val DockShape = RoundedCornerShape(30.dp)
 
 /** False when the user turned animations off in system developer settings. */
 @Composable
@@ -374,12 +378,47 @@ fun NowPlayingScreen(
         onPrev = { state.prev() },
     )
 
+    // Drag down anywhere to put the player away, like a card.
+    val dismissDrag = remember { Animatable(0f) }
+    val dragScope = rememberCoroutineScope()
     BoxWithConstraints(
         modifier
             .fillMaxSize()
+            .graphicsLayer { translationY = dismissDrag.value }
+            .pointerInput(Unit) {
+                val threshold = 140.dp.toPx()
+                detectVerticalDragGestures(
+                    onDragEnd = {
+                        if (dismissDrag.value > threshold) {
+                            onBack()
+                        } else {
+                            dragScope.launch { dismissDrag.animateTo(0f, spring(dampingRatio = 0.8f)) }
+                        }
+                    },
+                    onDragCancel = { dragScope.launch { dismissDrag.animateTo(0f) } },
+                ) { change, dy ->
+                    change.consume()
+                    dragScope.launch { dismissDrag.snapTo((dismissDrag.value + dy).coerceAtLeast(0f)) }
+                }
+            }
             .semantics { contentDescription = "Now playing" },
     ) {
-        ArtBackdrop(album = artAlbum, accent = glassTint)
+        ArtBackdrop(album = artAlbum, accent = glassTint, vivid = true)
+        val controls: @Composable (Modifier) -> Unit = { m ->
+            PlayerControls(
+                state = state,
+                format = format,
+                liked = liked,
+                demo = !album.isReal,
+                artistFor = artistFor,
+                onToggleLike = { LikedStore.toggle(likedKey) },
+                onOpenOptions = { optionsOpen = true },
+                onOpenLiquid = onOpenLiquid,
+                onOpenQueue = { queueOpen = true },
+                onOpenLyrics = { lyricsOpen = true },
+                modifier = m,
+            )
+        }
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -402,89 +441,54 @@ fun NowPlayingScreen(
                         animatedVisibilityScope = animatedVisibilityScope,
                     )
                 }
-                Column(
+                Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .navigationBarsPadding()
-                        .padding(end = 28.dp, top = 4.dp, bottom = 20.dp),
-                    verticalArrangement = Arrangement.Center,
+                        .padding(end = 28.dp, top = 8.dp, bottom = 8.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    ObsidianTopBar(
-                        liked = liked,
-                        subtitle = album.title,
-                        onBack = onBack,
-                        onToggleLike = { LikedStore.toggle(likedKey) },
-                        onOpenSleep = { sleepOpen = true },
-                        tint = glassTint,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    PlayerStack(
-                        state = state,
-                        format = format,
-                        liked = liked,
-                        demo = !album.isReal,
-                        onOpenOptions = { optionsOpen = true },
-                        onOpenLiquid = onOpenLiquid,
-                        onOpenQueue = { queueOpen = true },
-                        onOpenStudio = onOpenStudio,
-                        onOpenPlus = { plusOpen = true },
-                        onOpenLyrics = { lyricsOpen = true },
-                        artistFor = artistFor,
-                        tint = glassTint,
-                    )
+                    controls(Modifier)
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-                ObsidianTopBar(
-                    liked = liked,
-                    subtitle = album.title,
-                    onBack = onBack,
-                    onToggleLike = { LikedStore.toggle(likedKey) },
-                    onOpenSleep = { sleepOpen = true },
-                    tint = glassTint,
-                )
-                // The cover takes whatever height is left after the
-                // controls, capped at the screen width, so every control
-                // stays fully visible on short and narrow phones.
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ObsidianArtwork(
-                        album = artAlbum,
-                        onOpenLiquid = onOpenLiquid,
-                        modifier = Modifier
-                            .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                            .then(coverSwipe),
-                        glow = glassTint,
-                        playing = state.isPlaying,
-                        sharedTransitionScope = sharedTransitionScope,
-                        animatedVisibilityScope = animatedVisibilityScope,
-                    )
-                }
-                PlayerStack(
-                    state = state,
-                    format = format,
-                    liked = liked,
-                    demo = !album.isReal,
-                    onOpenOptions = { optionsOpen = true },
-                    onOpenLiquid = onOpenLiquid,
-                    onOpenQueue = { queueOpen = true },
-                    onOpenStudio = onOpenStudio,
-                    onOpenPlus = { plusOpen = true },
-                    onOpenLyrics = { lyricsOpen = true },
-                    artistFor = artistFor,
-                    tint = glassTint,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
-                Spacer(Modifier.height(16.dp))
-            }
+            // The cover runs edge to edge from the top and melts into its
+            // own blur; the controls sit on the lower half over a scrim.
+            val heroHeight = minOf(maxWidth * 1.2f, maxHeight * 0.64f)
+            PlayerHero(
+                album = artAlbum,
+                onOpenLiquid = onOpenLiquid,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(heroHeight)
+                    .then(coverSwipe),
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.30f to Color.Transparent,
+                            0.62f to Color.Black.copy(alpha = 0.18f),
+                            1f to Color.Black.copy(alpha = 0.40f),
+                        ),
+                    ),
+            )
+            controls(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(start = 28.dp, end = 28.dp, bottom = 6.dp),
+            )
         }
+        PlayerGrabber(
+            onBack = onBack,
+            onOpenSleep = { sleepOpen = true },
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
         if (queueOpen) {
             GlassSheet(tint = glassTint, onDismiss = { queueOpen = false }) {
                 QueueSheet(
@@ -520,6 +524,10 @@ fun NowPlayingScreen(
                         optionsOpen = false
                         sleepOpen = true
                     },
+                    onOpenStudio = {
+                        optionsOpen = false
+                        onOpenStudio()
+                    },
                 )
             }
         }
@@ -548,89 +556,6 @@ fun NowPlayingScreen(
                 trackIndex = state.trackIndex,
                 positionMs = { state.positionMs },
                 onDismiss = { lyricsOpen = false },
-            )
-        }
-    }
-}
-
-/**
- * Full-bleed artwork wash: the cover blurred past recognition under a
- * legibility scrim. Below API 31 blur is a no-op, so the art dims into
- * the hue gradient instead of rendering sharp behind the controls.
- */
-@Composable
-private fun ObsidianTopBar(
-    liked: Boolean,
-    subtitle: String,
-    onBack: () -> Unit,
-    onToggleLike: () -> Unit,
-    onOpenSleep: () -> Unit,
-    modifier: Modifier = Modifier,
-    tint: Color? = null,
-) {
-    val type = LocalSonoraTypography.current
-    val colors = LocalSonoraColors.current
-    val scale = rememberSonoraScale()
-    val pop = remember { Animatable(1f) }
-    LaunchedEffect(liked) {
-        if (liked) {
-            pop.snapTo(1.35f)
-            pop.animateTo(1f, spring(dampingRatio = 0.5f))
-        }
-    }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlassCircleButton(mix = PLAYER_GLASS_MIX, onClick = onBack, description = "Close player", size = 52.dp, tint = tint) {
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = colors.content, modifier = Modifier.size(28.dp))
-        }
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                "PLAYING FROM",
-                style = type.labelCaps.copy(fontSize = (10.0f * scale).sp),
-                color = colors.content.copy(alpha = 0.6f),
-                maxLines = 1,
-            )
-            Text(
-                subtitle,
-                style = type.caption.copy(
-                    fontSize = (13.0f * scale).sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = colors.content.copy(alpha = 0.92f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (SleepTimer.isActive) {
-                Spacer(Modifier.height(6.dp))
-                SleepPill(onClick = onOpenSleep, tint = tint)
-            }
-        }
-        GlassCircleButton(mix = PLAYER_GLASS_MIX, 
-            onClick = onToggleLike,
-            description = if (liked) "Unlike this song" else "Like this song",
-            size = 52.dp,
-            tint = tint,
-        ) {
-            Icon(
-                if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                contentDescription = null,
-                tint = if (liked) colors.energy else colors.content,
-                modifier = Modifier
-                    .size(24.dp)
-                    .graphicsLayer {
-                        scaleX = pop.value
-                        scaleY = pop.value
-                    },
             )
         }
     }
@@ -739,103 +664,199 @@ private fun ObsidianArtwork(
     }
 }
 
+/**
+ * Edge-to-edge cover for the portrait player: cropped to fill the
+ * width and faded out at the bottom into the blurred copy beneath it.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun PlayerHero(
+    album: Album,
+    onOpenLiquid: () -> Unit,
+    modifier: Modifier = Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
+    val art = rememberAlbumArtwork(album, ArtSize.HERO)
+    val heroModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Modifier.sharedElement(
+                rememberSharedContentState(key = "now-playing-art"),
+                animatedVisibilityScope = animatedVisibilityScope,
+            )
+        }
+    } else {
+        Modifier
+    }
+    Box(
+        heroModifier
+            .then(modifier)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.verticalGradient(0.52f to Color.Black, 1f to Color.Transparent),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Open Liquid visualizer",
+                onClick = onOpenLiquid,
+            ),
+    ) {
+        Crossfade(targetState = art, animationSpec = tween(320), label = "hero-art") { current ->
+            CoverArt(
+                art = current,
+                fallbackLetter = album.title.firstOrNull()?.uppercase() ?: "",
+                contentDescription = "Cover art for ${album.title}",
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+/** Grab handle at the top (tap to close) and the sleep countdown under it. */
+@Composable
+private fun PlayerGrabber(onBack: () -> Unit, onOpenSleep: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .statusBarsPadding()
+            .padding(top = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(width = 72.dp, height = 28.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = "Close player", onClick = onBack)
+                .semantics { contentDescription = "Close player" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .size(width = 40.dp, height = 5.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.6f)),
+            )
+        }
+        if (SleepTimer.isActive) {
+            Spacer(Modifier.height(4.dp))
+            SleepPill(onClick = onOpenSleep, tint = null)
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PlayerStack(
+private fun PlayerControls(
     state: NowPlayingState,
     format: TrackFormat?,
     liked: Boolean,
     demo: Boolean,
+    artistFor: (Int) -> String,
+    onToggleLike: () -> Unit,
     onOpenOptions: () -> Unit,
     onOpenLiquid: () -> Unit,
     onOpenQueue: () -> Unit,
-    onOpenStudio: () -> Unit,
-    onOpenPlus: () -> Unit,
     onOpenLyrics: () -> Unit,
-    artistFor: (Int) -> String,
-    tint: Color? = null,
     modifier: Modifier = Modifier,
-    fillTransportGap: Boolean = false,
 ) {
     val type = LocalSonoraTypography.current
     val colors = LocalSonoraColors.current
     val artistLine = remember(state.album.id, state.trackIndex) { artistFor(state.trackIndex) }
     val scale = rememberSonoraScale()
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(liked) {
+        if (liked) {
+            pop.snapTo(1.35f)
+            pop.animateTo(1f, spring(dampingRatio = 0.5f))
+        }
+    }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
                     state.track.title,
-                    style = type.headline
-                        .copy(
-                            fontSize = (26.0f * scale).sp,
-                            lineHeight = (30.0f * scale).sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                    color = colors.content,
+                    style = type.title.copy(
+                        fontSize = (20.0f * scale).sp,
+                        lineHeight = (25.0f * scale).sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                 )
-                Spacer(Modifier.height(4.dp))
                 Text(
                     artistLine,
-                    style = type.body.copy(fontSize = (15.0f * scale).sp, fontWeight = FontWeight.Medium),
-                    color = colors.content.copy(alpha = 0.6f),
+                    style = type.body.copy(fontSize = (17.0f * scale).sp, fontWeight = FontWeight.Normal),
+                    color = Color.White.copy(alpha = 0.65f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            GlassCircleButton(mix = PLAYER_GLASS_MIX, onClick = onOpenOptions, description = "More options", size = 52.dp, tint = tint) {
-                Icon(Icons.Filled.MoreVert, contentDescription = null, tint = colors.content, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(8.dp))
+            SmallGlassButton(
+                description = if (liked) "Unlike this song" else "Like this song",
+                onClick = onToggleLike,
+            ) {
+                Icon(
+                    if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription = null,
+                    tint = if (liked) colors.energy else Color.White,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .graphicsLayer {
+                            scaleX = pop.value
+                            scaleY = pop.value
+                        },
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            SmallGlassButton(description = "More options", onClick = onOpenOptions) {
+                Icon(Icons.Filled.MoreHoriz, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(14.dp))
         ObsidianSeekBar(
             state = state,
             onSeek = { state.seekTo((it * state.durationMs).toLong()) },
-            accent = tint,
             modifier = Modifier.fillMaxWidth(),
         )
         TimeRow(state = state, badge = formatBadge(format))
-        if (fillTransportGap) {
-            Spacer(Modifier.weight(1f))
-        } else {
-            Spacer(Modifier.height(14.dp))
-        }
-        ObsidianTransport(
-            accent = tint,
-            isPlaying = state.isPlaying,
-            shuffle = state.shuffle,
-            repeatMode = state.repeatMode,
-            onPrev = { state.prev() },
-            onToggle = { state.toggle() },
-            onNext = { state.next() },
-            onShuffle = { state.toggleShuffle() },
-            onRepeat = { state.cycleRepeat() },
-        )
-        Spacer(Modifier.height(18.dp))
-        ObsidianActionRow(
-            liked = liked,
-            onOpenLiquid = onOpenLiquid,
-            onOpenPlus = onOpenPlus,
-            onOpenQueue = onOpenQueue,
-            onOpenStudio = onOpenStudio,
-            onOpenLyrics = onOpenLyrics,
-            tint = tint,
-        )
+        Spacer(Modifier.height(10.dp))
+        TransportRow(state)
+        Spacer(Modifier.height(10.dp))
+        VolumeRow()
+        Spacer(Modifier.height(12.dp))
+        PlayerBottomRow(onOpenLyrics = onOpenLyrics, onOpenLiquid = onOpenLiquid, onOpenQueue = onOpenQueue)
         if (demo) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 "Demo playback — allow library access to hear your music.",
                 style = type.caption.copy(fontSize = 12.sp),
-                color = colors.content.copy(alpha = 0.45f),
+                color = Color.White.copy(alpha = 0.45f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
+}
+
+/** Small round glass button beside the title (like, more). */
+@Composable
+private fun SmallGlassButton(description: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    val tick = rememberTapTick()
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.18f))
+            .clickable(role = Role.Button, onClickLabel = description) { tick(); onClick() }
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { icon() }
 }
 
 private fun formatBadge(format: TrackFormat?): String {
@@ -890,7 +911,6 @@ private fun TimeRow(state: NowPlayingState, badge: String, modifier: Modifier = 
 private fun ObsidianSeekBar(
     state: NowPlayingState,
     onSeek: (Float) -> Unit,
-    accent: Color? = null,
     modifier: Modifier = Modifier,
 ) {
     val tick = rememberTapTick()
@@ -900,11 +920,9 @@ private fun ObsidianSeekBar(
     var scrubbing by remember { mutableStateOf(false) }
     var scrubFraction by remember { mutableFloatStateOf(0f) }
     val seconds by remember(state) { derivedStateOf { state.positionMs / 1000 } }
-    val thumbScale by animateFloatAsState(if (scrubbing) 1.5f else 1f, label = "seek-thumb")
-    val trackColor = colors.content.copy(alpha = 0.22f)
-    val fillStart = accent ?: colors.content
-    val fillEnd = colors.content
-    val knob = colors.content
+    val grow by animateFloatAsState(if (scrubbing) 1f else 0f, label = "seek-grow")
+    val trackColor = Color.White.copy(alpha = 0.25f)
+    val fillColor = Color.White.copy(alpha = 0.9f)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // The time bubble floats above the bar while scrubbing instead
         // of reserving a permanent strip of empty space.
@@ -965,338 +983,182 @@ private fun ObsidianSeekBar(
                 }
                 .drawBehind {
                     val f = if (scrubbing) scrubFraction else state.fraction
-                    val h = (if (scrubbing) 6.dp else 4.dp).toPx()
+                    val h = (5.dp + 4.dp * grow).toPx()
                     val cy = size.height / 2f
                     val radius = CornerRadius(h / 2f)
                     drawRoundRect(trackColor, Offset(0f, cy - h / 2f), Size(size.width, h), radius)
                     val w = size.width * f.coerceIn(0f, 1f)
                     if (w > 0f) {
-                        drawRoundRect(
-                            Brush.horizontalGradient(listOf(fillStart, fillEnd), endX = size.width),
-                            Offset(0f, cy - h / 2f),
-                            Size(w, h),
-                            radius,
-                        )
+                        drawRoundRect(fillColor, Offset(0f, cy - h / 2f), Size(w, h), radius)
                     }
-                    val r = 6.dp.toPx() * thumbScale
-                    val x = w.coerceIn(r, size.width - r)
-                    drawCircle(Color.Black.copy(alpha = 0.22f), r + 1.5.dp.toPx(), Offset(x, cy + 1.dp.toPx()))
-                    drawCircle(knob, r, Offset(x, cy))
                 },
         )
     }
 }
 
+/** Rewind, play/pause and forward as bare white glyphs, Apple-style. */
 @Composable
-private fun ObsidianTransport(
-    accent: Color?,
-    isPlaying: Boolean,
-    shuffle: Boolean,
-    repeatMode: RepeatMode,
-    onPrev: () -> Unit,
-    onToggle: () -> Unit,
-    onNext: () -> Unit,
-    onShuffle: () -> Unit,
-    onRepeat: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val tick = rememberTapTick()
-    val colors = LocalSonoraColors.current
+private fun TransportRow(state: NowPlayingState, modifier: Modifier = Modifier) {
     val motion = rememberMotionEnabled()
-    val dot = accent ?: colors.accent
-    BoxWithConstraints(
+    Row(
         modifier
             .fillMaxWidth()
             .onKeyEvent { event ->
                 // Keyboard users get the same transport as touch: space
                 // toggles play, arrows move between tracks.
                 when (event.nativeKeyEvent.keyCode) {
-                    android.view.KeyEvent.KEYCODE_SPACE -> onToggle()
-                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> onPrev()
-                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> onNext()
+                    android.view.KeyEvent.KEYCODE_SPACE -> state.toggle()
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> state.prev()
+                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> state.next()
                     else -> return@onKeyEvent false
                 }
                 true
             },
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Five controls share one row; the row scales with the width so
-        // narrow phones shrink it a little instead of overflowing.
-        val k = (maxWidth.value / 300f).coerceIn(0.82f, 1.15f)
-        val sideSize = 44.dp * k
-        val skipSize = 58.dp * k
-        val playSize = 76.dp * k
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+        GlyphButton(description = "Previous track", size = 72.dp, onClick = { state.prev() }) {
+            Icon(Icons.Filled.FastRewind, contentDescription = null, tint = Color.White, modifier = Modifier.size(46.dp))
+        }
+        GlyphButton(
+            description = if (state.isPlaying) "Pause" else "Play",
+            size = 88.dp,
+            onClick = { state.toggle() },
         ) {
-            ModeToggle(
-                icon = Icons.Filled.Shuffle,
-                active = shuffle,
-                description = "Shuffle",
-                stateText = if (shuffle) "On" else "Off",
-                size = sideSize,
-                dot = dot,
-                onClick = onShuffle,
-            )
-            Surface(
-                onClick = { tick(); onPrev() },
-                modifier = Modifier
-                    .size(skipSize)
-                    .semantics { contentDescription = "Previous track" },
-                shape = CircleShape,
-                color = Color.Transparent,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Filled.SkipPrevious,
-                        contentDescription = null,
-                        tint = colors.content,
-                        modifier = Modifier.size(skipSize * 0.68f),
-                    )
-                }
+            Crossfade(
+                targetState = state.isPlaying,
+                animationSpec = tween(if (motion) 160 else 0),
+                label = "play-icon",
+            ) { playing ->
+                Icon(
+                    if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(64.dp),
+                )
             }
-            Box(contentAlignment = Alignment.Center) {
-                if (isPlaying && motion) {
-                    PlayGlow(color = dot, discSize = playSize)
-                }
-                Surface(
-                    onClick = { tick(); onToggle() },
-                    modifier = Modifier
-                        .size(playSize)
-                        .semantics { contentDescription = if (isPlaying) "Pause" else "Play" },
-                    shape = CircleShape,
-                    color = colors.content,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Crossfade(
-                            targetState = isPlaying,
-                            animationSpec = tween(if (motion) 180 else 0),
-                            label = "play-icon",
-                        ) { playing ->
-                            Icon(
-                                if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = null,
-                                tint = colors.contentInverse,
-                                modifier = Modifier.size(playSize * 0.5f),
-                            )
-                        }
-                    }
-                }
-            }
-            Surface(
-                onClick = { tick(); onNext() },
-                modifier = Modifier
-                    .size(skipSize)
-                    .semantics { contentDescription = "Next track" },
-                shape = CircleShape,
-                color = Color.Transparent,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Filled.SkipNext,
-                        contentDescription = null,
-                        tint = colors.content,
-                        modifier = Modifier.size(skipSize * 0.68f),
-                    )
-                }
-            }
-            ModeToggle(
-                icon = if (repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                active = repeatMode != RepeatMode.OFF,
-                description = "Repeat",
-                stateText = when (repeatMode) {
-                    RepeatMode.OFF -> "Off"
-                    RepeatMode.ALL -> "All"
-                    RepeatMode.ONE -> "One"
-                },
-                size = sideSize,
-                dot = dot,
-                onClick = onRepeat,
-            )
+        }
+        GlyphButton(description = "Next track", size = 72.dp, onClick = { state.next() }) {
+            Icon(Icons.Filled.FastForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(46.dp))
         }
     }
 }
 
-/** Soft radial glow that breathes behind the play disc while music plays. */
+/** Bare glyph that dips and shows a soft disc while pressed. */
 @Composable
-private fun PlayGlow(color: Color, discSize: Dp) {
-    val transition = rememberInfiniteTransition(label = "play-glow")
-    val pulse by transition.animateFloat(
-        initialValue = 0.88f,
-        targetValue = 1.12f,
-        animationSpec = infiniteRepeatable(
-            tween(1400, easing = FastOutSlowInEasing),
-            AnimRepeatMode.Reverse,
-        ),
-        label = "pulse",
+private fun GlyphButton(
+    description: String,
+    size: Dp,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val tick = rememberTapTick()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press by animateFloatAsState(
+        if (pressed) 1f else 0f,
+        spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
+        label = "glyph-press",
     )
     Box(
         Modifier
-            .size(discSize)
-            .drawBehind {
-                val r = this.size.minDimension * 0.78f * pulse
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(color.copy(alpha = 0.5f), Color.Transparent),
-                        center = center,
-                        radius = r,
-                    ),
-                    radius = r,
-                    center = center,
-                )
-            },
-    )
-}
-
-/** Shuffle / repeat glyph: dim when off, bright with an accent dot when on. */
-@Composable
-private fun ModeToggle(
-    icon: ImageVector,
-    active: Boolean,
-    description: String,
-    stateText: String,
-    size: Dp,
-    dot: Color,
-    onClick: () -> Unit,
-) {
-    val colors = LocalSonoraColors.current
-    val tick = rememberTapTick()
-    Surface(
-        onClick = { tick(); onClick() },
-        modifier = Modifier
             .size(size)
-            .semantics {
-                contentDescription = description
-                stateDescription = stateText
-            },
-        shape = CircleShape,
-        color = Color.Transparent,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = colors.content.copy(alpha = if (active) 1f else 0.5f),
-                modifier = Modifier.size(size * 0.52f),
-            )
-            if (active) {
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = size * 0.1f)
-                        .size(4.dp)
-                        .clip(CircleShape)
-                        .background(dot),
-                )
+            .graphicsLayer {
+                scaleX = 1f - 0.12f * press
+                scaleY = 1f - 0.12f * press
             }
-        }
-    }
-}
-
-/**
- * Bottom dock: one frosted pill with five labelled destinations. Equal
- * weights keep it inside any screen width, and the captions make each
- * icon self-explanatory.
- */
-@Composable
-private fun ObsidianActionRow(
-    liked: Boolean,
-    onOpenLiquid: () -> Unit,
-    onOpenPlus: () -> Unit,
-    onOpenQueue: () -> Unit,
-    onOpenStudio: () -> Unit,
-    onOpenLyrics: () -> Unit,
-    modifier: Modifier = Modifier,
-    tint: Color? = null,
-) {
-    val colors = LocalSonoraColors.current
-    val fill = tint?.let { lerp(colors.frost, it.copy(alpha = colors.frost.alpha), 0.45f) }
-        ?: colors.frost
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(DockShape)
-            .background(fill)
-            .padding(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DockItem(
-            icon = Icons.Filled.FormatQuote,
-            label = "Lyrics",
-            description = "Open lyrics",
-            onClick = onOpenLyrics,
-            modifier = Modifier.weight(1f),
-        )
-        DockItem(
-            icon = Icons.AutoMirrored.Filled.List,
-            label = "Queue",
-            description = "Open queue",
-            onClick = onOpenQueue,
-            modifier = Modifier.weight(1f),
-        )
-        DockItem(
-            icon = if (liked) Icons.Filled.Check else Icons.Filled.Add,
-            label = if (liked) "Saved" else "Save",
-            description = "Save options",
-            onClick = onOpenPlus,
-            modifier = Modifier.weight(1f),
-        )
-        DockItem(
-            icon = Icons.Filled.AutoAwesome,
-            label = "Visuals",
-            description = "Open Liquid visualizer",
-            onClick = onOpenLiquid,
-            modifier = Modifier.weight(1f),
-        )
-        DockItem(
-            icon = Icons.Filled.Tune,
-            label = "Studio",
-            description = "Open Audio Studio",
-            onClick = onOpenStudio,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun DockItem(
-    icon: ImageVector,
-    label: String,
-    description: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val tick = rememberTapTick()
-    val scale = rememberSonoraScale().coerceAtMost(1.1f)
-    Column(
-        modifier
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .clickable(role = Role.Button, onClickLabel = description) {
+            .drawBehind { drawCircle(Color.White.copy(alpha = 0.14f * press)) }
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
                 tick()
                 onClick()
             }
-            .semantics { contentDescription = description }
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = colors.content, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.height(3.dp))
-        Text(
-            label,
-            style = type.caption.copy(
-                fontSize = (11.0f * scale).sp,
-                lineHeight = (14.0f * scale).sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            color = colors.content.copy(alpha = 0.72f),
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-            modifier = Modifier.clearAndSetSemantics { },
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** Media volume slider between speaker glyphs, drawn like the seek bar. */
+@Composable
+private fun VolumeRow(modifier: Modifier = Modifier) {
+    val volume = rememberSystemVolume()
+    var dragging by remember { mutableStateOf(false) }
+    var dragFraction by remember { mutableFloatStateOf(0f) }
+    val grow by animateFloatAsState(if (dragging) 1f else 0f, label = "volume-grow")
+    val dim = Color.White.copy(alpha = 0.6f)
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.AutoMirrored.Filled.VolumeMute, contentDescription = null, tint = dim, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(32.dp)
+                .pointerInput(volume) {
+                    detectTapGestures { volume.set(it.x / size.width) }
+                }
+                .pointerInput(volume) {
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            dragging = true
+                            dragFraction = (it.x / size.width).coerceIn(0f, 1f)
+                            volume.set(dragFraction)
+                        },
+                        onDragEnd = { dragging = false },
+                        onDragCancel = { dragging = false },
+                    ) { change, _ ->
+                        change.consume()
+                        dragFraction = (change.position.x / size.width).coerceIn(0f, 1f)
+                        volume.set(dragFraction)
+                    }
+                }
+                .semantics {
+                    contentDescription = "Volume"
+                    progressBarRangeInfo = ProgressBarRangeInfo(volume.fraction, 0f..1f)
+                    setProgress { target ->
+                        volume.set(target)
+                        true
+                    }
+                }
+                .drawBehind {
+                    val f = if (dragging) dragFraction else volume.fraction
+                    val h = (5.dp + 4.dp * grow).toPx()
+                    val cy = size.height / 2f
+                    val radius = CornerRadius(h / 2f)
+                    drawRoundRect(Color.White.copy(alpha = 0.25f), Offset(0f, cy - h / 2f), Size(size.width, h), radius)
+                    drawRoundRect(Color.White.copy(alpha = 0.9f), Offset(0f, cy - h / 2f), Size(size.width * f, h), radius)
+                },
         )
+        Spacer(Modifier.width(8.dp))
+        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = dim, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Lyrics, visualizer and queue along the foot of the player. */
+@Composable
+private fun PlayerBottomRow(onOpenLyrics: () -> Unit, onOpenLiquid: () -> Unit, onOpenQueue: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BarIcon(Icons.Filled.FormatQuote, "Open lyrics", onOpenLyrics)
+        BarIcon(Icons.Filled.AutoAwesome, "Open Liquid visualizer", onOpenLiquid)
+        BarIcon(Icons.AutoMirrored.Filled.List, "Open queue", onOpenQueue)
+    }
+}
+
+@Composable
+private fun BarIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
+    val tick = rememberTapTick()
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = description) { tick(); onClick() }
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.78f), modifier = Modifier.size(24.dp))
     }
 }

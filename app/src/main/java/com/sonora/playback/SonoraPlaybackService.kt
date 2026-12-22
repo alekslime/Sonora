@@ -725,7 +725,15 @@ class SonoraPlaybackService : MediaSessionService() {
                     current.mediaMetadata.buildUpon().setArtworkData(art).build(),
                 )
                 .build()
+            // Replacing the current item resets it to its default start,
+            // which silently dropped a pending resume seek (Continue
+            // listening always started at 0:00 for files with covers).
+            val isCurrent = position == player.currentMediaItemIndex
+            val resumeAt = player.currentPosition
             player.replaceMediaItem(position, enriched)
+            if (isCurrent && resumeAt > 0L && player.currentPosition != resumeAt) {
+                player.seekTo(position, resumeAt)
+            }
         } catch (_: Exception) {
             // Art is decorative; playback continues without it.
         }

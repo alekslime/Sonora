@@ -63,7 +63,10 @@ object PlaybackOrchestrator {
             artists = album.tracks.map { it.artist ?: album.artist },
             index = fresh.trackIndex,
             singleQueue = fresh.shuffle || !AudioStudioStore.config.gapless,
-            positionMs = fresh.positionMs,
+            // The caller's position, not fresh.positionMs: activate()
+            // starts mirroring the hub, which reads 0 until the service
+            // loads, so resuming always restarted the track.
+            positionMs = positionMs.coerceAtLeast(0L),
         )
         engine.sendRepeatOne(false)
         engine.sendStudio(AudioStudioStore.config)

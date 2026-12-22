@@ -18,7 +18,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinks and optimises Compose heavily: release builds
+            // are much smoother than debug, which runs Compose unoptimised.
+            isMinifyEnabled = true
+            isShrinkResources = true
             // Debug key so assembleRelease stays installable locally;
             // real distribution wants its own keystore.
             signingConfig = signingConfigs.getByName("debug")
@@ -47,6 +50,9 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
+    // Applies the baseline profiles bundled in Compose/Media3 at install
+    // time, so sideloaded builds start and scroll AOT-compiled.
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

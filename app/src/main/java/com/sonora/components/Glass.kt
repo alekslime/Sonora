@@ -71,11 +71,17 @@ val LocalGlassTint = compositionLocalOf<Color?> { null }
 val GlassShape = RoundedCornerShape(28.dp)
 val GlassCardShape = RoundedCornerShape(24.dp)
 
-/** Frosted fill, nudged toward the cover colour like the player dock. */
+/**
+ * Frosted fill, nudged toward the cover colour like the player dock.
+ * Browsing screens mix in less of the cover on light backgrounds, where
+ * a full player-strength tint turns every card pink or green; the player
+ * passes [mix] to keep its own look.
+ */
 @Composable
-fun glassFill(tint: Color? = LocalGlassTint.current): Color {
+fun glassFill(tint: Color? = LocalGlassTint.current, mix: Float? = null): Color {
     val colors = LocalSonoraColors.current
-    return tint?.let { lerp(colors.frost, it.copy(alpha = colors.frost.alpha), 0.45f) } ?: colors.frost
+    val amount = mix ?: if (colors.isLight) 0.22f else 0.45f
+    return tint?.let { lerp(colors.frost, it.copy(alpha = colors.frost.alpha), amount) } ?: colors.frost
 }
 
 /** Opaque sheet colour with a breath of the cover in it. */
@@ -189,6 +195,7 @@ fun GlassCircleButton(
     size: Dp,
     modifier: Modifier = Modifier,
     tint: Color? = LocalGlassTint.current,
+    mix: Float? = null,
     icon: @Composable () -> Unit,
 ) {
     val tick = rememberTapTick()
@@ -198,7 +205,7 @@ fun GlassCircleButton(
             .size(size)
             .semantics { contentDescription = description },
         shape = CircleShape,
-        color = glassFill(tint),
+        color = glassFill(tint, mix),
     ) {
         Box(contentAlignment = Alignment.Center) { icon() }
     }

@@ -1,6 +1,6 @@
 # Roadmap
 
-Next up after the M20 redesign. Visual polish of the browsing screens comes first; these follow.
+Next up after the M20 redesign and the glass pass.
 
 ## Features
 
@@ -12,7 +12,7 @@ Next up after the M20 redesign. Visual polish of the browsing screens comes firs
 ## Fixes and performance
 
 - [ ] **Baseline profile**: profileinstaller is in, but no profile is generated yet; precompile startup and scrolling.
-- [ ] **Visualizer retry loop**: when the system visualizer is unavailable it retries every 2 s forever; back off and stop.
+- [x] **Visualizer retry loop**: gone with the platform Visualizer; the show now analyzes decoded audio in sync with playback.
 - [ ] **Cold-start covers**: prefetch the first screen's artwork during the splash.
 
 ## Release

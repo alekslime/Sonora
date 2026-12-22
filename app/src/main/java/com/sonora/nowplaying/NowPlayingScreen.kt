@@ -157,6 +157,9 @@ import com.sonora.theme.frost
 import com.sonora.theme.rememberSonoraScale
 import com.sonora.theme.scaled
 
+/** The player keeps its original glass strength in both themes. */
+private const val PLAYER_GLASS_MIX = 0.45f
+
 private val ArtShape = RoundedCornerShape(28.dp)
 
 private data class Persisted(
@@ -582,7 +585,7 @@ private fun ObsidianTopBar(
             .padding(start = 20.dp, end = 20.dp, top = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlassCircleButton(onClick = onBack, description = "Close player", size = 52.dp, tint = tint) {
+        GlassCircleButton(mix = PLAYER_GLASS_MIX, onClick = onBack, description = "Close player", size = 52.dp, tint = tint) {
             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = colors.content, modifier = Modifier.size(28.dp))
         }
         Column(
@@ -612,7 +615,7 @@ private fun ObsidianTopBar(
                 SleepPill(onClick = onOpenSleep, tint = tint)
             }
         }
-        GlassCircleButton(
+        GlassCircleButton(mix = PLAYER_GLASS_MIX, 
             onClick = onToggleLike,
             description = if (liked) "Unlike this song" else "Like this song",
             size = 52.dp,
@@ -784,7 +787,7 @@ private fun PlayerStack(
                 )
             }
             Spacer(Modifier.width(12.dp))
-            GlassCircleButton(onClick = onOpenOptions, description = "More options", size = 52.dp, tint = tint) {
+            GlassCircleButton(mix = PLAYER_GLASS_MIX, onClick = onOpenOptions, description = "More options", size = 52.dp, tint = tint) {
                 Icon(Icons.Filled.MoreVert, contentDescription = null, tint = colors.content, modifier = Modifier.size(24.dp))
             }
         }

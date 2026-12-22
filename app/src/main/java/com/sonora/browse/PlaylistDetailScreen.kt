@@ -52,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonora.components.CoverArt
+import com.sonora.components.GlassScene
+import com.sonora.data.rememberAlbumAccent
 import com.sonora.components.EmptyState
 import com.sonora.components.HeaderIconButton
 import com.sonora.components.PageInset
@@ -94,10 +96,12 @@ fun PlaylistDetailScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = onBack)
+    val coverAlbum = songs.firstOrNull()?.album
+    val accent = coverAlbum?.let { rememberAlbumAccent(it) }
+    GlassScene(album = coverAlbum, accent = accent, modifier = modifier) {
     LazyColumn(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .background(colors.obsidian)
             .statusBarsPadding(),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
@@ -187,6 +191,7 @@ fun PlaylistDetailScreen(
                 }
             }
         }
+    }
     }
     if (confirmDelete) {
         AlertDialog(

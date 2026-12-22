@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonora.components.CoverArt
+import com.sonora.components.GlassCard
+import com.sonora.components.GlassScene
 import com.sonora.components.PageInset
 import com.sonora.components.PillButton
 import com.sonora.components.rememberTapTick
@@ -76,15 +77,8 @@ fun AlbumDetailScreen(
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     val accent = rememberAlbumAccent(album)
     BackHandler(onBack = onBack)
-    val wash = (accent ?: colors.amber).copy(alpha = if (colors.isLight) 0.22f else 0.28f)
 
-    Box(modifier.fillMaxSize().background(colors.obsidian)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(420.dp)
-                .background(Brush.verticalGradient(listOf(wash, Color.Transparent))),
-        )
+    GlassScene(album = album, accent = accent, modifier = modifier) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -114,14 +108,20 @@ fun AlbumDetailScreen(
                     )
                 }
             }
-            itemsIndexed(album.tracks, key = { index, _ -> index }) { index, track ->
-                AlbumTrackRow(
-                    track = track,
-                    albumArtist = album.artist,
-                    onPlay = { onPlayTrack(index) },
-                    nowPlaying = LikedStore.keyFor(album, index) == sessionKey,
-                    modifier = Modifier.padding(horizontal = PageInset - 8.dp),
-                )
+            // Albums are short: one glass card holds the whole track list.
+            item(key = "tracks") {
+                GlassCard(Modifier.padding(horizontal = PageInset)) {
+                    Column(Modifier.padding(6.dp)) {
+                        album.tracks.forEachIndexed { index, track ->
+                            AlbumTrackRow(
+                                track = track,
+                                albumArtist = album.artist,
+                                onPlay = { onPlayTrack(index) },
+                                nowPlaying = LikedStore.keyFor(album, index) == sessionKey,
+                            )
+                        }
+                    }
+                }
             }
             item(key = "footer") {
                 Text(

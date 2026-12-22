@@ -36,6 +36,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonora.components.CoverArt
+import com.sonora.components.GlassCard
+import com.sonora.components.GlassScene
 import com.sonora.components.HeaderIconButton
 import com.sonora.components.PageInset
 import com.sonora.components.PillButton
@@ -75,15 +77,8 @@ fun ArtistDetailScreen(
     val first = entry.albums.first()
     val art = rememberAlbumArtwork(first, ArtSize.CARD)
     val accent = rememberAlbumAccent(first)
-    val wash = (accent ?: colors.amber).copy(alpha = if (colors.isLight) 0.22f else 0.28f)
     BackHandler(onBack = onBack)
-    Box(modifier.fillMaxSize().background(colors.obsidian)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(360.dp)
-                .background(Brush.verticalGradient(listOf(wash, Color.Transparent))),
-        )
+    GlassScene(album = first, accent = accent, modifier = modifier) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -156,17 +151,22 @@ fun ArtistDetailScreen(
                     Spacer(Modifier.height(4.dp))
                 }
             }
-            items(songs, key = { LikedStore.keyFor(it.album, it.trackIndex) }) { song ->
-                val key = remember(song) { LikedStore.keyFor(song.album, song.trackIndex) }
-                SongRow(
-                    entry = song,
-                    onPlay = { onPlaySong(song, songs) },
-                    modifier = Modifier.padding(horizontal = PageInset),
-                    liked = LikedStore.isLiked(key),
-                    onSwipeLike = { LikedStore.toggle(key) },
-                    nowPlaying = key == sessionKey,
-                    subtitle = song.album.title,
-                )
+            item(key = "songs") {
+                GlassCard(Modifier.padding(horizontal = PageInset)) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        songs.forEach { song ->
+                            val key = remember(song) { LikedStore.keyFor(song.album, song.trackIndex) }
+                            SongRow(
+                                entry = song,
+                                onPlay = { onPlaySong(song, songs) },
+                                liked = LikedStore.isLiked(key),
+                                onSwipeLike = { LikedStore.toggle(key) },
+                                nowPlaying = key == sessionKey,
+                                subtitle = song.album.title,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

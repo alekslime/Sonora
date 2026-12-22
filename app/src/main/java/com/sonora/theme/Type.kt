@@ -9,25 +9,25 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Sonora Nova typography — twin of the Figma Sonora text styles.
- * Display face is the bundled Source Serif 4 (see SonoraFonts); UI text
- * uses the platform sans. Ramp: Display 32/36 Bold -0.6, Headline 24/29
- * Medium, Title 17 ExtraBold-ish, Body 15 Medium, caps labels + mono.
+ * Everything is the platform sans, large titles bold and tight like
+ * the glass music layouts. Ramp: Display 34/40 Bold -0.8, Headline 26/31
+ * Bold, Title 17 ExtraBold-ish, Body 15 Medium, caps labels + mono.
  */
 @Immutable
 data class SonoraTypography(
     val display: TextStyle = TextStyle(
-        fontFamily = SonoraFonts.display,
+        fontFamily = SonoraFonts.ui,
         fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.6).sp,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.8).sp,
     ),
     val headline: TextStyle = TextStyle(
-        fontFamily = SonoraFonts.display,
-        fontWeight = FontWeight.Medium,
-        fontSize = 24.sp,
-        lineHeight = 29.sp,
-        letterSpacing = (-0.4).sp,
+        fontFamily = SonoraFonts.ui,
+        fontWeight = FontWeight.Bold,
+        fontSize = 26.sp,
+        lineHeight = 31.sp,
+        letterSpacing = (-0.5).sp,
     ),
     val title: TextStyle = TextStyle(
         fontFamily = SonoraFonts.ui,

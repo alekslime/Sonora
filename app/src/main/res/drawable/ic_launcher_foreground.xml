@@ -1,21 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Obsidian Disc: white play disc with a glass highlight and an orbit ring. -->
+    <!-- Sound sun: a ring of waveform bars around a glass core.
+         Generated from the same geometry as the approved preview. -->
     <path
-        android:fillColor="#FFF7F6FF"
-        android:fillType="evenOdd"
-        android:pathData="M54,28 a26,26 0 1,1 0,52 a26,26 0 1,1 0,-52 Z M54,48 a6,6 0 1,1 0,12 a6,6 0 1,1 0,-12 Z" />
-    <path
-        android:fillColor="#59FFFFFF"
-        android:pathData="M36,42 a10,5.5 0 1,0 20,0 a10,5.5 0 1,0 -20,0 Z" />
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#B3F7F6FF"
-        android:strokeWidth="2.5"
+        android:strokeWidth="3.04"
         android:strokeLineCap="round"
-        android:pathData="M54,21 A33,33 0 1,1 25.4,37.5" />
+        android:pathData="M54,41.34 L54,25.48 M57.28,41.78 L61.09,27.55 M60.33,43.04 L66.38,32.56 M62.95,45.05 L71.05,36.95 M64.96,47.67 L75.37,41.66 M66.22,50.72 L76.8,47.89 M66.66,54 L75.92,54 M66.22,57.28 L75.17,59.67 M64.96,60.33 L76.37,66.92 M62.95,62.95 L74.97,74.97 M60.33,64.96 L68.31,78.79 M57.28,66.22 L60.17,77.02 M54,66.66 L54,75.92 M50.72,66.22 L48.33,75.17 M47.67,64.96 L41.78,75.16 M45.05,62.95 L36.27,71.73 M43.04,60.33 L32.77,66.26 M41.78,57.28 L29.29,60.62 M41.34,54 L26.17,54 M41.78,50.72 L27.44,46.88 M43.04,47.67 L33.77,42.32 M45.05,45.05 L38.5,38.5 M47.67,43.04 L43.04,35.02 M50.72,41.78 L47.44,29.51">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear"
+                android:startX="32.74" android:startY="32.74"
+                android:endX="75.26" android:endY="75.26">
+                <item android:offset="0" android:color="#FF9A8CFF" />
+                <item android:offset="0.55" android:color="#FFE2489C" />
+                <item android:offset="1" android:color="#FFFF6A3D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M45.23,54 a8.78,8.78 0 1,0 17.55,0 a8.78,8.78 0 1,0 -17.55,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial"
+                android:centerX="51.3" android:centerY="50.46"
+                android:gradientRadius="10.97">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="0.7" android:color="#FFF3EEFF" />
+                <item android:offset="1" android:color="#FFD9CCFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M47.59,50.46 a3.88,2.19 0 1,0 7.76,0 a3.88,2.19 0 1,0 -7.76,0 Z" />
 </vector>

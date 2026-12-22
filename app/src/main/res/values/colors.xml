@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="sonora_obsidian">#FF07070C</color>
+    <!-- Splash circle behind the sound sun: the icon backdrop colour. -->
+    <color name="sonora_sun_plum">#FF2A1745</color>
 </resources>

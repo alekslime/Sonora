@@ -1,5 +1,7 @@
 # SONORA
 
+<img src="art/sonora-icon-round.png" width="128" alt="SONORA icon: a sun of sound bars around a glass core">
+
 A premium, offline-first Android music player built around the feeling of
 physical records. Kotlin + Jetpack Compose. No accounts, no network, no
 tracking.
@@ -28,6 +30,7 @@ tracking.
 - M19 — Now Playing redesign: shuffle/repeat on the transport, labelled glass dock, "playing from" header, app-wide sleep timer, seek-bar accessibility, rest-scale cover and breathing play glow. (done)
 - M20 — Redesign and speed: shared UI kit, rebuilt Home/Library/Liked and album, artist and playlist pages, Settings sheet, new mini-player and queue; 10 Hz clock kept out of composition, sized and cached artwork, library index, saved per-screen state, faster transitions, R8 release build; fixes for resume position, reattaching to live playback and daily stats. (done)
 - M21 — Liquid glass: floating blurred mini-player, tab capsule and search circle that fold into one row on scroll; full-bleed cover player with bare transport and a volume slider; album, artist and playlist pages on their own cover with ⋯ song menus; bold sans titles throughout. (done)
+- M22 — Sound sun icon: a ring of waveform bars around a glass core on violet, as adaptive, themed (monochrome), splash and notification icons; generated from `art/make_icon.py`. (done)
 
 ## Build
 

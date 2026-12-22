@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Sound sun backdrop: deep violet to plum, with a magenta glow behind the sun. -->
+    <path android:pathData="M0,0 H108 V108 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="21.62" android:startY="0"
+                android:endX="86.38" android:endY="108">
+                <item android:offset="0" android:color="#FF1E1745" />
+                <item android:offset="1" android:color="#FF3D1744" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M16.03,54 a37.97,37.97 0 1,0 75.94,0 a37.97,37.97 0 1,0 -75.94,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial"
+                android:centerX="54" android:centerY="54"
+                android:gradientRadius="37.97">
+                <item android:offset="0" android:color="#73E2489C" />
+                <item android:offset="1" android:color="#00E2489C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

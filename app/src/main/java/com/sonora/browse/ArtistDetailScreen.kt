@@ -1,5 +1,29 @@
 package com.sonora.browse
 
+import com.sonora.detail.ArtPageTopBar
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
+import com.sonora.detail.ArtSectionTitle
+import com.sonora.detail.ArtTrackRow
+import com.sonora.detail.ArtPageBackButton
+import com.sonora.detail.ArtPageHero
+import com.sonora.detail.ArtPageScene
+import com.sonora.nowplaying.PlusSheet
+import com.sonora.components.rememberTapTick
+import com.sonora.components.GlassCircleButton
+import com.sonora.components.GlassSheet
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.sonora.components.LocalChromeInset
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -55,9 +79,10 @@ import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 
 /**
- * Artist page: round portrait (their first cover), counts, Play /
- * Shuffle, their albums as a shelf when there is more than one, then
- * every song in album order.
+ * Artist page in the glass music style: their cover edge to edge with
+ * the name large on the fade and a play button beside it, then their
+ * songs (cover, title, album · year, ⋯) and an albums rail, all on the
+ * vivid blur of the same cover. Shuffle floats at the top right.
  */
 @Composable
 fun ArtistDetailScreen(
@@ -70,103 +95,130 @@ fun ArtistDetailScreen(
     session: NowPlayingState? = null,
     onOpenAlbum: ((Album) -> Unit)? = null,
 ) {
-    val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val songs = remember(entry) { LibraryLists.artistSongs(entry) }
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     val first = entry.albums.first()
-    val art = rememberAlbumArtwork(first, ArtSize.CARD)
+    val art = rememberAlbumArtwork(first, ArtSize.HERO)
     val accent = rememberAlbumAccent(first)
+    val tick = rememberTapTick()
+    var menuFor by remember { mutableStateOf<String?>(null) }
     BackHandler(onBack = onBack)
-    GlassScene(album = first, accent = accent, modifier = modifier) {
+    ArtPageScene(album = first, accent = accent, modifier = modifier) {
+        val listState = rememberLazyListState()
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = 24.dp + LocalChromeInset.current),
         ) {
-            item(key = "bar") {
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                    HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
-                }
-            }
             item(key = "hero") {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PageInset),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                ArtPageHero(
+                    art = art,
+                    description = "Artwork for ${entry.name}",
+                    modifier = Modifier.aspectRatio(0.95f),
+                    fadeFrom = 0.6f,
                 ) {
-                    CoverArt(
-                        art = art,
-                        fallbackLetter = "",
-                        modifier = Modifier
-                            .size(168.dp)
-                            .shadow(16.dp, CircleShape)
-                            .clip(CircleShape),
-                    )
-                    Spacer(Modifier.height(18.dp))
-                    Text(
-                        entry.name,
-                        style = type.display,
-                        color = colors.ivory,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        (if (entry.songCount == 1) "1 song" else "${entry.songCount} songs") + " · " +
-                            if (entry.albums.size == 1) "1 album" else "${entry.albums.size} albums",
-                        style = type.caption,
-                        color = colors.ivoryDim,
-                    )
+                    Row(
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                (if (entry.songCount == 1) "1 song" else "${entry.songCount} songs") + " · " +
+                                    if (entry.albums.size == 1) "1 album" else "${entry.albums.size} albums",
+                                style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White.copy(alpha = 0.75f),
+                            )
+                            Text(
+                                entry.name,
+                                style = type.display,
+                                color = Color.White,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Box(
+                            Modifier
+                                .padding(bottom = 4.dp)
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .background(accent ?: LocalSonoraColors.current.energy)
+                                .clickable(role = Role.Button, onClickLabel = "Play ${entry.name}") {
+                                    tick()
+                                    onPlayAll(songs)
+                                }
+                                .semantics { contentDescription = "Play ${entry.name}" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+                        }
+                    }
                 }
             }
-            item(key = "actions") {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PageInset, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    PillButton("Play", { onPlayAll(songs) }, Modifier.weight(1f), icon = Icons.Filled.PlayArrow)
-                    PillButton("Shuffle", { onShuffle(songs) }, Modifier.weight(1f), icon = Icons.Filled.Shuffle, primary = false)
-                }
+            item(key = "songs-title") {
+                Spacer(Modifier.height(10.dp))
+                ArtSectionTitle("Songs")
             }
-            if (entry.albums.size > 1 && onOpenAlbum != null) {
+            itemsIndexed(songs, key = { _, song -> LikedStore.keyFor(song.album, song.trackIndex) }) { index, song ->
+                val key = LikedStore.keyFor(song.album, song.trackIndex)
+                val thumb = rememberAlbumArtwork(song.album, ArtSize.THUMB)
+                ArtTrackRow(
+                    title = song.album.tracks[song.trackIndex].title,
+                    subtitle = listOfNotNull(song.album.title, song.album.year.takeIf { it > 0 }?.toString()).joinToString(" · "),
+                    nowPlaying = key == sessionKey,
+                    onPlay = { onPlaySong(song, songs) },
+                    onMore = { menuFor = key },
+                    divider = index < songs.lastIndex,
+                    leading = {
+                        CoverArt(
+                            art = thumb,
+                            fallbackLetter = "",
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                        )
+                    },
+                )
+            }
+            if (onOpenAlbum != null) {
                 item(key = "albums") {
-                    SectionTitle("Albums")
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(18.dp))
+                    ArtSectionTitle("Albums")
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = PageInset),
+                        contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         items(entry.albums, key = { it.id }) { album ->
-                            AlbumTile(album, onOpen = { onOpenAlbum(album) }, modifier = Modifier.width(136.dp))
+                            AlbumTile(album, onOpen = { onOpenAlbum(album) }, modifier = Modifier.width(150.dp))
                         }
                     }
-                    Spacer(Modifier.height(20.dp))
-                    SectionTitle("Songs")
-                    Spacer(Modifier.height(4.dp))
                 }
             }
-            item(key = "songs") {
-                GlassCard(Modifier.padding(horizontal = PageInset)) {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        songs.forEach { song ->
-                            val key = remember(song) { LikedStore.keyFor(song.album, song.trackIndex) }
-                            SongRow(
-                                entry = song,
-                                onPlay = { onPlaySong(song, songs) },
-                                liked = LikedStore.isLiked(key),
-                                onSwipeLike = { LikedStore.toggle(key) },
-                                nowPlaying = key == sessionKey,
-                                subtitle = song.album.title,
-                            )
-                        }
-                    }
-                }
+        }
+        ArtPageTopBar(listState, entry.name, accent)
+        ArtPageBackButton(onBack)
+        GlassCircleButton(
+            onClick = { onShuffle(songs) },
+            description = "Shuffle ${entry.name}",
+            size = 44.dp,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(end = 16.dp, top = 8.dp),
+        ) {
+            Icon(Icons.Filled.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+        }
+        menuFor?.let { key ->
+            GlassSheet(onDismiss = { menuFor = null }) {
+                PlusSheet(
+                    trackKey = key,
+                    isLiked = LikedStore.isLiked(key),
+                    onToggleLike = { LikedStore.toggle(key) },
+                )
             }
         }
     }

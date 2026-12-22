@@ -1,5 +1,25 @@
 package com.sonora.browse
 
+import com.sonora.detail.ArtPageTopBar
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.sonora.detail.heroFade
+import com.sonora.detail.ArtTrackRow
+import com.sonora.detail.ArtPageActions
+import com.sonora.detail.ArtPageBackButton
+import com.sonora.detail.ArtPageScene
+import com.sonora.nowplaying.PlusSheet
+import com.sonora.components.rememberTapTick
+import com.sonora.components.SheetRow
+import com.sonora.components.SheetGroup
+import com.sonora.components.GlassCircleButton
+import com.sonora.components.GlassSheet
+import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.sonora.components.LocalChromeInset
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -95,103 +115,149 @@ fun PlaylistDetailScreen(
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    val tick = rememberTapTick()
     BackHandler(onBack = onBack)
     val coverAlbum = songs.firstOrNull()?.album
     val accent = coverAlbum?.let { rememberAlbumAccent(it) }
-    GlassScene(album = coverAlbum, accent = accent, modifier = modifier) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-    ) {
-        item(key = "bar") {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
-                Spacer(Modifier.weight(1f))
-                HeaderIconButton(Icons.Filled.Edit, "Edit description", { editing = true })
-                HeaderIconButton(Icons.Filled.DeleteOutline, "Delete playlist", { confirmDelete = true })
-            }
-        }
-        item(key = "hero") {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PageInset),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Mosaic(songs = songs, modifier = Modifier.size(200.dp))
-                Spacer(Modifier.height(18.dp))
-                Text(
-                    playlist.name,
-                    style = type.display,
-                    color = colors.ivory,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                val duration = songs.sumOf { it.album.tracks[it.trackIndex].durationMs }
-                Text(
-                    (if (songs.size == 1) "1 song" else "${songs.size} songs") +
-                        if (songs.isNotEmpty()) " · ${com.sonora.detail.humanDuration(duration)}" else "",
-                    style = type.caption,
-                    color = colors.ivoryDim,
-                )
-                if (playlist.description.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(playlist.description, style = type.body, color = colors.ivoryDim)
+    ArtPageScene(album = coverAlbum, accent = accent, modifier = modifier) {
+        val listState = rememberLazyListState()
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = 24.dp + LocalChromeInset.current),
+        ) {
+            item(key = "hero") {
+                Box(Modifier.fillMaxWidth().aspectRatio(0.92f)) {
+                    Mosaic(
+                        songs = songs,
+                        shape = RectangleShape,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .heroFade(0.5f),
+                    )
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            playlist.name,
+                            style = type.headline,
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val duration = songs.sumOf { it.album.tracks[it.trackIndex].durationMs }
+                        Text(
+                            "Playlist · " + (if (songs.size == 1) "1 song" else "${songs.size} songs") +
+                                if (songs.isNotEmpty()) " · ${com.sonora.detail.humanDuration(duration)}" else "",
+                            style = type.caption,
+                            color = Color.White.copy(alpha = 0.6f),
+                        )
+                    }
                 }
             }
-        }
-        if (songs.isNotEmpty()) {
-            item(key = "actions") {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PageInset, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    PillButton("Play", { onPlayAll(songs) }, Modifier.weight(1f), icon = Icons.Filled.PlayArrow)
-                    PillButton("Shuffle", { onShuffle(songs) }, Modifier.weight(1f), icon = Icons.Filled.Shuffle, primary = false)
+            if (songs.isNotEmpty()) {
+                item(key = "actions") {
+                    ArtPageActions(
+                        onPlay = { onPlayAll(songs) },
+                        leadingIcon = Icons.Filled.Shuffle,
+                        leadingDescription = "Shuffle playlist",
+                        onLeading = { onShuffle(songs) },
+                        trailingIcon = Icons.Filled.Edit,
+                        trailingDescription = "Edit description",
+                        onTrailing = { editing = true },
+                        modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),
+                    )
                 }
             }
-        } else {
-            item(key = "empty") {
-                EmptyState(
-                    icon = Icons.AutoMirrored.Filled.QueueMusic,
-                    message = "This playlist is empty. While a song plays, tap Save in the player to add it here.",
+            if (playlist.description.isNotBlank()) {
+                item(key = "desc") {
+                    Text(
+                        playlist.description,
+                        style = type.body,
+                        color = Color.White.copy(alpha = 0.75f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button, onClickLabel = "Edit description") { tick(); editing = true }
+                            .padding(horizontal = 24.dp, vertical = 10.dp),
+                    )
+                }
+            }
+            if (songs.isEmpty()) {
+                item(key = "empty") {
+                    EmptyState(
+                        icon = Icons.AutoMirrored.Filled.QueueMusic,
+                        message = "This playlist is empty. While a song plays, tap ⋯ in the player and Add to playlist.",
+                    )
+                }
+            } else {
+                item(key = "gap") { Spacer(Modifier.height(8.dp)) }
+            }
+            itemsIndexed(songs, key = { _, song -> LikedStore.keyFor(song.album, song.trackIndex) }) { index, song ->
+                val key = LikedStore.keyFor(song.album, song.trackIndex)
+                val thumb = rememberAlbumArtwork(song.album, ArtSize.THUMB)
+                ArtTrackRow(
+                    title = song.album.tracks[song.trackIndex].title,
+                    subtitle = listOf(song.album.tracks[song.trackIndex].artist ?: song.album.artist, song.album.title).joinToString(" · "),
+                    nowPlaying = key == sessionKey,
+                    onPlay = { onPlaySong(song, songs) },
+                    onMore = { menuFor = key },
+                    divider = index < songs.lastIndex,
+                    leading = {
+                        CoverArt(
+                            art = thumb,
+                            fallbackLetter = "",
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                        )
+                    },
                 )
             }
         }
-        items(songs, key = { LikedStore.keyFor(it.album, it.trackIndex) }) { song ->
-            val key = remember(song) { LikedStore.keyFor(song.album, song.trackIndex) }
-            val title = song.album.tracks[song.trackIndex].title
-            SongRow(
-                entry = song,
-                onPlay = { onPlaySong(song, songs) },
-                modifier = Modifier.padding(horizontal = PageInset),
-                liked = LikedStore.isLiked(key),
-                onSwipeLike = { LikedStore.toggle(key) },
-                nowPlaying = key == sessionKey,
-            ) {
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = "Remove $title from playlist") { onRemove(key) }
-                        .semantics { contentDescription = "Remove $title from playlist" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.ivoryFaint, modifier = Modifier.size(20.dp))
+        ArtPageTopBar(listState, playlist.name, accent)
+        ArtPageBackButton(onBack)
+        GlassCircleButton(
+            onClick = { confirmDelete = true },
+            description = "Delete playlist",
+            size = 44.dp,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(end = 16.dp, top = 8.dp),
+        ) {
+            Icon(Icons.Filled.DeleteOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+        }
+        menuFor?.let { key ->
+            val title = songs.firstOrNull { LikedStore.keyFor(it.album, it.trackIndex) == key }
+                ?.let { it.album.tracks[it.trackIndex].title } ?: "song"
+            GlassSheet(onDismiss = { menuFor = null }) {
+                SheetGroup {
+                    SheetRow(
+                        icon = Icons.Filled.RemoveCircleOutline,
+                        title = "Remove from ${playlist.name}",
+                        subtitle = title,
+                        onClick = {
+                            menuFor = null
+                            onRemove(key)
+                        },
+                        destructive = true,
+                    )
                 }
+                Spacer(Modifier.height(12.dp))
+                PlusSheet(
+                    trackKey = key,
+                    isLiked = LikedStore.isLiked(key),
+                    onToggleLike = { LikedStore.toggle(key) },
+                )
             }
         }
-    }
     }
     if (confirmDelete) {
         AlertDialog(
@@ -258,9 +324,12 @@ fun PlaylistDetailScreen(
 
 /** 2x2 cover mosaic of the first distinct albums; one cover if fewer. */
 @Composable
-private fun Mosaic(songs: List<LikedEntry>, modifier: Modifier = Modifier) {
+private fun Mosaic(
+    songs: List<LikedEntry>,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(16.dp),
+) {
     val colors = LocalSonoraColors.current
-    val shape = RoundedCornerShape(16.dp)
     val covers = remember(songs) { songs.map { it.album }.distinctBy { it.id }.take(4) }
     Box(modifier.clip(shape).background(colors.field), contentAlignment = Alignment.Center) {
         when {
@@ -271,15 +340,15 @@ private fun Mosaic(songs: List<LikedEntry>, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(56.dp),
             )
             covers.size < 4 -> {
-                val art = rememberAlbumArtwork(covers.first(), ArtSize.CARD)
+                val art = rememberAlbumArtwork(covers.first(), ArtSize.HERO)
                 CoverArt(art, "", Modifier.fillMaxSize())
             }
             else -> Column(Modifier.fillMaxSize()) {
                 for (row in 0 until 2) {
                     Row(Modifier.weight(1f).fillMaxWidth()) {
                         for (col in 0 until 2) {
-                            val art = rememberAlbumArtwork(covers[row * 2 + col], ArtSize.THUMB)
-                            CoverArt(art, "", Modifier.weight(1f).aspectRatio(1f))
+                            val art = rememberAlbumArtwork(covers[row * 2 + col], ArtSize.CARD)
+                            CoverArt(art, "", Modifier.weight(1f).fillMaxHeight())
                         }
                     }
                 }

@@ -1,5 +1,19 @@
 package com.sonora.detail
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.sonora.nowplaying.PlusSheet
+import com.sonora.components.GlassSheet
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.sonora.components.LocalChromeInset
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,9 +73,10 @@ import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 
 /**
- * Album detail: the cover over a wash of its own colour, title and
- * artist, Play / Shuffle, then the numbered track list with the
- * playing track highlighted.
+ * Album page on its own cover: the art runs edge to edge from the top
+ * and melts into its blur, the title block sits on the fade, then a
+ * white Play pill between Shuffle and Like-album glass circles and the
+ * plain numbered track list, each song with a ⋯ menu (like, playlists).
  */
 @Composable
 fun AlbumDetailScreen(
@@ -73,125 +88,126 @@ fun AlbumDetailScreen(
     session: NowPlayingState? = null,
     onOpenArtist: ((String) -> Unit)? = null,
 ) {
-    val colors = LocalSonoraColors.current
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     val accent = rememberAlbumAccent(album)
+    val art = rememberAlbumArtwork(album, ArtSize.HERO)
+    val type = LocalSonoraTypography.current
+    var menuFor by rememberSaveable { mutableStateOf<Int?>(null) }
     BackHandler(onBack = onBack)
+    val keys = remember(album.id) { album.tracks.indices.map { LikedStore.keyFor(album, it) } }
+    val allLiked = keys.isNotEmpty() && keys.all { LikedStore.isLiked(it) }
 
-    GlassScene(album = album, accent = accent, modifier = modifier) {
+    ArtPageScene(album = album, accent = accent, modifier = modifier) {
+        val listState = rememberLazyListState()
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = 24.dp + LocalChromeInset.current),
         ) {
-            item(key = "bar") {
-                DetailTopBar(onBack = onBack)
-            }
             item(key = "hero") {
-                AlbumHero(album = album, onOpenArtist = onOpenArtist)
-            }
-            item(key = "actions") {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PageInset, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ArtPageHero(
+                    art = art,
+                    description = "Cover art for ${album.title}",
+                    modifier = Modifier.aspectRatio(0.92f),
+                    fadeFrom = 0.5f,
                 ) {
-                    PillButton("Play", { onPlayAlbum(false) }, Modifier.weight(1f), icon = Icons.Filled.PlayArrow)
-                    PillButton(
-                        "Shuffle",
-                        { onPlayAlbum(true) },
-                        Modifier.weight(1f),
-                        icon = Icons.Filled.Shuffle,
-                        primary = false,
-                    )
-                }
-            }
-            // Albums are short: one glass card holds the whole track list.
-            item(key = "tracks") {
-                GlassCard(Modifier.padding(horizontal = PageInset)) {
-                    Column(Modifier.padding(6.dp)) {
-                        album.tracks.forEachIndexed { index, track ->
-                            AlbumTrackRow(
-                                track = track,
-                                albumArtist = album.artist,
-                                onPlay = { onPlayTrack(index) },
-                                nowPlaying = LikedStore.keyFor(album, index) == sessionKey,
-                            )
-                        }
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            album.title,
+                            style = type.headline,
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val canOpenArtist = onOpenArtist != null && album.artist != "Various artists"
+                        Text(
+                            album.artist,
+                            style = type.body.copy(fontSize = 19.sp, fontWeight = FontWeight.Medium),
+                            color = accent?.let { lerp(it, Color.White, 0.55f) } ?: Color.White.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .then(
+                                    if (canOpenArtist) {
+                                        Modifier.clickable(role = Role.Button, onClickLabel = "Open ${album.artist}") {
+                                            onOpenArtist?.invoke(album.artist)
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                        Text(
+                            listOfNotNull(
+                                album.year.takeIf { it > 0 }?.toString(),
+                                summaryLine(album),
+                            ).joinToString(" · "),
+                            style = type.caption,
+                            color = Color.White.copy(alpha = 0.6f),
+                        )
                     }
                 }
+            }
+            item(key = "actions") {
+                ArtPageActions(
+                    onPlay = { onPlayAlbum(false) },
+                    leadingIcon = Icons.Filled.Shuffle,
+                    leadingDescription = "Shuffle album",
+                    onLeading = { onPlayAlbum(true) },
+                    trailingIcon = if (allLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    trailingDescription = if (allLiked) "Unlike every song" else "Like every song",
+                    onTrailing = {
+                        val target = !allLiked
+                        keys.forEach { if (LikedStore.isLiked(it) != target) LikedStore.toggle(it) }
+                    },
+                    trailingTint = if (allLiked) LocalSonoraColors.current.energy else Color.White,
+                    modifier = Modifier.padding(top = 18.dp, bottom = 14.dp),
+                )
+            }
+            itemsIndexed(album.tracks, key = { index, _ -> "t$index" }) { index, track ->
+                ArtTrackRow(
+                    title = track.title,
+                    subtitle = track.artist?.takeIf { it != album.artist },
+                    number = track.number,
+                    nowPlaying = keys[index] == sessionKey,
+                    onPlay = { onPlayTrack(index) },
+                    onMore = { menuFor = index },
+                    divider = index < album.tracks.lastIndex,
+                )
             }
             item(key = "footer") {
                 Text(
                     listOfNotNull(
-                        album.year.takeIf { it > 0 }?.toString(),
                         album.label.takeIf { it.isNotBlank() && it != "Local files" },
+                        "${album.tracks.size} songs, ${humanDuration(album.totalDurationMs)}",
                     ).joinToString(" · "),
-                    style = LocalSonoraTypography.current.caption,
-                    color = colors.ivoryFaint,
-                    modifier = Modifier.padding(horizontal = PageInset, vertical = 16.dp),
+                    style = type.caption,
+                    color = Color.White.copy(alpha = 0.55f),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun AlbumHero(album: Album, onOpenArtist: ((String) -> Unit)?) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(album, ArtSize.HERO)
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PageInset),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CoverArt(
-            art = art,
-            fallbackLetter = "",
-            contentDescription = "Cover art for ${album.title}",
-            modifier = Modifier
-                .fillMaxWidth(0.72f)
-                .widthIn(max = 320.dp)
-                .aspectRatio(1f)
-                .shadow(16.dp, shape)
-                .clip(shape),
-        )
-        Spacer(Modifier.height(20.dp))
-        Text(
-            album.title,
-            style = type.display.copy(fontSize = type.headline.fontSize * 1.1f, lineHeight = type.headline.lineHeight * 1.1f),
-            color = colors.ivory,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(4.dp))
-        val artistModifier = if (onOpenArtist != null && album.artist != "Various artists") {
-            Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(role = Role.Button, onClickLabel = "Open ${album.artist}") { onOpenArtist(album.artist) }
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        } else {
-            Modifier.padding(vertical = 4.dp)
+        ArtPageTopBar(listState, album.title, accent)
+        ArtPageBackButton(onBack)
+        menuFor?.let { index ->
+            val key = keys[index]
+            GlassSheet(onDismiss = { menuFor = null }) {
+                PlusSheet(
+                    trackKey = key,
+                    isLiked = LikedStore.isLiked(key),
+                    onToggleLike = { LikedStore.toggle(key) },
+                )
+            }
         }
-        Text(
-            album.artist,
-            style = type.body.copy(fontWeight = FontWeight.SemiBold),
-            color = colors.amber,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = artistModifier,
-        )
-        Text(
-            summaryLine(album),
-            style = type.caption,
-            color = colors.ivoryDim,
-        )
     }
 }
 
@@ -210,72 +226,3 @@ internal fun humanDuration(ms: Long): String {
     return if (m == 0L) "$h hr" else "$h hr $m min"
 }
 
-@Composable
-internal fun DetailTopBar(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        com.sonora.components.HeaderIconButton(
-            icon = Icons.AutoMirrored.Filled.ArrowBack,
-            description = "Back",
-            onClick = onBack,
-        )
-    }
-}
-
-@Composable
-private fun AlbumTrackRow(
-    track: Track,
-    albumArtist: String,
-    onPlay: () -> Unit,
-    nowPlaying: Boolean = false,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val tick = rememberTapTick()
-    val guest = track.artist?.takeIf { it != albumArtist }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(role = Role.Button, onClickLabel = "Play ${track.title}") { tick(); onPlay() }
-            .then(if (nowPlaying) Modifier.semantics { stateDescription = "Now playing" } else Modifier)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(32.dp)) {
-            if (nowPlaying) {
-                Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = colors.amber)
-            } else {
-                Text(
-                    track.number.toString(),
-                    style = type.body.copy(fontFeatureSettings = "tnum"),
-                    color = colors.ivoryFaint,
-                )
-            }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                track.title,
-                style = type.body.copy(fontWeight = FontWeight.SemiBold),
-                color = if (nowPlaying) colors.amber else colors.ivory,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (guest != null) {
-                Text(guest, style = type.caption, color = colors.ivoryDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            track.durationMs.toMinSec(),
-            style = type.caption.copy(fontFeatureSettings = "tnum"),
-            color = colors.ivoryFaint,
-        )
-    }
-}

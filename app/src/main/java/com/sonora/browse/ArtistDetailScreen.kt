@@ -1,8 +1,7 @@
 package com.sonora.browse
 
-import androidx.compose.foundation.Image
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,40 +16,46 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import com.sonora.components.CoverArt
+import com.sonora.components.HeaderIconButton
+import com.sonora.components.PageInset
+import com.sonora.components.PillButton
+import com.sonora.components.SectionTitle
+import com.sonora.data.Album
+import com.sonora.data.ArtSize
 import com.sonora.data.ArtistEntry
 import com.sonora.data.LibraryLists
+import com.sonora.data.rememberAlbumAccent
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.nowplaying.LikedEntry
 import com.sonora.nowplaying.LikedStore
+import com.sonora.nowplaying.NowPlayingState
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
-import com.sonora.theme.content
-import com.sonora.theme.contentInverse
-import com.sonora.theme.SonoraShapes
 
 /**
- * M12 artist page: cover, counts, play-all and shuffle over the
- * artist's songs, then the song list.
+ * Artist page: round portrait (their first cover), counts, Play /
+ * Shuffle, their albums as a shelf when there is more than one, then
+ * every song in album order.
  */
 @Composable
 fun ArtistDetailScreen(
@@ -60,113 +65,109 @@ fun ArtistDetailScreen(
     onShuffle: (songs: List<LikedEntry>) -> Unit,
     onPlaySong: (entry: LikedEntry, context: List<LikedEntry>) -> Unit,
     modifier: Modifier = Modifier,
+    session: NowPlayingState? = null,
+    onOpenAlbum: ((Album) -> Unit)? = null,
 ) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
-    val songs = LibraryLists.artistSongs(entry)
-    val art = rememberAlbumArtwork(entry.albums.first())
+    val songs = remember(entry) { LibraryLists.artistSongs(entry) }
+    val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
+    val first = entry.albums.first()
+    val art = rememberAlbumArtwork(first, ArtSize.CARD)
+    val accent = rememberAlbumAccent(first)
+    val wash = (accent ?: colors.amber).copy(alpha = if (colors.isLight) 0.22f else 0.28f)
     BackHandler(onBack = onBack)
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.obsidian, colors.abyss)))
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-    ) {
-        item {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 8.dp, end = 20.dp, top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = colors.ivory)
+    Box(modifier.fillMaxSize().background(colors.obsidian)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(360.dp)
+                .background(Brush.verticalGradient(listOf(wash, Color.Transparent))),
+        )
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+            contentPadding = PaddingValues(bottom = 24.dp),
+        ) {
+            item(key = "bar") {
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
                 }
             }
-        }
-        item {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CoverArt(
-                    art = art,
-                    fallbackLetter = entry.name.firstOrNull()?.uppercase() ?: "",
-                    modifier = Modifier
-                        .size(112.dp)
-                        .clip(SonoraShapes.medium),
-                )
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
+            item(key = "hero") {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PageInset),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CoverArt(
+                        art = art,
+                        fallbackLetter = "",
+                        modifier = Modifier
+                            .size(168.dp)
+                            .shadow(16.dp, CircleShape)
+                            .clip(CircleShape),
+                    )
+                    Spacer(Modifier.height(18.dp))
                     Text(
                         entry.name,
                         style = type.display,
                         color = colors.ivory,
+                        textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "${entry.songCount} songs  •  " +
+                        (if (entry.songCount == 1) "1 song" else "${entry.songCount} songs") + " · " +
                             if (entry.albums.size == 1) "1 album" else "${entry.albums.size} albums",
                         style = type.caption,
                         color = colors.ivoryDim,
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
-        }
-        item {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+            item(key = "actions") {
                 Row(
                     Modifier
-                        .weight(1f)
-                        .clip(SonoraShapes.small)
-                        .background(colors.content)
-                        .clickable(role = Role.Button, onClickLabel = "Play all", onClick = { onPlayAll(songs) })
-                        .padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                        .fillMaxWidth()
+                        .padding(horizontal = PageInset, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.contentInverse, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Play", style = type.labelCaps, color = colors.contentInverse)
-                }
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .clip(SonoraShapes.small)
-                        .background(colors.content.copy(alpha = 0.10f))
-                        .clickable(role = Role.Button, onClickLabel = "Shuffle", onClick = { onShuffle(songs) })
-                        .padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.Shuffle, contentDescription = null, tint = colors.content, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Shuffle", style = type.labelCaps, color = colors.content)
+                    PillButton("Play", { onPlayAll(songs) }, Modifier.weight(1f), icon = Icons.Filled.PlayArrow)
+                    PillButton("Shuffle", { onShuffle(songs) }, Modifier.weight(1f), icon = Icons.Filled.Shuffle, primary = false)
                 }
             }
-            Spacer(Modifier.height(12.dp))
-        }
-        itemsIndexed(songs, key = { _, song -> LikedStore.keyFor(song.album, song.trackIndex) }) { index, song ->
-            val key = remember(song) { LikedStore.keyFor(song.album, song.trackIndex) }
-            SongRow(
-                entry = song,
-                onPlay = { onPlaySong(song, songs) },
-                modifier = Modifier.padding(horizontal = 20.dp),
-                enterIndex = index,
-                liked = LikedStore.isLiked(key),
-                onSwipeLike = { LikedStore.toggle(key) },
-            )
+            if (entry.albums.size > 1 && onOpenAlbum != null) {
+                item(key = "albums") {
+                    SectionTitle("Albums")
+                    Spacer(Modifier.height(8.dp))
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = PageInset),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        items(entry.albums, key = { it.id }) { album ->
+                            AlbumTile(album, onOpen = { onOpenAlbum(album) }, modifier = Modifier.width(136.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    SectionTitle("Songs")
+                    Spacer(Modifier.height(4.dp))
+                }
+            }
+            items(songs, key = { LikedStore.keyFor(it.album, it.trackIndex) }) { song ->
+                val key = remember(song) { LikedStore.keyFor(song.album, song.trackIndex) }
+                SongRow(
+                    entry = song,
+                    onPlay = { onPlaySong(song, songs) },
+                    modifier = Modifier.padding(horizontal = PageInset),
+                    liked = LikedStore.isLiked(key),
+                    onSwipeLike = { LikedStore.toggle(key) },
+                    nowPlaying = key == sessionKey,
+                    subtitle = song.album.title,
+                )
+            }
         }
     }
 }

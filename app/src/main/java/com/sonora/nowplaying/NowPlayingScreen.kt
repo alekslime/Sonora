@@ -95,6 +95,7 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -178,7 +179,11 @@ private fun rememberMotionEnabled(): Boolean {
     }
 }
 
-/** One frosted bottom sheet so every player sheet shares shape and border. */
+/**
+ * One bottom sheet for every player sheet. Opaque: the old frosted fill
+ * let the transport and title bleed through the rows and read as a
+ * rendering glitch.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GlassSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
@@ -186,9 +191,8 @@ private fun GlassSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         shape = SheetShape,
-        containerColor = colors.frost,
+        containerColor = colors.charcoal,
         contentColor = colors.ivory,
-        modifier = Modifier.border(0.8f.dp, colors.hairline, SheetShape),
     ) {
         content()
     }
@@ -228,7 +232,6 @@ fun NowPlayingScreen(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    val colors = LocalSonoraColors.current
     val context = LocalContext.current
     BackHandler(onBack = onBack)
 
@@ -422,7 +425,7 @@ fun NowPlayingScreen(
                 ) {
                     ObsidianTopBar(
                         liked = liked,
-                        subtitle = artAlbum.title,
+                        subtitle = album.title,
                         onBack = onBack,
                         onToggleLike = { LikedStore.toggle(likedKey) },
                         onOpenSleep = { sleepOpen = true },
@@ -449,33 +452,39 @@ fun NowPlayingScreen(
             Column(Modifier.fillMaxSize().navigationBarsPadding()) {
                 ObsidianTopBar(
                     liked = liked,
-                    subtitle = artAlbum.title,
+                    subtitle = album.title,
                     onBack = onBack,
                     onToggleLike = { LikedStore.toggle(likedKey) },
                     onOpenSleep = { sleepOpen = true },
                     tint = glassTint,
                 )
-                Spacer(Modifier.height(8.dp))
-                ObsidianArtwork(
-                    album = artAlbum,
-                    onOpenLiquid = onOpenLiquid,
-                    modifier = Modifier
+                // The cover takes whatever height is left after the
+                // controls, capped at the screen width, so every control
+                // stays fully visible on short and narrow phones.
+                Box(
+                    Modifier
+                        .weight(1f)
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                        .aspectRatio(1f)
-                        .then(coverSwipe),
-                    glow = glassTint,
-                    playing = state.isPlaying,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                )
-                Spacer(Modifier.height(22.dp))
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ObsidianArtwork(
+                        album = artAlbum,
+                        onOpenLiquid = onOpenLiquid,
+                        modifier = Modifier
+                            .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                            .then(coverSwipe),
+                        glow = glassTint,
+                        playing = state.isPlaying,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                    )
+                }
                 PlayerStack(
                     state = state,
                     format = format,
                     liked = liked,
                     demo = !album.isReal,
-                    fillTransportGap = true,
                     onOpenOptions = { optionsOpen = true },
                     onOpenLiquid = onOpenLiquid,
                     onOpenQueue = { queueOpen = true },
@@ -484,9 +493,9 @@ fun NowPlayingScreen(
                     onOpenLyrics = { lyricsOpen = true },
                     artistFor = artistFor,
                     tint = glassTint,
-                    modifier = Modifier.padding(horizontal = 28.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp),
                 )
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(16.dp))
             }
         }
         if (queueOpen) {
@@ -495,6 +504,8 @@ fun NowPlayingScreen(
                     album = album,
                     currentIndex = state.trackIndex,
                     onPlayTrack = ::playQueueIndex,
+                    shuffle = state.shuffle,
+                    artistFor = artistFor,
                 )
             }
         }
@@ -578,6 +589,7 @@ private fun ObsidianBackdrop(album: Album, accent: Color? = null, modifier: Modi
     Box(
         modifier
             .fillMaxSize()
+            .clipToBounds()
             .background(
                 Brush.verticalGradient(
                     0f to tint,
@@ -875,20 +887,18 @@ private fun PlayerStack(
                 Icon(Icons.Filled.MoreVert, contentDescription = null, tint = colors.content, modifier = Modifier.size(24.dp))
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(10.dp))
         ObsidianSeekBar(
             state = state,
             onSeek = { state.seekTo((it * state.durationMs).toLong()) },
             accent = tint,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(8.dp))
         TimeRow(state = state, badge = formatBadge(format))
-        TrackDetails(format = format, album = state.album)
         if (fillTransportGap) {
             Spacer(Modifier.weight(1f))
         } else {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
         }
         ObsidianTransport(
             accent = tint,
@@ -901,7 +911,7 @@ private fun PlayerStack(
             onShuffle = { state.toggleShuffle() },
             onRepeat = { state.cycleRepeat() },
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
         ObsidianActionRow(
             liked = liked,
             onOpenLiquid = onOpenLiquid,
@@ -930,30 +940,6 @@ private fun formatBadge(format: TrackFormat?): String {
         "FLAC", "ALAC", "WAV" -> "Lossless"
         else -> format.codec.uppercase()
     }
-}
-
-@Composable
-private fun TrackDetails(
-    format: TrackFormat?,
-    album: Album,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val details = listOfNotNull(
-        format?.displayLine,
-        album.year.takeIf { it > 0 }?.toString(),
-        album.label.takeIf { it.isNotBlank() },
-    ).filter { !it.isNullOrBlank() }
-    if (details.isEmpty()) return
-    Text(
-        details.joinToString(" · "),
-        style = type.caption.copy(fontSize = (12.0f * rememberSonoraScale()).sp),
-        color = colors.ivoryFaint,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.fillMaxWidth(),
-    )
 }
 
 @Composable
@@ -1015,15 +1001,17 @@ private fun ObsidianSeekBar(
     val fillStart = accent ?: colors.content
     val fillEnd = colors.content
     val knob = colors.content
-    Column(modifier.fillMaxWidth()) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(26.dp)) {
-            if (scrubbing) {
-                val bubbleW = with(density) { 72.dp.toPx() }
-                val x = (scrubFraction * constraints.maxWidth - bubbleW / 2)
-                    .coerceIn(0f, (constraints.maxWidth - bubbleW).coerceAtLeast(0f))
-                Box(
-                    Modifier
-                        .offset { IntOffset(x.toInt(), 0) }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // The time bubble floats above the bar while scrubbing instead
+        // of reserving a permanent strip of empty space.
+        if (scrubbing) {
+            val bubbleW = with(density) { 72.dp.toPx() }
+            val x = (scrubFraction * constraints.maxWidth - bubbleW / 2)
+                .coerceIn(0f, (constraints.maxWidth - bubbleW).coerceAtLeast(0f))
+            val lift = with(density) { 30.dp.roundToPx() }
+            Box(
+                Modifier
+                    .offset { IntOffset(x.toInt(), -lift) }
                         .clip(RoundedCornerShape(10.dp))
                         .background(colors.frost)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -1034,12 +1022,11 @@ private fun ObsidianSeekBar(
                         color = colors.content,
                     )
                 }
-            }
         }
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(44.dp)
+                .height(36.dp)
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
                         tick(); onSeek((offset.x / size.width).coerceIn(0f, 1f))
@@ -1133,7 +1120,7 @@ private fun ObsidianTransport(
         val k = (maxWidth.value / 300f).coerceIn(0.82f, 1.15f)
         val sideSize = 44.dp * k
         val skipSize = 58.dp * k
-        val playSize = 88.dp * k
+        val playSize = 76.dp * k
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

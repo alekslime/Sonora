@@ -46,8 +46,10 @@ fun SwipeLike(
         backgroundContent = {
             // Only mid-swipe: at rest the background stays empty so no
             // wash leaks through around the row.
+            // At rest Material3 reports Settled (not null), so test for it
+            // explicitly; otherwise the wash showed behind every row.
             val direction = state.dismissDirection
-            if (direction != null) {
+            if (direction != SwipeToDismissBoxValue.Settled) {
                 Box(
                     Modifier
                         .fillMaxSize()

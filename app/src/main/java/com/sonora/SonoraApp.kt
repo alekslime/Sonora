@@ -52,6 +52,7 @@ import com.sonora.browse.LibraryGateScreen
 import com.sonora.browse.LikedScreen
 import com.sonora.browse.PlaylistDetailScreen
 import com.sonora.data.Album
+import com.sonora.data.LibraryIndex
 import com.sonora.data.LibraryLists
 import com.sonora.data.MediaLibrary
 import com.sonora.data.MockLibrary
@@ -85,6 +86,7 @@ import com.sonora.nowplaying.rebuildQueue
 import com.sonora.nowplaying.rememberQueueArtAlbum
 import com.sonora.nowplaying.rememberQueueArtist
 import com.sonora.playback.PlaybackHub
+import com.sonora.settings.SettingsSheet
 import com.sonora.playback.PlaybackOrchestrator
 import com.sonora.studio.AudioStudioScreen
 import com.sonora.studio.AudioStudioStore
@@ -180,12 +182,31 @@ private fun navTransition(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun AppSleepSheet(onDismiss: () -> Unit) {
+    val colors = LocalSonoraColors.current
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = colors.charcoal,
+        contentColor = colors.ivory,
+    ) {
+        com.sonora.nowplaying.SleepSheet(onDone = onDismiss)
+    }
+}
+
 private val StackSaver = Saver<List<Destination>, ArrayList<String>>(
     save = { stack -> ArrayList(stack.map { with(DestinationSaver) { save(it)!! } }) },
     restore = { routes -> routes.map { DestinationSaver.restore(it)!! } },
 )
 
 /** M5 library source: real scan, permission gate, empty state, or demo. */
+/** Lets the splash screen hold until the first real frame is ready. */
+object AppStartup {
+    @Volatile
+    var ready: Boolean = false
+}
+
 private sealed interface LibraryState {
     data object Loading : LibraryState
     data object NeedsPermission : LibraryState
@@ -251,12 +272,16 @@ fun SonoraApp() {
 
         var snapshot by remember { mutableStateOf<PlaybackSnapshot?>(null) }
         LaunchedEffect(Unit) {
+            // Theme first so a dark-mode choice never flashes light; the
+            // library scan then runs in parallel with the other prefs
+            // instead of waiting for all of them.
+            ThemeStore.replace(SonoraPrefs.loadTheme(appContext))
+            launch { refreshLibrary() }
             AudioStudioStore.replace(SonoraPrefs.loadStudio(appContext))
             GestureConfigStore.replace(SonoraPrefs.loadGestures(appContext))
             LikedStore.replace(SonoraPrefs.loadLiked(appContext))
             PlayHistory.replace(SonoraPrefs.loadHistory(appContext))
             PlaylistsStore.replace(SonoraPrefs.loadPlaylists(appContext))
-            ThemeStore.replace(SonoraPrefs.loadTheme(appContext))
             SonoraPrefs.loadStats(appContext)?.let {
                 ListeningStats.replace(it.plays, it.ms, it.artists, it.tracks, it.dayPlays)
             }
@@ -268,7 +293,9 @@ fun SonoraApp() {
             launch { snapshotFlow { PlaylistsStore.lists }.collect { SonoraPrefs.savePlaylists(appContext, it) } }
             launch { snapshotFlow { ThemeStore.mode }.collect { SonoraPrefs.saveTheme(appContext, it) } }
             launch { snapshotFlow { ListeningStats.totalPlays }.collect { SonoraPrefs.saveStats(appContext) } }
-            refreshLibrary()
+        }
+        LaunchedEffect(library) {
+            if (library != LibraryState.Loading) AppStartup.ready = true
         }
 
         val libraryAlbums: List<Album>? = when (val lib = library) {
@@ -283,6 +310,8 @@ fun SonoraApp() {
         }
         var liquidOpen by rememberSaveable { mutableStateOf(false) }
         var studioOpen by rememberSaveable { mutableStateOf(false) }
+        var settingsOpen by rememberSaveable { mutableStateOf(false) }
+        var sleepOpen by rememberSaveable { mutableStateOf(false) }
         var session by remember { mutableStateOf<NowPlayingState?>(null) }
         // App-scoped demo clock plus history: the mini-player and Home
         // stay live after leaving Now Playing. Real sessions are driven
@@ -485,6 +514,8 @@ fun SonoraApp() {
                                 onPlayQueue = ::playQueue,
                                 onOpenLiked = { selectTab(HomeTab.LIKED) },
                                 onOpenLibrary = { selectTab(HomeTab.LIBRARY) },
+                                onOpenAlbum = { push(Destination.Detail(it.id)) },
+                                onOpenSettings = { settingsOpen = true },
                             )
                             Destination.Browse -> BrowseScreen(
                                 albums = libraryAlbums,
@@ -496,9 +527,13 @@ fun SonoraApp() {
                                 onPlaySong = { entry, context ->
                                     playQueue(entry, context, QueueSpecs.all(context.size))
                                 },
+                                onShuffleSongs = { context ->
+                                    playQueue(context.first(), context, QueueSpecs.all(context.size), shuffle = true)
+                                },
                                 onOpenArtist = { push(Destination.ArtistPage(it)) },
                                 onOpenPlaylist = { push(Destination.PlaylistPage(it)) },
                                 session = session,
+                                onOpenSettings = { settingsOpen = true },
                             )
                             Destination.Liked -> {
                                 LikedScreen(
@@ -506,13 +541,15 @@ fun SonoraApp() {
                                     onPlayQueue = { entry, context ->
                                         playQueue(entry, context, QueueSpecs.liked(context.size))
                                     },
+                                    onShuffle = { context ->
+                                        playQueue(context.first(), context, QueueSpecs.liked(context.size), shuffle = true)
+                                    },
                                     session = session,
                                     onOpenLibrary = { selectTab(HomeTab.LIBRARY) },
                                 )
                             }
                             is Destination.ArtistPage -> {
-                                val entry = LibraryLists.artists(libraryAlbums)
-                                    .firstOrNull { it.name == destination.name }
+                                val entry = LibraryIndex.of(libraryAlbums).artistByName[destination.name]
                                 if (entry == null) {
                                     LaunchedEffect(destination.name) { pop() }
                                 } else {
@@ -523,6 +560,8 @@ fun SonoraApp() {
                                         onPlayAll = { playQueue(it.first(), it, spec) },
                                         onShuffle = { playQueue(it.first(), it, spec, shuffle = true) },
                                         onPlaySong = { song, context -> playQueue(song, context, spec) },
+                                        session = session,
+                                        onOpenAlbum = { push(Destination.Detail(it.id)) },
                                     )
                                 }
                             }
@@ -554,6 +593,11 @@ fun SonoraApp() {
                                 AlbumDetailScreen(
                                     album = album,
                                     session = session,
+                                    onOpenArtist = { name ->
+                                        if (LibraryIndex.of(libraryAlbums).artistByName[name] != null) {
+                                            push(Destination.ArtistPage(name))
+                                        }
+                                    },
                                     onBack = { pop() },
                                     onPlayAlbum = { shuffle ->
                                         val start = if (shuffle) Random.nextInt(album.tracks.size) else 0
@@ -635,8 +679,23 @@ fun SonoraApp() {
                             Destination.Liked -> ObsidianTabBar(HomeTab.LIKED, ::selectTab)
                             else -> Unit
                         }
-                        Spacer(Modifier.navigationBarsPadding())
+                        // Now Playing draws edge to edge and pads its own
+                        // controls; everything else sits above the nav bar.
+                        if (current !is Destination.NowPlaying) {
+                            Spacer(Modifier.navigationBarsPadding())
+                        }
                     }
+                    }
+                    if (settingsOpen) {
+                        SettingsSheet(
+                            onDismiss = { settingsOpen = false },
+                            onOpenStudio = { studioOpen = true },
+                            onOpenSleep = { sleepOpen = true },
+                            onRescan = if (isDemo) null else ::rescan,
+                        )
+                    }
+                    if (sleepOpen) {
+                        AppSleepSheet(onDismiss = { sleepOpen = false })
                     }
                     if (studioOpen) {
                         val format by PlaybackHub.format.collectAsState()

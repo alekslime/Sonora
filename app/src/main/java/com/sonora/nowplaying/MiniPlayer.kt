@@ -4,63 +4,58 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import com.sonora.components.CoverArt
-import com.sonora.components.rememberTapTick
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.remember
-import com.sonora.data.Album
-import com.sonora.data.rememberAlbumArtwork
-import com.sonora.data.toMinSec
-import com.sonora.data.ArtSize
-import com.sonora.data.rememberAlbumAccent
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.sonora.components.CoverArt
+import com.sonora.components.rememberTapTick
+import com.sonora.data.Album
+import com.sonora.data.ArtSize
+import com.sonora.data.rememberAlbumAccent
+import com.sonora.data.rememberAlbumArtwork
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.content
 import com.sonora.theme.contentInverse
-import com.sonora.theme.frost
 
-private val MiniShape = RoundedCornerShape(20.dp)
+private val MiniShape = RoundedCornerShape(18.dp)
 
 /**
- * M11 floating mini-player. Lives above the tab bar on every screen
- * but Now Playing, driven by the app-scoped session (real or demo):
- * cover, identity, a white play disc and a progress hairline. The
- * pill expands to Now Playing; the disc toggles without leaving.
+ * Floating mini-player above the tab bar on every screen but Now
+ * Playing: cover, title and artist, play/pause and next. Progress is a
+ * hairline along the bottom edge, drawn in the draw phase so the 10 Hz
+ * clock never recomposes the pill. Tap the pill to open the player.
  */
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -75,9 +70,8 @@ fun MiniPlayer(
     artAlbum: Album = session.album,
 ) {
     val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(artAlbum, ArtSize.THUMB)
-    val tick = rememberTapTick()
     val colors = LocalSonoraColors.current
+    val art = rememberAlbumArtwork(artAlbum, ArtSize.THUMB)
     val accent = rememberAlbumAccent(artAlbum)
     val heroModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
@@ -89,129 +83,109 @@ fun MiniPlayer(
     } else {
         Modifier
     }
+    val base = if (colors.isLight) Color.White else Color(0xFF1C1B29)
+    val fill = if (accent != null) lerp(base, accent, if (colors.isLight) 0.16f else 0.22f) else base
+    val progressTrack = colors.content.copy(alpha = 0.10f)
+    val progressFill = accent?.let { if (colors.isLight) lerp(it, Color.Black, 0.2f) else it } ?: colors.content
     Surface(
         onClick = onExpand,
         modifier = modifier
             .fillMaxWidth()
-            .semantics { contentDescription = "Open Now Playing" },
+            .semantics { contentDescription = "Now playing: ${session.track.title}. Open player" },
         shape = MiniShape,
-        color = if (accent != null) {
-            androidx.compose.ui.graphics.lerp(colors.frost, accent.copy(alpha = colors.frost.alpha), 0.4f)
-        } else {
-            colors.frost
-        },
+        color = fill,
+        shadowElevation = if (colors.isLight) 6.dp else 0.dp,
     ) {
-        Box {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CoverArt(
-                    art = art,
-                    fallbackLetter = artAlbum.title.firstOrNull()?.uppercase() ?: "",
-                    modifier = heroModifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp)),
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        session.track.title,
-                        style = type.title,
-                        color = colors.content,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                    )
-                    Text(
-                        artistLine,
-                        style = type.caption,
-                        color = colors.content.copy(alpha = 0.6f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .drawWithContent {
+                    drawContent()
+                    val h = 2.dp.toPx()
+                    val y = size.height - h
+                    drawRect(progressTrack, Offset(0f, y), Size(size.width, h))
+                    drawRect(progressFill, Offset(0f, y), Size(size.width * session.fraction, h))
                 }
-                Spacer(Modifier.width(8.dp))
-                Surface(
-                    onClick = { tick(); session.toggle() },
-                    modifier = Modifier
-                        .size(44.dp)
-                        .semantics {
-                            contentDescription = if (session.isPlaying) "Pause" else "Play"
-                        },
-                    shape = CircleShape,
-                    color = colors.content,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            if (session.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = null,
-                            tint = colors.contentInverse,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
-            }
-            MiniProgress(
-                session = session,
-                color = accent ?: colors.content.copy(alpha = 0.85f),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CoverArt(
+                art = art,
+                fallbackLetter = "",
+                modifier = heroModifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(10.dp)),
             )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    session.track.title,
+                    style = type.body.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.ivory,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                )
+                Text(
+                    artistLine,
+                    style = type.caption,
+                    color = colors.ivoryDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            MiniButton(
+                description = if (session.isPlaying) "Pause" else "Play",
+                onClick = { session.toggle() },
+                solid = true,
+            ) {
+                Icon(
+                    if (session.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = colors.contentInverse,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            MiniButton(description = "Next track", onClick = { session.next() }) {
+                Icon(
+                    Icons.Filled.SkipNext,
+                    contentDescription = null,
+                    tint = colors.ivory,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
         }
     }
 }
 
-/**
- * Times and progress hairline. Isolated so the 10 Hz clock touches only
- * this: the labels recompose once a second, the bar redraws in the
- * draw phase without recomposing anything.
- */
 @Composable
-private fun MiniProgress(session: NowPlayingState, color: Color, modifier: Modifier = Modifier) {
-    val type = LocalSonoraTypography.current
+private fun MiniButton(
+    description: String,
+    onClick: () -> Unit,
+    solid: Boolean = false,
+    icon: @Composable () -> Unit,
+) {
     val colors = LocalSonoraColors.current
-    val elapsedMs by remember(session) { derivedStateOf { session.positionMs / 1000 * 1000 } }
-    Column(modifier) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                elapsedMs.toMinSec(),
-                style = type.caption.copy(fontSize = 11.sp, fontFeatureSettings = "tnum"),
-                color = colors.content.copy(alpha = 0.6f),
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                session.durationMs.toMinSec(),
-                style = type.caption.copy(fontSize = 11.sp, fontFeatureSettings = "tnum"),
-                color = colors.content.copy(alpha = 0.6f),
-            )
+    val tick = rememberTapTick()
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = description) { tick(); onClick() }
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (solid) {
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .then(Modifier.drawWithContent { drawCircle(colors.content); drawContent() }),
+                contentAlignment = Alignment.Center,
+            ) { icon() }
+        } else {
+            icon()
         }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .pointerInput(session) {
-                    detectTapGestures { offset ->
-                        if (session.durationMs > 0) {
-                            val fraction = (offset.x / size.width).coerceIn(0f, 1f)
-                            session.seekTo((fraction * session.durationMs).toLong())
-                        }
-                    }
-                }
-                .drawBehind {
-                    val w = size.width * session.fraction
-                    if (w > 0f) {
-                        drawRoundRect(
-                            color,
-                            size = Size(w, size.height),
-                            cornerRadius = CornerRadius(size.height / 2f),
-                        )
-                    }
-                },
-        )
     }
 }

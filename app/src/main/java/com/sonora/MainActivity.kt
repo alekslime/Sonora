@@ -8,8 +8,14 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        installSplashScreen()
+        // Hold the splash until the library is ready (capped), so launch
+        // goes straight from the logo to content without a blank frame.
+        val shownAt = android.os.SystemClock.uptimeMillis()
+        splash.setKeepOnScreenCondition {
+            !AppStartup.ready && android.os.SystemClock.uptimeMillis() - shownAt < 2_000L
+        }
         // The blurred artwork backdrop bleeds under the system bars;
         // screens pad their own content below the status bar.
         enableEdgeToEdge()

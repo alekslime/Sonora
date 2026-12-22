@@ -1,6 +1,5 @@
 package com.sonora.browse
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,27 +21,29 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,18 +53,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonora.components.CoverArt
+import com.sonora.components.EmptyState
 import com.sonora.components.FastScroller
-import com.sonora.components.RowEnter
+import com.sonora.components.HeaderIconButton
+import com.sonora.components.PageInset
+import com.sonora.components.PillButton
+import com.sonora.components.PillTabs
+import com.sonora.components.ScreenHeader
+import com.sonora.components.SearchField
+import com.sonora.components.SortMenu
+import com.sonora.components.rememberTapTick
 import com.sonora.data.Album
 import com.sonora.data.AlbumSort
+import com.sonora.data.ArtSize
 import com.sonora.data.ArtistSort
+import com.sonora.data.LibraryIndex
 import com.sonora.data.LibraryLists
 import com.sonora.data.LibrarySort
 import com.sonora.data.SongSort
@@ -71,27 +82,28 @@ import com.sonora.data.rememberAlbumArtwork
 import com.sonora.nowplaying.LikedEntry
 import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.NowPlayingState
+import com.sonora.nowplaying.Playlist
 import com.sonora.nowplaying.PlaylistsStore
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
-import com.sonora.theme.content
-import com.sonora.theme.contentInverse
-import com.sonora.theme.field
-import com.sonora.theme.wash
 import com.sonora.theme.SonoraShapes
+import com.sonora.theme.content
+import com.sonora.theme.field
 
 private enum class LibraryPane(val label: String) {
-    TRACKS("Tracks"),
+    TRACKS("Songs"),
     ALBUMS("Albums"),
     ARTISTS("Artists"),
     PLAYLISTS("Playlists"),
 }
 
+private val TileShape = RoundedCornerShape(12.dp)
+
 /**
- * Library tab: Winamp-style Tracks / Albums / Artists / Playlists
- * panes over the collection, with search and playlist creation.
- * Song taps play inside the visible list as the queue. Pull down
- * anywhere to rescan the on-device library.
+ * Library tab: search on top, then Songs / Albums / Artists /
+ * Playlists. Each pane has one quiet toolbar line (count + sort) so
+ * the list starts high on the screen. Song taps play the visible list
+ * as the queue; swipe a song to like it. Pull down to rescan.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,22 +114,24 @@ fun BrowseScreen(
     demo: Boolean = false,
     onExitDemo: (() -> Unit)? = null,
     onPlaySong: (entry: LikedEntry, context: List<LikedEntry>) -> Unit = { _, _ -> },
+    onShuffleSongs: (context: List<LikedEntry>) -> Unit = {},
     onOpenArtist: (String) -> Unit = {},
     onOpenPlaylist: (String) -> Unit = {},
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     session: NowPlayingState? = null,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(AlbumSort.TITLE) }
     var songSort by rememberSaveable { mutableStateOf(SongSort.TITLE) }
     var artistSort by rememberSaveable { mutableStateOf(ArtistSort.NAME) }
-    var grid by rememberSaveable { mutableStateOf(false) }
+    var grid by rememberSaveable { mutableStateOf(true) }
     var pane by rememberSaveable { mutableStateOf(LibraryPane.TRACKS) }
     var naming by rememberSaveable { mutableStateOf(false) }
+    val songCount = remember(albums) { LibraryIndex.of(albums).entries.size }
 
     // Derived lists are memoised per input: typing, sorting or a track
     // change used to re-filter and re-sort the whole library on every
@@ -150,6 +164,7 @@ fun BrowseScreen(
     }
     val tracksState = rememberLazyListState()
     val albumsState = rememberLazyListState()
+    val albumsGridState = rememberLazyGridState()
     val artistsState = rememberLazyListState()
 
     PullToRefreshBox(
@@ -157,205 +172,156 @@ fun BrowseScreen(
         onRefresh = onRefresh,
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.obsidian, colors.abyss)))
+            .background(colors.obsidian)
             .statusBarsPadding(),
     ) {
         Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
-        ) {
-            Text("Library", style = type.display, color = colors.ivory)
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (demo) "Demo  •  ${albums.size} records" else "${albums.size} records  •  on this device",
-                    style = type.caption,
-                    color = colors.ivoryDim,
-                )
-                if (demo && onExitDemo != null) {
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        "Use my music".uppercase(),
-                        style = type.labelCaps,
-                        color = colors.ivory,
-                        modifier = Modifier
-                            .clip(SonoraShapes.small)
-                            .clickable(role = Role.Button, onClickLabel = "Use my music library", onClick = onExitDemo)
-                            .background(colors.content.copy(alpha = 0.12f))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                }
-            }
-        }
-
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            LibraryPane.entries.forEach { entry ->
-                FilterChip(
-                    selected = pane == entry,
-                    onClick = { pane = entry },
-                    label = { Text(entry.label, style = type.caption) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = colors.content.copy(alpha = 0.06f),
-                        labelColor = colors.ivoryDim,
-                        selectedContainerColor = colors.content,
-                        selectedLabelColor = colors.contentInverse,
-                    ),
-                )
-            }
-        }
-
-        TextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            placeholder = {
-                Text(
-                    when (pane) {
-                        LibraryPane.TRACKS -> "Search songs"
-                        LibraryPane.ALBUMS -> "Search title or artist"
-                        LibraryPane.ARTISTS -> "Search artists"
-                        LibraryPane.PLAYLISTS -> "Search playlists"
-                    },
-                    style = type.body,
-                    color = colors.ivoryFaint,
-                )
-            },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = colors.ivoryDim) },
-            singleLine = true,
-            shape = SonoraShapes.large,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = colors.field,
-                unfocusedContainerColor = colors.field,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                focusedTextColor = colors.ivory,
-                unfocusedTextColor = colors.ivory,
-                cursorColor = colors.ivory,
-            ),
-        )
-
-        when (pane) {
-            LibraryPane.TRACKS -> {
-                if (visibleSongs.isEmpty()) {
-                    EmptyPane("No songs match.")
+            ScreenHeader(
+                title = "Library",
+                subtitle = if (demo) {
+                    "Demo library · ${albums.size} albums"
                 } else {
-                    Column(Modifier.fillMaxSize()) {
-                        SortChipRow(
-                            entries = SongSort.entries,
-                            selected = songSort,
-                            label = { it.label },
-                            onSelect = { songSort = it },
-                            trailing = {
-                                PlayAllPill(onClick = { onPlaySong(visibleSongs.first(), visibleSongs) })
-                            },
+                    "${albums.size} albums · $songCount songs"
+                },
+                actions = {
+                    if (demo && onExitDemo != null) {
+                        DemoExitChip(onExitDemo)
+                    }
+                    if (onOpenSettings != null) {
+                        HeaderIconButton(
+                            icon = Icons.Filled.Settings,
+                            description = "Settings",
+                            onClick = onOpenSettings,
                         )
+                    }
+                },
+            )
+            SearchField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = when (pane) {
+                    LibraryPane.TRACKS -> "Search songs, artists, albums"
+                    LibraryPane.ALBUMS -> "Search albums or artists"
+                    LibraryPane.ARTISTS -> "Search artists"
+                    LibraryPane.PLAYLISTS -> "Search playlists"
+                },
+                modifier = Modifier.padding(horizontal = PageInset, vertical = 4.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+            PillTabs(
+                entries = LibraryPane.entries,
+                selected = pane,
+                label = { it.label },
+                onSelect = { pane = it },
+            )
+            Spacer(Modifier.height(4.dp))
+
+            when (pane) {
+                LibraryPane.TRACKS -> {
+                    PaneToolbar(count = countLabel(visibleSongs.size, "song", "songs")) {
+                        SortMenu(SongSort.entries, songSort, { it.label }, { songSort = it })
+                    }
+                    if (visibleSongs.isEmpty()) {
+                        NoMatches(query, "No songs yet.")
+                    } else {
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             LazyColumn(
                                 state = tracksState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
                             ) {
-                                itemsIndexed(
+                                item(key = "actions", contentType = "actions") {
+                                    PlayShuffleRow(
+                                        onPlay = { onPlaySong(visibleSongs.first(), visibleSongs) },
+                                        onShuffle = { onShuffleSongs(visibleSongs) },
+                                    )
+                                }
+                                items(
                                     visibleSongs,
-                                    key = { _, entry -> "${entry.album.id}#${entry.trackIndex}" },
-                                ) { index, entry ->
-                                    val key = remember(entry) {
-                                        LikedStore.keyFor(entry.album, entry.trackIndex)
-                                    }
+                                    key = { entry -> "${entry.album.id}#${entry.trackIndex}" },
+                                    contentType = { "song" },
+                                ) { entry ->
+                                    val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
                                     SongRow(
                                         entry = entry,
                                         onPlay = { onPlaySong(entry, visibleSongs) },
-                                        enterIndex = index,
                                         liked = LikedStore.isLiked(key),
                                         onSwipeLike = { LikedStore.toggle(key) },
-                                        onSwipeLeft = { onPlaySong(entry, visibleSongs) },
                                         nowPlaying = key == sessionKey,
                                     )
                                 }
                             }
-                            FastScroller(tracksState, sectionFor = {
-                                visibleSongs.getOrNull(it)?.let { song ->
+                            FastScroller(tracksState, sectionFor = { index ->
+                                // Item 0 is the play/shuffle row.
+                                visibleSongs.getOrNull(index - 1)?.let { song ->
                                     LibrarySort.songSection(song, songSort)
                                 } ?: ""
                             })
                         }
                     }
                 }
-            }
-            LibraryPane.ALBUMS -> {
-                SortChipRow(
-                    entries = AlbumSort.entries,
-                    selected = sort,
-                    label = { it.label },
-                    onSelect = { sort = it },
-                    trailing = { ViewToggle(grid = grid, onToggle = { grid = it }) },
-                )
-                if (visibleAlbums.isEmpty()) {
-                    EmptyPane("No records match.")
-                } else if (grid) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(160.dp),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
-                        itemsIndexed(visibleAlbums, key = { _, album -> album.id }) { index, album ->
-                            GridCell(album = album, onOpen = { onOpenAlbum(album) }, enterIndex = index)
-                        }
+                LibraryPane.ALBUMS -> {
+                    PaneToolbar(count = countLabel(visibleAlbums.size, "album", "albums")) {
+                        SortMenu(AlbumSort.entries, sort, { it.label }, { sort = it })
+                        HeaderIconButton(
+                            icon = if (grid) Icons.Filled.ViewList else Icons.Filled.GridView,
+                            description = if (grid) "Show as list" else "Show as grid",
+                            onClick = { grid = !grid },
+                            tint = colors.ivoryDim,
+                        )
                     }
-                } else {
-                    Box(Modifier.fillMaxSize()) {
-                        LazyColumn(
-                            state = albumsState,
+                    if (visibleAlbums.isEmpty()) {
+                        NoMatches(query, "No albums yet.")
+                    } else if (grid) {
+                        LazyVerticalGrid(
+                            state = albumsGridState,
+                            columns = GridCells.Adaptive(150.dp),
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            contentPadding = PaddingValues(start = PageInset, end = PageInset, top = 4.dp, bottom = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
                         ) {
-                            itemsIndexed(visibleAlbums, key = { _, album -> album.id }) { index, album ->
-                                ListRow(album = album, onOpen = { onOpenAlbum(album) }, enterIndex = index)
+                            items(visibleAlbums, key = { it.id }, contentType = { "album" }) { album ->
+                                AlbumTile(album = album, onOpen = { onOpenAlbum(album) })
                             }
                         }
-                        FastScroller(albumsState, sectionFor = {
-                            visibleAlbums.getOrNull(it)?.let { album -> LibrarySort.albumSection(album, sort) } ?: ""
-                        })
+                    } else {
+                        Box(Modifier.fillMaxSize()) {
+                            LazyColumn(
+                                state = albumsState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
+                            ) {
+                                items(visibleAlbums, key = { it.id }, contentType = { "album" }) { album ->
+                                    AlbumRow(album = album, onOpen = { onOpenAlbum(album) })
+                                }
+                            }
+                            FastScroller(albumsState, sectionFor = {
+                                visibleAlbums.getOrNull(it)?.let { album -> LibrarySort.albumSection(album, sort) } ?: ""
+                            })
+                        }
                     }
                 }
-            }
-            LibraryPane.ARTISTS -> {
-                if (visibleArtists.isEmpty()) {
-                    EmptyPane("No artists match.")
-                } else {
-                    Column(Modifier.fillMaxSize()) {
-                        SortChipRow(
-                            entries = ArtistSort.entries,
-                            selected = artistSort,
-                            label = { it.label },
-                            onSelect = { artistSort = it },
-                        )
+                LibraryPane.ARTISTS -> {
+                    PaneToolbar(count = countLabel(visibleArtists.size, "artist", "artists")) {
+                        SortMenu(ArtistSort.entries, artistSort, { it.label }, { artistSort = it })
+                    }
+                    if (visibleArtists.isEmpty()) {
+                        NoMatches(query, "No artists yet.")
+                    } else {
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             LazyColumn(
                                 state = artistsState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
                             ) {
-                                itemsIndexed(visibleArtists, key = { _, artist -> artist.name }) { index, artist ->
+                                items(visibleArtists, key = { it.name }, contentType = { "artist" }) { artist ->
                                     ArtistRow(
                                         name = artist.name,
-                                        subtitle = "${artist.songCount} songs  •  " +
-                                            if (artist.albums.size == 1) "1 album" else "${artist.albums.size} albums",
+                                        subtitle = countLabel(artist.songCount, "song", "songs") + " · " +
+                                            countLabel(artist.albums.size, "album", "albums"),
                                         album = artist.albums.first(),
                                         onOpen = { onOpenArtist(artist.name) },
-                                        enterIndex = index,
                                     )
                                 }
                             }
@@ -367,77 +333,37 @@ fun BrowseScreen(
                         }
                     }
                 }
-            }
-            LibraryPane.PLAYLISTS -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                ) {
-                    item {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(SonoraShapes.small)
-                                .background(colors.wash)
-                                .clickable(role = Role.Button, onClickLabel = "New playlist", onClick = { naming = true })
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = null, tint = colors.ivory, modifier = Modifier.size(22.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Text("New playlist", style = type.body, color = colors.ivory)
+                LibraryPane.PLAYLISTS -> {
+                    PaneToolbar(count = countLabel(playlists.size, "playlist", "playlists")) {}
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp),
+                    ) {
+                        item(key = "new") {
+                            NewPlaylistRow(onClick = { naming = true })
                         }
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    if (playlists.isEmpty() && query.isBlank()) {
-                        item {
-                            Text(
-                                "Playlists you make live here.",
-                                style = type.body,
-                                color = colors.ivoryDim,
-                                modifier = Modifier.padding(vertical = 16.dp),
+                        if (playlists.isEmpty()) {
+                            item(key = "empty") {
+                                EmptyState(
+                                    icon = Icons.Filled.QueueMusic,
+                                    message = if (query.isBlank()) {
+                                        "Make a playlist, then add songs from the player's Save panel."
+                                    } else {
+                                        "No playlists match \"$query\"."
+                                    },
+                                )
+                            }
+                        }
+                        items(playlists, key = { it.id }) { playlist ->
+                            PlaylistRow(
+                                playlist = playlist,
+                                albums = albums,
+                                onOpen = { onOpenPlaylist(playlist.id) },
                             )
-                        }
-                    }
-                    items(playlists, key = { it.id }) { playlist ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(SonoraShapes.small)
-                                .clickable(role = Role.Button, onClickLabel = "Open ${playlist.name}", onClick = { onOpenPlaylist(playlist.id) })
-                                .padding(vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                Modifier
-                                    .size(52.dp)
-                                    .clip(SonoraShapes.extraSmall)
-                                    .background(colors.field),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(Icons.Filled.QueueMusic, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(26.dp))
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    playlist.name,
-                                    style = type.body,
-                                    color = colors.ivory,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    if (playlist.keys.size == 1) "1 song" else "${playlist.keys.size} songs",
-                                    style = type.caption,
-                                    color = colors.ivoryDim,
-                                )
-                            }
-                            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = colors.ivoryFaint)
                         }
                     }
                 }
             }
-        }
         }
     }
     if (naming) {
@@ -448,12 +374,135 @@ fun BrowseScreen(
     }
 }
 
+private fun countLabel(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
+
 @Composable
-private fun EmptyPane(message: String) {
-    val type = LocalSonoraTypography.current
+private fun DemoExitChip(onExitDemo: () -> Unit) {
     val colors = LocalSonoraColors.current
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(message, style = type.body, color = colors.ivoryDim)
+    val type = LocalSonoraTypography.current
+    Text(
+        "Use my music",
+        style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+        color = colors.ivory,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(colors.content.copy(alpha = 0.10f))
+            .clickable(role = Role.Button, onClickLabel = "Use my music library", onClick = onExitDemo)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+    )
+}
+
+/** Count on the left, pane controls on the right; one line. */
+@Composable
+private fun PaneToolbar(count: String, controls: @Composable () -> Unit) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .padding(start = PageInset, end = PageInset - 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(count, style = type.caption, color = colors.ivoryFaint, modifier = Modifier.weight(1f))
+        controls()
+    }
+}
+
+@Composable
+private fun PlayShuffleRow(onPlay: () -> Unit, onShuffle: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PillButton("Play", onPlay, Modifier.weight(1f), icon = Icons.Filled.PlayArrow)
+        PillButton("Shuffle", onShuffle, Modifier.weight(1f), icon = Icons.Filled.Shuffle, primary = false)
+    }
+}
+
+@Composable
+private fun NoMatches(query: String, emptyMessage: String) {
+    if (query.isBlank()) {
+        EmptyState(icon = Icons.Filled.LibraryMusic, message = emptyMessage)
+    } else {
+        EmptyState(icon = Icons.Filled.SearchOff, message = "Nothing matches \"$query\".")
+    }
+}
+
+@Composable
+private fun NewPlaylistRow(onClick: () -> Unit) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(TileShape)
+            .clickable(role = Role.Button, onClickLabel = "New playlist", onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.content.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null, tint = colors.ivory, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Text("New playlist", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.ivory)
+    }
+}
+
+@Composable
+private fun PlaylistRow(playlist: Playlist, albums: List<Album>, onOpen: () -> Unit) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    val first = remember(playlist.keys, albums) {
+        playlist.keys.firstNotNullOfOrNull { LibraryIndex.of(albums).entryFor(it) }
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(TileShape)
+            .clickable(role = Role.Button, onClickLabel = "Open ${playlist.name}", onClick = onOpen)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (first != null) {
+            val art = rememberAlbumArtwork(first.album, ArtSize.THUMB)
+            CoverArt(art, "", Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
+        } else {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.field),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.QueueMusic, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(22.dp))
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                playlist.name,
+                style = type.body.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.ivory,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                countLabel(playlist.keys.size, "song", "songs"),
+                style = type.caption,
+                color = colors.ivoryDim,
+            )
+        }
     }
 }
 
@@ -486,166 +535,72 @@ private fun NewPlaylistDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(draft) }, enabled = draft.isNotBlank()) {
-                Text("Create", style = type.labelCaps, color = colors.ivory)
+                Text("Create", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.amber)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", style = type.labelCaps, color = colors.ivoryDim)
+                Text("Cancel", style = type.body, color = colors.ivoryDim)
             }
         },
     )
 }
 
 @Composable
-private fun ArtistRow(name: String, subtitle: String, album: Album, onOpen: () -> Unit, enterIndex: Int = 0) {
+private fun ArtistRow(name: String, subtitle: String, album: Album, onOpen: () -> Unit) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(album)
-    RowEnter(enterIndex) {
+    val art = rememberAlbumArtwork(album, ArtSize.THUMB)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(SonoraShapes.small)
+            .heightIn(min = 64.dp)
+            .clip(TileShape)
             .clickable(role = Role.Button, onClickLabel = "Open $name", onClick = onOpen)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CoverArt(
-            art = art,
-            fallbackLetter = name.firstOrNull()?.uppercase() ?: "",
-            modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape),
-        )
-        Spacer(Modifier.width(12.dp))
+        CoverArt(art = art, fallbackLetter = "", modifier = Modifier.size(48.dp).clip(CircleShape))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 name,
-                style = type.body,
+                style = type.body.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.ivory,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(subtitle, style = type.caption, color = colors.ivoryDim, maxLines = 1)
         }
-        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = colors.ivoryFaint)
-    }
     }
 }
 
-/** Compact "play everything in this list" button. */
 @Composable
-private fun PlayAllPill(onClick: () -> Unit) {
+private fun AlbumRow(album: Album, onOpen: () -> Unit) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
-    Row(
-        Modifier
-            .clip(SonoraShapes.large)
-            .background(colors.content)
-            .clickable(role = Role.Button, onClickLabel = "Play all songs", onClick = onClick)
-            .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            Icons.Filled.PlayArrow,
-            contentDescription = null,
-            tint = colors.contentInverse,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(4.dp))
-        Text("Play all".uppercase(), style = type.labelCaps, color = colors.contentInverse)
-    }
-}
-
-/** One row of sort chips with an optional trailing control. */
-@Composable
-private fun <T> SortChipRow(
-    entries: List<T>,
-    selected: T,
-    label: (T) -> String,
-    onSelect: (T) -> Unit,
-    trailing: @Composable () -> Unit = {},
-) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
+    val art = rememberAlbumArtwork(album, ArtSize.THUMB)
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        entries.forEach { entry ->
-            FilterChip(
-                selected = selected == entry,
-                onClick = { onSelect(entry) },
-                label = { Text(label(entry), style = type.caption) },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = colors.content.copy(alpha = 0.06f),
-                    labelColor = colors.ivoryDim,
-                    selectedContainerColor = colors.content,
-                    selectedLabelColor = colors.contentInverse,
-                ),
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        trailing()
-    }
-}
-
-@Composable
-private fun ViewToggle(grid: Boolean, onToggle: (Boolean) -> Unit) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        listOf("List" to false, "Grid" to true).forEach { (label, value) ->
-            val active = grid == value
-            Text(
-                label.uppercase(),
-                style = type.labelCaps,
-                color = if (active) colors.ivory else colors.ivoryFaint,
-                modifier = Modifier
-                    .clip(SonoraShapes.extraSmall)
-                    .clickable(role = Role.Tab) { onToggle(value) }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ListRow(album: Album, onOpen: () -> Unit, enterIndex: Int = 0) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(album)
-    RowEnter(enterIndex) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(SonoraShapes.small)
+            .heightIn(min = 72.dp)
+            .clip(TileShape)
             .clickable(role = Role.Button, onClickLabel = "Open ${album.title}", onClick = onOpen)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CoverArt(
-            art = art,
-            fallbackLetter = album.title.firstOrNull()?.uppercase() ?: "",
-            modifier = Modifier
-                .size(56.dp)
-                .clip(SonoraShapes.extraSmall),
-        )
+        CoverArt(art = art, fallbackLetter = "", modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 album.title,
-                style = type.title,
+                style = type.body.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.ivory,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "${album.artist}  •  ${album.displayYear}",
+                if (album.year > 0) "${album.artist} · ${album.year}" else album.artist,
                 style = type.caption,
                 color = colors.ivoryDim,
                 maxLines = 1,
@@ -653,43 +608,42 @@ private fun ListRow(album: Album, onOpen: () -> Unit, enterIndex: Int = 0) {
             )
         }
     }
-    }
 }
 
+/** Grid tile: square cover, title, artist. Shared with Home. */
 @Composable
-private fun GridCell(album: Album, onOpen: () -> Unit, enterIndex: Int = 0) {
+fun AlbumTile(album: Album, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(album)
-    RowEnter(enterIndex) {
+    val art = rememberAlbumArtwork(album, ArtSize.CARD)
+    val tick = rememberTapTick()
     Column(
-        Modifier
-            .clip(SonoraShapes.small)
-            .clickable(role = Role.Button, onClickLabel = "Open ${album.title}", onClick = onOpen),
+        modifier
+            .clip(TileShape)
+            .clickable(role = Role.Button, onClickLabel = "Open ${album.title}") { tick(); onOpen() },
     ) {
         CoverArt(
             art = art,
-            fallbackLetter = album.title.firstOrNull()?.uppercase() ?: "",
+            fallbackLetter = "",
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(SonoraShapes.small),
+                .clip(TileShape),
         )
         Spacer(Modifier.height(8.dp))
         Text(
             album.title,
-            style = type.title,
+            style = type.body.copy(fontWeight = FontWeight.SemiBold),
             color = colors.ivory,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            "${album.artist}  •  ${album.displayYear}",
+            album.artist,
             style = type.caption,
             color = colors.ivoryDim,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    }
     }
 }

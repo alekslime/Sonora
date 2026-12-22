@@ -63,5 +63,11 @@ fun CoverArt(
 @Composable
 fun rememberTapTick(): () -> Unit {
     val haptics = LocalHapticFeedback.current
-    return { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    return remember(haptics) {
+        {
+            if (com.sonora.gesture.GestureConfigStore.config.haptics) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
 }

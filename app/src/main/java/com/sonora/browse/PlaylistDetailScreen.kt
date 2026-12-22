@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,15 +18,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -37,14 +44,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sonora.components.CoverArt
+import com.sonora.components.EmptyState
+import com.sonora.components.HeaderIconButton
+import com.sonora.components.PageInset
+import com.sonora.components.PillButton
 import com.sonora.data.Album
-import com.sonora.data.toMinSec
+import com.sonora.data.ArtSize
+import com.sonora.data.LibraryIndex
+import com.sonora.data.rememberAlbumArtwork
 import com.sonora.nowplaying.LikedEntry
 import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.NowPlayingState
@@ -52,15 +67,12 @@ import com.sonora.nowplaying.Playlist
 import com.sonora.nowplaying.PlaylistsStore
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
-import com.sonora.theme.content
-import com.sonora.theme.contentInverse
 import com.sonora.theme.field
-import com.sonora.theme.SonoraShapes
 
 /**
- * M12 playlist page: counts, play-all and shuffle over the list in
- * playlist order, per-row remove, and delete at the bottom. Playlist
- * descriptions are editable inline on the header.
+ * Playlist page: a cover mosaic from its first songs, name, optional
+ * description (editable), Play / Shuffle, the songs in playlist order
+ * with per-row remove, and a delete action that asks first.
  */
 @Composable
 fun PlaylistDetailScreen(
@@ -77,96 +89,88 @@ fun PlaylistDetailScreen(
 ) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
-    val songs = LikedStore.resolveOrdered(playlist.keys, albums)
+    val songs = remember(playlist.keys, albums) { LibraryIndex.of(albums).resolveOrdered(playlist.keys) }
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.obsidian, colors.abyss)))
+            .background(colors.obsidian)
             .statusBarsPadding(),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        item {
+        item(key = "bar") {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, end = 20.dp, top = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = colors.ivory)
-                }
+                HeaderIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+                Spacer(Modifier.weight(1f))
+                HeaderIconButton(Icons.Filled.Edit, "Edit description", { editing = true })
+                HeaderIconButton(Icons.Filled.DeleteOutline, "Delete playlist", { confirmDelete = true })
             }
         }
-        item {
-            PlaylistHeader(playlist = playlist, songs = songs)
-            Spacer(Modifier.height(12.dp))
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+        item(key = "hero") {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = PageInset),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .clip(SonoraShapes.small)
-                        .background(if (songs.isEmpty()) colors.content.copy(alpha = 0.25f) else colors.content)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "Play all",
-                            enabled = songs.isNotEmpty(),
-                            onClick = { onPlayAll(songs) },
-                        )
-                        .padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.contentInverse, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Play", style = type.labelCaps, color = colors.contentInverse)
-                }
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .clip(SonoraShapes.small)
-                        .background(colors.content.copy(alpha = 0.10f))
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "Shuffle",
-                            enabled = songs.isNotEmpty(),
-                            onClick = { onShuffle(songs) },
-                        )
-                        .padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.Shuffle, contentDescription = null, tint = colors.content, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Shuffle", style = type.labelCaps, color = colors.content)
+                Mosaic(songs = songs, modifier = Modifier.size(200.dp))
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    playlist.name,
+                    style = type.display,
+                    color = colors.ivory,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                val duration = songs.sumOf { it.album.tracks[it.trackIndex].durationMs }
+                Text(
+                    (if (songs.size == 1) "1 song" else "${songs.size} songs") +
+                        if (songs.isNotEmpty()) " · ${com.sonora.detail.humanDuration(duration)}" else "",
+                    style = type.caption,
+                    color = colors.ivoryDim,
+                )
+                if (playlist.description.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(playlist.description, style = type.body, color = colors.ivoryDim)
                 }
             }
-            Spacer(Modifier.height(4.dp))
         }
-        if (songs.isEmpty()) {
-            item {
-                Text(
-                    "Add songs from the player: tap + on anything playing.",
-                    style = type.body,
-                    color = colors.ivoryDim,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
+        if (songs.isNotEmpty()) {
+            item(key = "actions") {
+                Row(
+                    Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 48.dp, vertical = 24.dp),
+                        .padding(horizontal = PageInset, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    PillButton("Play", { onPlayAll(songs) }, Modifier.weight(1f), icon = Icons.Filled.PlayArrow)
+                    PillButton("Shuffle", { onShuffle(songs) }, Modifier.weight(1f), icon = Icons.Filled.Shuffle, primary = false)
+                }
+            }
+        } else {
+            item(key = "empty") {
+                EmptyState(
+                    icon = Icons.Filled.QueueMusic,
+                    message = "This playlist is empty. While a song plays, tap Save in the player to add it here.",
                 )
             }
         }
-        itemsIndexed(songs, key = { _, song -> LikedStore.keyFor(song.album, song.trackIndex) }) { index, song ->
+        items(songs, key = { LikedStore.keyFor(it.album, it.trackIndex) }) { song ->
             val key = remember(song) { LikedStore.keyFor(song.album, song.trackIndex) }
+            val title = song.album.tracks[song.trackIndex].title
             SongRow(
                 entry = song,
                 onPlay = { onPlaySong(song, songs) },
-                modifier = Modifier.padding(horizontal = 20.dp),
-                enterIndex = index,
+                modifier = Modifier.padding(horizontal = PageInset),
                 liked = LikedStore.isLiked(key),
                 onSwipeLike = { LikedStore.toggle(key) },
                 nowPlaying = key == sessionKey,
@@ -174,61 +178,51 @@ fun PlaylistDetailScreen(
                 Box(
                     Modifier
                         .size(44.dp)
-                        .clip(SonoraShapes.extraSmall)
-                        .clickable(role = Role.Button, onClickLabel = "Remove ${song.album.tracks[song.trackIndex].title}", onClick = { onRemove(key) }),
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = "Remove $title from playlist") { onRemove(key) }
+                        .semantics { contentDescription = "Remove $title from playlist" },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.ivoryFaint, modifier = Modifier.size(20.dp))
                 }
             }
         }
-        item {
-            Spacer(Modifier.height(20.dp))
-            Text(
-                "Delete playlist".uppercase(),
-                style = type.labelCaps,
-                color = colors.coral,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .clip(SonoraShapes.small)
-                    .clickable(role = Role.Button, onClickLabel = "Delete playlist", onClick = onDelete)
-                    .padding(vertical = 14.dp),
-            )
-        }
     }
-}
-
-@Composable
-private fun PlaylistHeader(playlist: Playlist, songs: List<LikedEntry>, modifier: Modifier = Modifier) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val duration = songs.sumOf { it.album.tracks[it.trackIndex].durationMs }
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var draft by rememberSaveable { mutableStateOf(playlist.description) }
-    Column(modifier.padding(horizontal = 20.dp)) {
-        Text(
-            playlist.name,
-            style = type.display,
-            color = colors.ivory,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            containerColor = colors.charcoal,
+            title = { Text("Delete \"${playlist.name}\"?", style = type.title, color = colors.ivory) },
+            text = {
+                Text(
+                    "The playlist goes away; the songs stay in your library.",
+                    style = type.body,
+                    color = colors.ivoryDim,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; onDelete() }) {
+                    Text("Delete", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.coral)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text("Cancel", style = type.body, color = colors.ivoryDim)
+                }
+            },
         )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            (if (songs.size == 1) "1 song" else "${songs.size} songs") + "  •  ${duration.toMinSec()}",
-            style = type.caption,
-            color = colors.ivoryDim,
-        )
-        Spacer(Modifier.height(4.dp))
-        if (editing) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    }
+    if (editing) {
+        var draft by rememberSaveable { mutableStateOf(playlist.description) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            containerColor = colors.charcoal,
+            title = { Text("Description", style = type.title, color = colors.ivory) },
+            text = {
                 TextField(
                     value = draft,
                     onValueChange = { draft = it },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
+                    placeholder = { Text("What's this playlist for?", style = type.body) },
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = colors.field,
                         unfocusedContainerColor = colors.field,
@@ -239,38 +233,52 @@ private fun PlaylistHeader(playlist: Playlist, songs: List<LikedEntry>, modifier
                         cursorColor = colors.ivory,
                     ),
                 )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "Done".uppercase(),
-                    style = type.labelCaps,
-                    color = colors.ivory,
-                    modifier = Modifier
-                        .clip(SonoraShapes.small)
-                        .background(colors.content)
-                        .clickable(
-                            role = Role.Button,
-                            onClick = {
-                                PlaylistsStore.setDescription(playlist.id, draft)
-                                editing = false
-                            },
-                        )
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
-        } else {
-            val text = playlist.description.ifBlank { "Add description" }
-            Text(
-                text,
-                style = type.caption,
-                color = colors.ivoryDim,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(SonoraShapes.extraSmall)
-                    .clickable(role = Role.Button, onClickLabel = "Edit description", onClick = { editing = true })
-                    .padding(vertical = 2.dp),
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    PlaylistsStore.setDescription(playlist.id, draft)
+                    editing = false
+                }) {
+                    Text("Save", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.amber)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = false }) {
+                    Text("Cancel", style = type.body, color = colors.ivoryDim)
+                }
+            },
+        )
+    }
+}
+
+/** 2x2 cover mosaic of the first distinct albums; one cover if fewer. */
+@Composable
+private fun Mosaic(songs: List<LikedEntry>, modifier: Modifier = Modifier) {
+    val colors = LocalSonoraColors.current
+    val shape = RoundedCornerShape(16.dp)
+    val covers = remember(songs) { songs.map { it.album }.distinctBy { it.id }.take(4) }
+    Box(modifier.clip(shape).background(colors.field), contentAlignment = Alignment.Center) {
+        when {
+            covers.isEmpty() -> Icon(
+                Icons.Filled.QueueMusic,
+                contentDescription = null,
+                tint = colors.ivoryFaint,
+                modifier = Modifier.size(56.dp),
             )
+            covers.size < 4 -> {
+                val art = rememberAlbumArtwork(covers.first(), ArtSize.CARD)
+                CoverArt(art, "", Modifier.fillMaxSize())
+            }
+            else -> Column(Modifier.fillMaxSize()) {
+                for (row in 0 until 2) {
+                    Row(Modifier.weight(1f).fillMaxWidth()) {
+                        for (col in 0 until 2) {
+                            val art = rememberAlbumArtwork(covers[row * 2 + col], ArtSize.THUMB)
+                            CoverArt(art, "", Modifier.weight(1f).aspectRatio(1f))
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -1,7 +1,6 @@
 package com.sonora.home
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,24 +22,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -48,28 +47,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.sonora.browse.AlbumTile
+import com.sonora.browse.SongRow
 import com.sonora.components.CoverArt
-import com.sonora.components.NowPlayingIndicator
-import com.sonora.components.RowEnter
-import com.sonora.components.SwipeLike
+import com.sonora.components.EmptyState
+import com.sonora.components.HeaderIconButton
+import com.sonora.components.PageInset
+import com.sonora.components.PillButton
+import com.sonora.components.ScreenHeader
+import com.sonora.components.SectionTitle
 import com.sonora.components.rememberTapTick
 import com.sonora.data.Album
+import com.sonora.data.ArtSize
+import com.sonora.data.LibraryIndex
 import com.sonora.data.PlaybackSnapshot
+import com.sonora.data.artistOf
+import com.sonora.data.rememberAlbumAccent
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.data.toMinSec
 import com.sonora.nowplaying.LikedEntry
@@ -79,26 +88,27 @@ import com.sonora.nowplaying.NowPlayingState
 import com.sonora.nowplaying.PlayHistory
 import com.sonora.nowplaying.QueueSpec
 import com.sonora.nowplaying.QueueSpecs
+import com.sonora.nowplaying.rememberQueueArtAlbum
 import com.sonora.nowplaying.rememberQueueArtist
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
-import com.sonora.theme.ThemeShowcase
 import com.sonora.theme.content
 import com.sonora.theme.contentInverse
-import com.sonora.theme.field
 import com.sonora.theme.wash
-import com.sonora.theme.SonoraShapes
+import java.time.LocalTime
 
-enum class HomeTab(val label: String, val icon: ImageVector) {
-    HOME("Home", Icons.Filled.Home),
-    LIBRARY("Library", Icons.Filled.LibraryMusic),
-    LIKED("Liked", Icons.Filled.Favorite),
+enum class HomeTab(val label: String, val icon: ImageVector, val iconIdle: ImageVector) {
+    HOME("Home", Icons.Filled.Home, Icons.Outlined.Home),
+    LIBRARY("Library", Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic),
+    LIKED("Liked", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
 }
 
+private val CardShape = RoundedCornerShape(20.dp)
+
 /**
- * M11 Home: a Winamp-laid-out front page in the Obsidian voice —
- * continue listening, liked rail, recently played and the library
- * door. Sections with nothing to show stay hidden.
+ * Home: a greeting, continue listening, liked songs, recently played,
+ * a shelf of albums and lifetime stats. Sections with nothing to show
+ * stay hidden; a fresh install gets one clear way into the library.
  */
 @Composable
 fun HomeScreen(
@@ -113,122 +123,71 @@ fun HomeScreen(
     onOpenLiked: () -> Unit,
     onOpenLibrary: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAlbum: (Album) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onSearch: () -> Unit = onOpenLibrary,
 ) {
     val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    var query by rememberSaveable { mutableStateOf("") }
-    val liked = LikedStore.resolve(LikedStore.liked, albums)
-        .filter { e -> query.isBlank() || e.album.tracks[e.trackIndex].title.contains(query, ignoreCase = true) }
-    val recentAll = PlayHistory.resolve(albums)
-    val recent = recentAll
-        .filter { e -> query.isBlank() || e.album.tracks[e.trackIndex].title.contains(query, ignoreCase = true) }
-        .take(8)
-    val stats = ListeningStats.summary()
+    val likedKeys = LikedStore.liked
+    val liked = remember(likedKeys, albums) { LikedStore.resolve(likedKeys, albums) }
+    val historyKeys = PlayHistory.entries
+    val recentAll = remember(historyKeys, albums) { LibraryIndex.of(albums).resolveOrdered(historyKeys) }
+    val recent = recentAll.take(6)
+    val totalPlays = ListeningStats.totalPlays
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
-    val snapshotAlbum = rememberSnapshotAlbum(snapshot, albums)
+    val snapshotAlbum = remember(snapshot, albums) { snapshotAlbumOf(snapshot, albums) }
+    val shelf = remember(albums) { albums.take(12) }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.obsidian, colors.abyss)))
+            .background(colors.obsidian)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 16.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        item {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
-            ) {
-                Text("Home", style = type.display, color = colors.ivory)
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (demo) "Demo  •  ${albums.size} records"
-                        else "${albums.size} records  •  on this device",
-                        style = type.caption,
-                        color = colors.ivoryDim,
-                    )
-                    if (demo && onExitDemo != null) {
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            "Use my music".uppercase(),
-                            style = type.labelCaps,
-                            color = colors.ivory,
-                            modifier = Modifier
-                                .clip(SonoraShapes.small)
-                                .clickable(role = Role.Button, onClickLabel = "Use my music library", onClick = onExitDemo)
-                                .background(colors.content.copy(alpha = 0.12f))
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                TextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp),
-                    placeholder = { Text("Search your library", style = type.body, color = colors.ivoryFaint) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = colors.ivoryDim) },
-                    singleLine = true,
-                    shape = SonoraShapes.large,
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = colors.field,
-                        unfocusedContainerColor = colors.field,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        focusedTextColor = colors.ivory,
-                        unfocusedTextColor = colors.ivory,
-                        cursorColor = colors.ivory,
-                    ),
-                )
-            }
-            Spacer(Modifier.height(12.dp))
+        item(key = "header") {
+            ScreenHeader(
+                title = greeting(),
+                subtitle = if (demo) "Exploring the demo library" else "${albums.size} albums on this device",
+                actions = {
+                    HeaderIconButton(Icons.Filled.Search, "Search library", onSearch)
+                    HeaderIconButton(Icons.Filled.Settings, "Settings", onOpenSettings)
+                },
+            )
         }
-        if (session != null) {
-            item {
-                ContinueCard(
-                    album = session.album,
-                    trackTitle = session.track.title,
-                    artistLine = rememberQueueArtist(session.album, session.trackIndex, albums),
-                    positionMs = { session.positionMs },
-                    durationMs = session.track.durationMs,
-                    onResume = onResumeSession,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-                Spacer(Modifier.height(20.dp))
+        if (demo && onExitDemo != null) {
+            item(key = "demo") {
+                DemoBanner(onExitDemo, Modifier.padding(horizontal = PageInset, vertical = 8.dp))
             }
-        } else if (snapshot != null && snapshotAlbum != null) {
-            item {
-                val total = snapshotAlbum.tracks.sumOf { it.durationMs }.coerceAtLeast(1L)
+        }
+        // A live session already has the mini-player; the card is for
+        // picking up where the last launch left off.
+        if (session == null && snapshot != null && snapshotAlbum != null) {
+            item(key = "continue") {
                 ContinueCard(
-                    album = snapshotAlbum,
+                    album = rememberQueueArtAlbum(snapshotAlbum, snapshot.trackIndex, albums),
                     trackTitle = snapshot.trackTitles.getOrElse(snapshot.trackIndex) { snapshotAlbum.title },
+                    artistLine = snapshotAlbum.tracks.getOrNull(snapshot.trackIndex)?.artist
+                        ?: rememberQueueArtist(snapshotAlbum, snapshot.trackIndex, albums),
                     positionMs = { snapshot.positionMs },
-                    durationMs = total,
+                    durationMs = snapshotAlbum.tracks.getOrNull(snapshot.trackIndex)?.durationMs ?: 0L,
+                    playing = false,
                     onResume = {
                         onResumeSnapshot(
                             snapshotAlbum, snapshot.trackIndex,
                             snapshot.positionMs, snapshot.shuffle,
                         )
                     },
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = PageInset, vertical = 8.dp),
                 )
-                Spacer(Modifier.height(20.dp))
             }
         }
         if (liked.isNotEmpty()) {
-            item {
-                SectionHeader(
-                    title = "Liked",
-                    action = "${liked.size}",
-                    onOpen = onOpenLiked,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-                Spacer(Modifier.height(10.dp))
+            item(key = "liked") {
+                Spacer(Modifier.height(16.dp))
+                SectionTitle("Liked songs", action = "See all", onAction = onOpenLiked)
+                Spacer(Modifier.height(8.dp))
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    contentPadding = PaddingValues(horizontal = PageInset),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(liked.take(12), key = { LikedStore.keyFor(it.album, it.trackIndex) }) { entry ->
@@ -238,89 +197,105 @@ fun HomeScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(20.dp))
             }
         }
         if (recent.isNotEmpty()) {
-            item {
-                SectionHeader(
-                    title = "Recently played",
-                    action = null,
-                    onOpen = null,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-                Spacer(Modifier.height(6.dp))
+            item(key = "recent-title") {
+                Spacer(Modifier.height(20.dp))
+                SectionTitle("Recently played")
+                Spacer(Modifier.height(4.dp))
             }
-            itemsIndexed(recent, key = { _, entry -> LikedStore.keyFor(entry.album, entry.trackIndex) }) { index, entry ->
+            items(recent, key = { "recent-" + LikedStore.keyFor(it.album, it.trackIndex) }) { entry ->
                 val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
-                RowEnter(index) {
-                    SwipeLike(
-                        liked = LikedStore.isLiked(key),
-                        onToggle = { LikedStore.toggle(key) },
-                    ) {
-                        HistoryRow(
-                            entry = entry,
-                            onPlay = { onPlayQueue(entry, recentAll, QueueSpecs.recent(recentAll.size)) },
-                            modifier = Modifier.padding(horizontal = 20.dp),
-                            nowPlaying = LikedStore.keyFor(entry.album, entry.trackIndex) == sessionKey,
-                        )
+                SongRow(
+                    entry = entry,
+                    onPlay = { onPlayQueue(entry, recentAll, QueueSpecs.recent(recentAll.size)) },
+                    liked = LikedStore.isLiked(key),
+                    onSwipeLike = { LikedStore.toggle(key) },
+                    nowPlaying = key == sessionKey,
+                    subtitle = "${artistOf(entry)} · ${entry.album.title}",
+                    modifier = Modifier.padding(horizontal = PageInset),
+                )
+            }
+        }
+        if (shelf.isNotEmpty()) {
+            item(key = "albums") {
+                Spacer(Modifier.height(20.dp))
+                SectionTitle("Albums", action = "Library", onAction = onOpenLibrary)
+                Spacer(Modifier.height(8.dp))
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = PageInset),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(shelf, key = { it.id }) { album ->
+                        AlbumTile(album = album, onOpen = { onOpenAlbum(album) }, modifier = Modifier.width(144.dp))
                     }
                 }
             }
-            item { Spacer(Modifier.height(20.dp)) }
         }
-        if (stats.totalPlays > 0) {
-            item {
-                StatsCard(
-                    albums = albums,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+        if (totalPlays > 0) {
+            item(key = "stats") {
+                Spacer(Modifier.height(24.dp))
+                StatsCard(albums = albums, modifier = Modifier.padding(horizontal = PageInset))
+            }
+        }
+        if (session == null && snapshotAlbum == null && liked.isEmpty() && recent.isEmpty()) {
+            item(key = "empty") {
+                EmptyState(
+                    icon = Icons.Filled.LibraryMusic,
+                    message = "Play something from your library and it will show up here.",
+                    actionLabel = "Open library",
+                    onAction = onOpenLibrary,
                 )
-                Spacer(Modifier.height(20.dp))
-            }
-        }
-        item {
-            ThemeShowcase(modifier = Modifier.padding(horizontal = 20.dp))
-            Spacer(Modifier.height(20.dp))
-        }
-        if (session == null && snapshot == null && liked.isEmpty() && recent.isEmpty() && stats.totalPlays == 0) {
-            item {
-                HomeEmptyCard(onOpenLibrary = onOpenLibrary, modifier = Modifier.padding(horizontal = 20.dp))
-                Spacer(Modifier.height(20.dp))
-            }
-        }
-        item {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .clip(SonoraShapes.medium)
-                    .background(colors.wash)
-                    .clickable(role = Role.Button, onClickLabel = "Open library", onClick = onOpenLibrary)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("All albums", style = type.title, color = colors.ivory)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        "${albums.size} records",
-                        style = type.caption,
-                        color = colors.ivoryDim,
-                    )
-                }
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = colors.ivoryDim)
             }
         }
     }
 }
 
-@Composable
-private fun rememberSnapshotAlbum(snapshot: PlaybackSnapshot?, albums: List<Album>): Album? {
+private fun greeting(): String = when (LocalTime.now().hour) {
+    in 5..11 -> "Good morning"
+    in 12..17 -> "Good afternoon"
+    in 18..22 -> "Good evening"
+    else -> "Late night"
+}
+
+private fun snapshotAlbumOf(snapshot: PlaybackSnapshot?, albums: List<Album>): Album? {
     if (snapshot == null) return null
     albums.firstOrNull { it.id == snapshot.albumId }?.let { return it }
     val rebuilt = snapshot.toAlbum() ?: return null
     if (snapshot.trackIndex !in rebuilt.tracks.indices) return null
     return rebuilt
+}
+
+@Composable
+private fun DemoBanner(onExitDemo: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(colors.amber.copy(alpha = 0.14f))
+            .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "These are sample records with simulated playback.",
+            style = type.caption,
+            color = colors.ivory,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "Use my music",
+            style = type.caption.copy(fontWeight = FontWeight.Bold),
+            color = colors.amber,
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = "Use my music library", onClick = onExitDemo)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        )
+    }
 }
 
 @Composable
@@ -333,35 +308,39 @@ private fun ContinueCard(
     /** Read in draw/derived scopes only, never in this composable. */
     positionMs: () -> Long = { 0L },
     durationMs: Long = 0L,
+    playing: Boolean = false,
 ) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(album)
+    val art = rememberAlbumArtwork(album, ArtSize.THUMB)
+    val accent = rememberAlbumAccent(album)
     val tick = rememberTapTick()
-    val light = colors.isLight
+    val tint = accent ?: colors.amber
     Column(
         modifier
             .fillMaxWidth()
-            .clip(SonoraShapes.medium)
-            .background(colors.wash)
-            .then(
-                if (light) Modifier.border(0.5f.dp, colors.hairline, SonoraShapes.medium) else Modifier
+            .clip(CardShape)
+            .background(
+                if (colors.isLight) tint.copy(alpha = 0.12f) else tint.copy(alpha = 0.16f),
             )
-            .clickable(role = Role.Button, onClickLabel = "Continue listening", onClick = { tick(); onResume() })
-            .padding(16.dp),
+            .clickable(role = Role.Button, onClickLabel = "Open the player", onClick = { tick(); onResume() })
+            .padding(14.dp),
     ) {
-        Text("Continue listening".uppercase(), style = type.labelCaps, color = colors.ivoryFaint)
-        Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             CoverArt(
                 art = art,
-                fallbackLetter = album.title.firstOrNull()?.uppercase() ?: "",
+                fallbackLetter = "",
                 modifier = Modifier
                     .size(64.dp)
-                    .clip(SonoraShapes.small),
+                    .clip(RoundedCornerShape(10.dp)),
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
+                Text(
+                    if (playing) "Now playing" else "Continue listening",
+                    style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.ivoryDim,
+                )
                 Text(
                     trackTitle,
                     style = type.title,
@@ -376,36 +355,6 @@ private fun ContinueCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(8.dp))
-                val trackTint = colors.content.copy(alpha = 0.18f)
-                val fillTint = if (light) colors.amber else colors.content
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .drawBehind {
-                            val radius = CornerRadius(size.height / 2f)
-                            drawRoundRect(trackTint, cornerRadius = radius)
-                            val f = if (durationMs > 0) {
-                                (positionMs().toFloat() / durationMs).coerceIn(0f, 1f)
-                            } else {
-                                0f
-                            }
-                            if (f > 0f) {
-                                drawRoundRect(fillTint, size = Size(size.width * f, size.height), cornerRadius = radius)
-                            }
-                        },
-                )
-                if (durationMs > 0) {
-                    Spacer(Modifier.height(2.dp))
-                    val position by rememberUpdatedState(positionMs)
-                    val elapsed by remember { derivedStateOf { position() / 1000 * 1000 } }
-                    Text(
-                        "${elapsed.toMinSec()} of ${durationMs.toMinSec()}",
-                        style = type.caption,
-                        color = colors.ivoryFaint,
-                    )
-                }
             }
             Spacer(Modifier.width(12.dp))
             Box(
@@ -418,6 +367,32 @@ private fun ContinueCard(
                 Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.contentInverse, modifier = Modifier.size(26.dp))
             }
         }
+        if (durationMs > 0) {
+            Spacer(Modifier.height(12.dp))
+            val trackTint = colors.content.copy(alpha = 0.14f)
+            val fillTint = colors.content
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .drawBehind {
+                        val radius = CornerRadius(size.height / 2f)
+                        drawRoundRect(trackTint, cornerRadius = radius)
+                        val f = (positionMs().toFloat() / durationMs).coerceIn(0f, 1f)
+                        if (f > 0f) {
+                            drawRoundRect(fillTint, size = Size(size.width * f, size.height), cornerRadius = radius)
+                        }
+                    },
+            )
+            Spacer(Modifier.height(6.dp))
+            val position by rememberUpdatedState(positionMs)
+            val elapsed by remember { derivedStateOf { position() / 1000 * 1000 } }
+            Row {
+                Text(elapsed.toMinSec(), style = type.caption, color = colors.ivoryFaint)
+                Spacer(Modifier.weight(1f))
+                Text(durationMs.toMinSec(), style = type.caption, color = colors.ivoryFaint)
+            }
+        }
     }
 }
 
@@ -426,72 +401,83 @@ private fun StatsCard(albums: List<Album>, modifier: Modifier = Modifier) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val stats = ListeningStats.summary()
-    val topTrack = stats.topTrackKey?.let { key ->
-        LikedStore.resolveOrdered(listOf(key), albums).firstOrNull()
-    }
+    val topTrack = stats.topTrackKey?.let { key -> LibraryIndex.of(albums).entryFor(key) }
+    var weekly by rememberSaveable { mutableStateOf(false) }
+    val series = if (weekly) ListeningStats.playsByWeek() else ListeningStats.playsByDay()
     Column(
         modifier
             .fillMaxWidth()
-            .clip(SonoraShapes.medium)
+            .clip(CardShape)
             .background(colors.wash)
-            .padding(16.dp),
+            .then(if (colors.isLight) Modifier.border(0.5.dp, colors.hairline, CardShape) else Modifier)
+            .padding(18.dp),
     ) {
-        Text("Your stats".uppercase(), style = type.labelCaps, color = colors.ivoryFaint)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            ListeningStats.formatDuration(stats.totalMs),
-            style = type.display,
-            color = colors.ivory,
-        )
-        Text(
-            if (stats.totalPlays == 1) "1 play" else "${stats.totalPlays} plays",
-            style = type.caption,
-            color = colors.ivoryDim,
-        )
-        Spacer(Modifier.height(10.dp))
-        stats.topArtists.forEachIndexed { i, artist ->
-            Text(
-                "${i + 1}. ${artist.name}  •  ${artist.plays}",
-                style = type.body,
-                color = colors.ivory,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        var weekly by rememberSaveable { mutableStateOf(false) }
-        val plays = ListeningStats.playsByDay()
-        val weeks = ListeningStats.playsByWeek()
-        val anyPlays = plays.sum() > 0 || weeks.sum() > 0
-        if (anyPlays) {
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Your listening", style = type.title.copy(fontWeight = FontWeight.Bold), color = colors.ivory)
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text(ListeningStats.formatDuration(stats.totalMs), style = type.display, color = colors.ivory)
                 Text(
-                    "Daily".uppercase(),
-                    style = type.labelCaps,
-                    color = if (!weekly) colors.ivory else colors.ivoryFaint,
-                    modifier = Modifier
-                        .clip(SonoraShapes.extraSmall)
-                        .clickable(role = Role.Tab) { weekly = false }
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    "Weekly".uppercase(),
-                    style = type.labelCaps,
-                    color = if (weekly) colors.ivory else colors.ivoryFaint,
-                    modifier = Modifier
-                        .clip(SonoraShapes.extraSmall)
-                        .clickable(role = Role.Tab) { weekly = true }
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    if (stats.totalPlays == 1) "1 play" else "${stats.totalPlays} plays",
+                    style = type.caption,
+                    color = colors.ivoryDim,
                 )
             }
+            if (series.any { it > 0 }) {
+                Sparkline(series, bars = weekly, color = colors.amber)
+            }
+        }
+        if (series.any { it > 0 }) {
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("7 days" to false, "6 weeks" to true).forEach { (label, value) ->
+                    val active = weekly == value
+                    Text(
+                        label,
+                        style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (active) colors.ivory else colors.ivoryFaint,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (active) colors.content.copy(alpha = 0.10f) else Color.Transparent)
+                            .clickable(role = Role.Tab) { weekly = value }
+                            .semantics { selected = active }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
+        if (stats.topArtists.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Text("Top artists", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
             Spacer(Modifier.height(6.dp))
-            if (weekly) StatsBarSparkline(weeks) else StatsSparkline(plays)
+            stats.topArtists.forEachIndexed { i, artist ->
+                Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${i + 1}",
+                        style = type.caption.copy(fontWeight = FontWeight.Bold),
+                        color = colors.amber,
+                        modifier = Modifier.width(20.dp),
+                    )
+                    Text(
+                        artist.name,
+                        style = type.body,
+                        color = colors.ivory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        if (artist.plays == 1) "1 play" else "${artist.plays} plays",
+                        style = type.caption,
+                        color = colors.ivoryDim,
+                    )
+                }
+            }
         }
         if (topTrack != null) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
-                "Top track: ${topTrack.album.tracks[topTrack.trackIndex].title}",
+                "Most played: ${topTrack.album.tracks[topTrack.trackIndex].title}",
                 style = type.caption,
                 color = colors.ivoryDim,
                 maxLines = 1,
@@ -501,105 +487,41 @@ private fun StatsCard(albums: List<Album>, modifier: Modifier = Modifier) {
     }
 }
 
+/** Tiny trend chart: a line for days, bars for weeks. */
 @Composable
-private fun StatsSparkline(plays: List<Int>) {
-    val colors = LocalSonoraColors.current
-    val width = with(LocalDensity.current) { 104.dp.toPx() }
-    val height = with(LocalDensity.current) { 30.dp.toPx() }
-    val max = plays.max().coerceAtLeast(1)
-    Canvas(Modifier.size(104.dp, 30.dp)) {
-        val path = Path().apply {
-            val step = width / (plays.size - 1).coerceAtLeast(1).toFloat()
-            plays.forEachIndexed { i, v ->
-                val x = (i * step).coerceIn(0f, width)
-                val y = height - (v.toFloat() / max * height)
-                if (i == 0) moveTo(x, y) else lineTo(x, y)
+private fun Sparkline(values: List<Int>, bars: Boolean, color: Color) {
+    val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
+    Canvas(
+        Modifier
+            .size(width = 112.dp, height = 40.dp)
+            .semantics { contentDescription = "Plays trend: ${values.joinToString()}" },
+    ) {
+        val n = values.size
+        if (n == 0) return@Canvas
+        if (bars) {
+            val slot = size.width / n
+            val barW = slot * 0.5f
+            values.forEachIndexed { i, v ->
+                val h = (v.toFloat() / max) * size.height
+                drawRoundRect(
+                    color.copy(alpha = if (i == n - 1) 1f else 0.55f),
+                    topLeft = Offset(i * slot + (slot - barW) / 2f, size.height - h),
+                    size = Size(barW, h.coerceAtLeast(2f)),
+                    cornerRadius = CornerRadius(barW / 2f),
+                )
             }
-        }
-        drawPath(path, colors.content.copy(alpha = 0.85f))
-    }
-}
-
-@Composable
-private fun StatsBarSparkline(weeks: List<Int>) {
-    val colors = LocalSonoraColors.current
-    val density = LocalDensity.current
-    val values = weeks
-    if (values.all { it == 0 }) return
-    Canvas(Modifier.size(104.dp, 32.dp)) {
-        val max = values.max().coerceAtLeast(1)
-        val barW = with(density) { 8.dp.toPx() }
-        val gap = with(density) { 3.dp.toPx() }
-        values.forEachIndexed { i, v ->
-            val x = i * (barW + gap)
-            val h = (v.toFloat() / max) * (size.height - 4.dp.toPx())
-            drawRect(
-                colors.content.copy(alpha = 0.85f),
-                Offset(x + barW / 2 - 2.dp.toPx(), size.height - h),
-                Size(4.dp.toPx(), h),
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeEmptyCard(onOpenLibrary: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val tick = rememberTapTick()
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(SonoraShapes.medium)
-            .background(colors.wash)
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("Your library, your sound", style = type.display, color = colors.ivory)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "No continues, plays or stats yet — start by browsing your library.",
-            style = type.body,
-            color = colors.ivoryDim,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(14.dp))
-        Text(
-            "Browse your library".uppercase(),
-            style = type.labelCaps,
-            color = colors.contentInverse,
-            modifier = Modifier
-                .clip(SonoraShapes.small)
-                .background(colors.content)
-                .clickable(role = Role.Button, onClickLabel = "Browse your library", onClick = { tick(); onOpenLibrary() })
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-        )
-    }
-}
-
-@Composable
-private fun SectionHeader(title: String, action: String?, onOpen: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    Row(
-        modifier
-            .fillMaxWidth()
-            .then(
-                if (onOpen != null) {
-                    Modifier
-                        .clip(SonoraShapes.extraSmall)
-                        .clickable(role = Role.Button, onClickLabel = "Open $title", onClick = onOpen)
-                } else {
-                    Modifier
-                },
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = type.title, color = colors.ivory, modifier = Modifier.weight(1f))
-        if (action != null) {
-            Text(action, style = type.caption, color = colors.ivoryDim)
-            Spacer(Modifier.width(4.dp))
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(18.dp))
+        } else {
+            val step = size.width / (n - 1).coerceAtLeast(1)
+            val pad = 3.dp.toPx()
+            val path = Path()
+            values.forEachIndexed { i, v ->
+                val x = i * step
+                val y = pad + (size.height - 2 * pad) * (1f - v.toFloat() / max)
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path, color, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+            val lastY = pad + (size.height - 2 * pad) * (1f - values.last().toFloat() / max)
+            drawCircle(color, 3.5.dp.toPx(), Offset(size.width, lastY))
         }
     }
 }
@@ -608,139 +530,106 @@ private fun SectionHeader(title: String, action: String?, onOpen: (() -> Unit)?,
 private fun LikedCard(entry: LikedEntry, onPlay: () -> Unit) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(entry.album)
+    val art = rememberAlbumArtwork(entry.album, ArtSize.CARD)
     val track = entry.album.tracks[entry.trackIndex]
     val tick = rememberTapTick()
     Column(
         Modifier
-            .width(112.dp)
-            .clip(SonoraShapes.small)
+            .width(128.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, onClickLabel = "Play ${track.title}", onClick = { tick(); onPlay() }),
     ) {
         CoverArt(
             art = art,
-            fallbackLetter = entry.album.title.firstOrNull()?.uppercase() ?: "",
+            fallbackLetter = "",
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(SonoraShapes.small),
+                .clip(RoundedCornerShape(12.dp)),
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             track.title,
-            style = type.caption,
+            style = type.body.copy(fontWeight = FontWeight.SemiBold),
             color = colors.ivory,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            artistOf(entry),
+            style = type.caption,
+            color = colors.ivoryDim,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-@Composable
-private fun HistoryRow(
-    entry: LikedEntry,
-    onPlay: () -> Unit,
-    modifier: Modifier = Modifier,
-    nowPlaying: Boolean = false,
-) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(entry.album)
-    val track = entry.album.tracks[entry.trackIndex]
-    val tick = rememberTapTick()
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(SonoraShapes.small)
-            .clickable(role = Role.Button, onClickLabel = "Play ${track.title}", onClick = { tick(); onPlay() })
-            .padding(vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (nowPlaying) {
-            NowPlayingIndicator(color = colors.amber, modifier = Modifier.padding(start = 8.dp))
-        }
-        CoverArt(
-            art = art,
-            fallbackLetter = entry.album.title.firstOrNull()?.uppercase() ?: "",
-            modifier = Modifier
-                .size(48.dp)
-                .clip(SonoraShapes.extraSmall),
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                track.title,
-                style = type.body,
-                color = if (nowPlaying) colors.amber else colors.ivory,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                entry.album.artist,
-                style = type.caption,
-                color = colors.ivoryDim,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(track.durationMs.toMinSec(), style = type.mono, color = colors.ivoryFaint)
-    }
-}
-
+/**
+ * Bottom navigation: three destinations with an outlined/filled icon
+ * pair and a soft pill behind the active one.
+ */
 @Composable
 fun ObsidianTabBar(selected: HomeTab, onSelect: (HomeTab) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
-    Column(modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(colors.content.copy(alpha = 0.08f)),
-        )
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            HomeTab.entries.forEach { tab ->
-                val active = tab == selected
-                Column(
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(colors.obsidian)
+            .drawBehind {
+                drawLine(
+                    colors.content.copy(alpha = 0.08f),
+                    Offset(0f, 0f),
+                    Offset(size.width, 0f),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+            .padding(top = 6.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        HomeTab.entries.forEach { tab ->
+            val active = tab == selected
+            Column(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
+                    .clickable(
+                        role = Role.Tab,
+                        onClickLabel = "Open ${tab.label}",
+                        onClick = { tick(); onSelect(tab) },
+                    )
+                    .semantics {
+                        contentDescription = "${tab.label} tab"
+                        this.selected = active
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(
                     Modifier
-                        .clip(SonoraShapes.extraSmall)
-                        .clickable(
-                            role = Role.Tab,
-                            onClickLabel = "Open ${tab.label}",
-                            onClick = { tick(); onSelect(tab) },
-                        )
-                        .semantics { contentDescription = "${tab.label} tab" }
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .size(width = 60.dp, height = 30.dp)
+                        .clip(CircleShape)
+                        .background(if (active) colors.content.copy(alpha = 0.10f) else Color.Transparent),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        tab.icon,
+                        if (active) tab.icon else tab.iconIdle,
                         contentDescription = null,
-                        tint = if (active) colors.content else colors.content.copy(alpha = 0.4f),
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        tab.label.uppercase(),
-                        style = type.labelCaps.copy(letterSpacing = 1.2.sp),
-                        color = if (active) colors.content else colors.content.copy(alpha = 0.4f),
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Box(
-                        Modifier
-                            .width(if (active) 18.dp else 4.dp)
-                            .height(4.dp)
-                            .clip(CircleShape)
-                            .background(if (active) colors.content else Color.Transparent),
+                        tint = if (active) colors.ivory else colors.ivoryFaint,
+                        modifier = Modifier.size(22.dp),
                     )
                 }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    tab.label,
+                    style = type.caption.copy(
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    ),
+                    color = if (active) colors.ivory else colors.ivoryFaint,
+                )
             }
         }
     }

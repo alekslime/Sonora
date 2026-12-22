@@ -117,7 +117,6 @@ fun HomeScreen(
     snapshot: PlaybackSnapshot?,
     demo: Boolean,
     onExitDemo: (() -> Unit)?,
-    onResumeSession: () -> Unit,
     onResumeSnapshot: (album: Album, trackIndex: Int, positionMs: Long, shuffle: Boolean) -> Unit,
     onPlayQueue: (entry: LikedEntry, context: List<LikedEntry>, spec: QueueSpec) -> Unit,
     onOpenLiked: () -> Unit,
@@ -264,6 +263,9 @@ private fun snapshotAlbumOf(snapshot: PlaybackSnapshot?, albums: List<Album>): A
     albums.firstOrNull { it.id == snapshot.albumId }?.let { return it }
     val rebuilt = snapshot.toAlbum() ?: return null
     if (snapshot.trackIndex !in rebuilt.tracks.indices) return null
+    // Browsing the demo: a real-library snapshot can neither resolve its
+    // artists nor play without leaving the demo, so don't offer it.
+    if (rebuilt.isReal && albums.isNotEmpty() && albums.none { it.isReal }) return null
     return rebuilt
 }
 

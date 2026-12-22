@@ -32,7 +32,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.ViewList
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -117,7 +117,7 @@ fun LikedScreen(
             actions = {
                 if (all.isNotEmpty()) {
                     HeaderIconButton(
-                        icon = if (grid) Icons.Filled.ViewList else Icons.Filled.GridView,
+                        icon = if (grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
                         description = if (grid) "Show as list" else "Show as grid",
                         onClick = { grid = !grid },
                         tint = colors.ivoryDim,

@@ -24,7 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -81,7 +81,7 @@ fun AudioStudioScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onClose) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Close Audio Studio", tint = colors.ivory)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close Audio Studio", tint = colors.ivory)
             }
             Spacer(Modifier.width(4.dp))
             Text("Audio Studio".uppercase(), style = LocalSonoraTypography.current.labelCaps, color = colors.ivory)

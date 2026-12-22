@@ -115,13 +115,3 @@ fun BoxScope.FastScroller(
     }
 }
 
-/**
- * Former M15 row entrance. AnimatedVisibility(visible = true) starts
- * already visible, so it never animated and only cost every row an
- * extra transition. Kept as a plain wrapper for call sites.
- */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-fun RowEnter(index: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier) { content() }
-}

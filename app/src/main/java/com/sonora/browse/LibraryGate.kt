@@ -1,5 +1,15 @@
 package com.sonora.browse
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import com.sonora.components.PillButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +79,7 @@ fun EmptyLibraryScreen(
         secondaryLabel = "Try the demo",
         onSecondary = onTryDemo,
         modifier = modifier,
+        icon = Icons.Filled.SearchOff,
     )
 }
 
@@ -82,20 +93,31 @@ private fun GateScaffold(
     secondaryLabel: String,
     onSecondary: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Filled.LibraryMusic,
 ) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     Column(
         modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.obsidian, colors.abyss)))
+            .background(colors.obsidian)
             .systemBarsPadding()
-            .padding(horizontal = 32.dp),
+            .padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(kicker.uppercase(), style = type.labelCaps, color = colors.amber)
-        Spacer(Modifier.height(12.dp))
+        Box(
+            Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(colors.amber.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = colors.amber, modifier = Modifier.size(44.dp))
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(kicker, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.amber)
+        Spacer(Modifier.height(8.dp))
         Text(
             title,
             style = type.display,
@@ -110,29 +132,8 @@ private fun GateScaffold(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(32.dp))
-        Text(
-            primaryLabel.uppercase(),
-            style = type.labelCaps,
-            color = colors.contentInverse,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(SonoraShapes.large)
-                .background(colors.content)
-                .clickable(role = Role.Button, onClick = onPrimary)
-                .padding(vertical = 14.dp),
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            secondaryLabel.uppercase(),
-            style = type.labelCaps,
-            color = colors.ivoryDim,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(SonoraShapes.small)
-                .clickable(role = Role.Button, onClick = onSecondary)
-                .padding(vertical = 14.dp),
-        )
+        PillButton(primaryLabel, onPrimary, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(10.dp))
+        PillButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth(), primary = false)
     }
 }

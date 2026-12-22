@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Settings
@@ -97,7 +97,7 @@ fun PlayerOptionsSheet(
             onClick = { state.cycleRepeat() },
         )
         OptionRow(
-            icon = Icons.Filled.PlaylistPlay,
+            icon = Icons.AutoMirrored.Filled.PlaylistPlay,
             label = "Add to playlist",
             onClick = onOpenPlus,
         )

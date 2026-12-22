@@ -312,7 +312,16 @@ fun SonoraApp() {
         var studioOpen by rememberSaveable { mutableStateOf(false) }
         var settingsOpen by rememberSaveable { mutableStateOf(false) }
         var sleepOpen by rememberSaveable { mutableStateOf(false) }
-        var session by remember { mutableStateOf<NowPlayingState?>(null) }
+        // Seeded from the orchestrator: backing out of the app finishes
+        // the activity but the service keeps playing, and the reopened
+        // UI must pick that session back up (it used to show "Continue
+        // listening" over live audio, and resuming restarted the song).
+        var session by remember { mutableStateOf(PlaybackOrchestrator.state) }
+        LaunchedEffect(Unit) {
+            snapshotFlow { PlaybackOrchestrator.state }.collect { live ->
+                if (live != null) session = live
+            }
+        }
         // App-scoped demo clock plus history: the mini-player and Home
         // stay live after leaving Now Playing. Real sessions are driven
         // by the service engine instead.
@@ -509,7 +518,6 @@ fun SonoraApp() {
                                 snapshot = snapshot,
                                 demo = isDemo,
                                 onExitDemo = exitDemo,
-                                onResumeSession = ::expandPlayer,
                                 onResumeSnapshot = ::resumeSnapshot,
                                 onPlayQueue = ::playQueue,
                                 onOpenLiked = { selectTab(HomeTab.LIKED) },

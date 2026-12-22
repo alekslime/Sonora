@@ -31,11 +31,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.ViewList
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -264,7 +264,7 @@ fun BrowseScreen(
                     PaneToolbar(count = countLabel(visibleAlbums.size, "album", "albums")) {
                         SortMenu(AlbumSort.entries, sort, { it.label }, { sort = it })
                         HeaderIconButton(
-                            icon = if (grid) Icons.Filled.ViewList else Icons.Filled.GridView,
+                            icon = if (grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
                             description = if (grid) "Show as list" else "Show as grid",
                             onClick = { grid = !grid },
                             tint = colors.ivoryDim,
@@ -345,7 +345,7 @@ fun BrowseScreen(
                         if (playlists.isEmpty()) {
                             item(key = "empty") {
                                 EmptyState(
-                                    icon = Icons.Filled.QueueMusic,
+                                    icon = Icons.AutoMirrored.Filled.QueueMusic,
                                     message = if (query.isBlank()) {
                                         "Make a playlist, then add songs from the player's Save panel."
                                     } else {
@@ -485,7 +485,7 @@ private fun PlaylistRow(playlist: Playlist, albums: List<Album>, onOpen: () -> U
                     .background(colors.field),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.QueueMusic, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(22.dp))
+                Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(22.dp))
             }
         }
         Spacer(Modifier.width(14.dp))

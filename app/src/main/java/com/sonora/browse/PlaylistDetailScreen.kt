@@ -27,7 +27,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -159,7 +159,7 @@ fun PlaylistDetailScreen(
         } else {
             item(key = "empty") {
                 EmptyState(
-                    icon = Icons.Filled.QueueMusic,
+                    icon = Icons.AutoMirrored.Filled.QueueMusic,
                     message = "This playlist is empty. While a song plays, tap Save in the player to add it here.",
                 )
             }
@@ -260,7 +260,7 @@ private fun Mosaic(songs: List<LikedEntry>, modifier: Modifier = Modifier) {
     Box(modifier.clip(shape).background(colors.field), contentAlignment = Alignment.Center) {
         when {
             covers.isEmpty() -> Icon(
-                Icons.Filled.QueueMusic,
+                Icons.AutoMirrored.Filled.QueueMusic,
                 contentDescription = null,
                 tint = colors.ivoryFaint,
                 modifier = Modifier.size(56.dp),

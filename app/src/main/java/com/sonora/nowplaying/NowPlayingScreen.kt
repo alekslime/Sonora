@@ -63,7 +63,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -1325,7 +1325,7 @@ private fun ObsidianActionRow(
             modifier = Modifier.weight(1f),
         )
         DockItem(
-            icon = Icons.Filled.List,
+            icon = Icons.AutoMirrored.Filled.List,
             label = "Queue",
             description = "Open queue",
             onClick = onOpenQueue,

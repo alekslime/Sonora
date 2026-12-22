@@ -66,6 +66,7 @@ import com.sonora.data.ArtistSort
 import com.sonora.data.LibraryLists
 import com.sonora.data.LibrarySort
 import com.sonora.data.SongSort
+import com.sonora.data.artistOf
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.nowplaying.LikedEntry
 import com.sonora.nowplaying.LikedStore
@@ -118,24 +119,34 @@ fun BrowseScreen(
     var pane by rememberSaveable { mutableStateOf(LibraryPane.TRACKS) }
     var naming by rememberSaveable { mutableStateOf(false) }
 
-    val visibleAlbums = albums
-        .filter {
+    // Derived lists are memoised per input: typing, sorting or a track
+    // change used to re-filter and re-sort the whole library on every
+    // recomposition, for all four panes at once.
+    val visibleAlbums = remember(albums, query, sort) {
+        albums
+            .filter {
+                query.isBlank() ||
+                    it.title.contains(query, ignoreCase = true) ||
+                    it.artist.contains(query, ignoreCase = true)
+            }
+            .let { LibrarySort.albums(it, sort) }
+    }
+    val visibleSongs = remember(albums, query, songSort) {
+        LibraryLists.allSongs(albums).filter {
             query.isBlank() ||
-                it.title.contains(query, ignoreCase = true) ||
-                it.artist.contains(query, ignoreCase = true)
-        }
-        .let { LibrarySort.albums(it, sort) }
-    val visibleSongs = LibraryLists.allSongs(albums).filter {
-        query.isBlank() ||
-            it.album.tracks[it.trackIndex].title.contains(query, ignoreCase = true) ||
-            it.album.artist.contains(query, ignoreCase = true) ||
-            it.album.title.contains(query, ignoreCase = true)
-    }.let { LibrarySort.songs(it, songSort) }
-    val visibleArtists = LibraryLists.artists(albums).filter {
-        query.isBlank() || it.name.contains(query, ignoreCase = true)
-    }.let { LibrarySort.artists(it, artistSort) }
-    val playlists = PlaylistsStore.lists.filter {
-        query.isBlank() || it.name.contains(query, ignoreCase = true)
+                it.album.tracks[it.trackIndex].title.contains(query, ignoreCase = true) ||
+                artistOf(it).contains(query, ignoreCase = true) ||
+                it.album.title.contains(query, ignoreCase = true)
+        }.let { LibrarySort.songs(it, songSort) }
+    }
+    val visibleArtists = remember(albums, query, artistSort) {
+        LibraryLists.artists(albums).filter {
+            query.isBlank() || it.name.contains(query, ignoreCase = true)
+        }.let { LibrarySort.artists(it, artistSort) }
+    }
+    val allPlaylists = PlaylistsStore.lists
+    val playlists = remember(allPlaylists, query) {
+        allPlaylists.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
     }
     val tracksState = rememberLazyListState()
     val albumsState = rememberLazyListState()

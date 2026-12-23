@@ -1,5 +1,6 @@
 package com.sonora.browse
 
+import com.sonora.components.RowGlassPress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -127,6 +128,8 @@ fun TrackRowLayout(
             .heightIn(min = 64.dp)
             .clip(ThumbShape)
             .combinedClickable(
+                interactionSource = null,
+                indication = RowGlassPress,
                 role = Role.Button,
                 onClickLabel = "Play $title",
                 onLongClickLabel = if (onLongClick != null) "More options for $title" else null,

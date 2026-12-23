@@ -39,7 +39,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
+import com.sonora.theme.calmMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -293,9 +293,6 @@ fun NowPlayingScreen(
     }
     // Queue strategy follows shuffle and gapless; startAlbum owns the
     // initial queue, so the first run only records what was applied.
-    val uris = remember(album.id) { album.tracks.mapNotNull { it.uri } }
-    val titles = remember(album.id) { album.tracks.map { it.title } }
-    val artists = remember(album.id) { album.tracks.map { it.artist ?: album.artist } }
     val studioConfig = AudioStudioStore.config
     val singleQueue = state.shuffle || !studioConfig.gapless
     var appliedSingleQueue by remember { mutableStateOf<Boolean?>(null) }
@@ -304,7 +301,16 @@ fun NowPlayingScreen(
             appliedSingleQueue = singleQueue
         } else if (appliedSingleQueue != singleQueue) {
             appliedSingleQueue = singleQueue
-            engine?.sendQueue(uris, titles, artists, state.trackIndex, singleQueue, state.positionMs)
+            // The live queue, edits included, not the album as opened.
+            val queue = state.album
+            engine?.sendQueue(
+                queue.tracks.mapNotNull { it.uri },
+                queue.tracks.map { it.title },
+                queue.tracks.map { it.artist ?: queue.artist },
+                state.trackIndex,
+                singleQueue,
+                state.positionMs,
+            )
         }
     }
     LaunchedEffect(state.repeatMode) {
@@ -334,8 +340,8 @@ fun NowPlayingScreen(
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     val format by PlaybackHub.format.collectAsState()
-    val likedKey = remember(album.id, state.trackIndex) {
-        LikedStore.keyFor(album, state.trackIndex)
+    val likedKey = remember(state.album, state.trackIndex) {
+        LikedStore.keyFor(state.album, state.trackIndex)
     }
     val liked = LikedStore.isLiked(likedKey)
 
@@ -343,7 +349,7 @@ fun NowPlayingScreen(
         queueOpen = false
         if (album.isReal) {
             PlaybackOrchestrator.startAlbum(
-                context, album, index, playing = true, shuffle = state.shuffle,
+                context, state.album, index, playing = true, shuffle = state.shuffle,
             )
         } else {
             state.playTrack(index)
@@ -496,10 +502,8 @@ fun NowPlayingScreen(
         if (queueOpen) {
             GlassSheet(tint = glassTint, onDismiss = { queueOpen = false }) {
                 QueueSheet(
-                    album = album,
-                    currentIndex = state.trackIndex,
+                    state = state,
                     onPlayTrack = ::playQueueIndex,
-                    shuffle = state.shuffle,
                     artistFor = artistFor,
                 )
             }
@@ -784,7 +788,7 @@ private fun PlayerControls(
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                    modifier = Modifier.calmMarquee(),
                 )
                 Text(
                     artistLine,

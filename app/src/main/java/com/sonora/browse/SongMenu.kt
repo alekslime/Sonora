@@ -32,14 +32,21 @@ import com.sonora.data.Album
 import com.sonora.data.ArtSize
 import com.sonora.data.artistOf
 import com.sonora.data.rememberAlbumArtwork
+import android.widget.Toast
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.ui.platform.LocalContext
 import com.sonora.nowplaying.LikedEntry
+import com.sonora.nowplaying.LocalNowPlaying
+import com.sonora.nowplaying.queueTrack
 import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.PlusSheet
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 
 /**
- * The ⋯ menu behind every song row: the song on top, then Go to album
+ * The ⋯ menu behind every song row: the song on top, Play next and Add
+ * to queue while something is playing, then Go to album
  * and Go to artist, any screen-specific actions in [extra], and the
  * save panel (like, playlists, new playlist). Pass null for a
  * navigation callback to hide that row, e.g. Go to album on the
@@ -63,6 +70,36 @@ fun SongMenuSheet(
         ) {
             SongMenuHeader(entry)
             Spacer(Modifier.height(12.dp))
+            // Queue actions join whatever is playing. Real files and demo
+            // songs never mix: each plays through a different engine.
+            val live = LocalNowPlaying.current
+            if (live != null && live.album.isReal == entry.album.isReal) {
+                val context = LocalContext.current
+                SheetGroup {
+                    SheetRow(
+                        icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                        title = "Play next",
+                        subtitle = "After the current song",
+                        onClick = {
+                            live.playNext(queueTrack(entry.album, entry.trackIndex))
+                            Toast.makeText(context, "Playing next", Toast.LENGTH_SHORT).show()
+                            onDismiss()
+                        },
+                    )
+                    SheetDivider()
+                    SheetRow(
+                        icon = Icons.AutoMirrored.Filled.QueueMusic,
+                        title = "Add to queue",
+                        subtitle = if (live.upNext > 0) "After ${live.upNext} queued" else "After the current song",
+                        onClick = {
+                            live.addToQueue(queueTrack(entry.album, entry.trackIndex))
+                            Toast.makeText(context, "Added to queue", Toast.LENGTH_SHORT).show()
+                            onDismiss()
+                        },
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
             if (onOpenAlbum != null || onOpenArtist != null) {
                 SheetGroup {
                     if (onOpenAlbum != null) {

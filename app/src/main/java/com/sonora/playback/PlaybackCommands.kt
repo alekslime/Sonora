@@ -12,6 +12,13 @@ object PlaybackCommands {
     /** Load a queue: [EXTRA_URIS] + [EXTRA_INDEX] + [EXTRA_SINGLE] + [EXTRA_POSITION]. */
     const val QUEUE = "sonora.queue"
 
+    /**
+     * The queue changed under the playing track: [EXTRA_URIS],
+     * [EXTRA_TITLES], [EXTRA_ARTISTS] and [EXTRA_INDEX], the playing
+     * track's new position. The playing item is left alone.
+     */
+    const val QUEUE_EDIT = "sonora.queue_edit"
+
     /** Full Studio config snapshot (EQ, preamp, RG, gapless, crossfade). */
     const val STUDIO = "sonora.studio"
 

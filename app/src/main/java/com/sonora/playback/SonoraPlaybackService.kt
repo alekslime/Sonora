@@ -27,6 +27,7 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.sonora.MainActivity
 import com.sonora.R
+import com.sonora.data.Album
 import com.sonora.data.PlaybackSnapshot
 import com.sonora.data.SonoraPrefs
 import com.sonora.nowplaying.EngineHandle
@@ -225,6 +226,13 @@ class SonoraPlaybackService : MediaSessionService() {
 
         override fun enginePause() = front.pause()
 
+        override fun engineQueueChanged(album: Album, index: Int) = handleQueueEdit(
+            uris = album.tracks.map { it.uri ?: "" },
+            titles = album.tracks.map { it.title },
+            artists = album.tracks.map { it.artist ?: album.artist },
+            index = index,
+        )
+
         override fun engineSeekTo(positionMs: Long) {
             front.seekTo(positionMs.coerceAtLeast(0L))
             PlaybackHub.publishPosition(positionMs.coerceAtLeast(0L))
@@ -264,6 +272,7 @@ class SonoraPlaybackService : MediaSessionService() {
                 .buildUpon()
                 .add(SessionCommand(PlaybackCommands.CUE, Bundle.EMPTY))
                 .add(SessionCommand(PlaybackCommands.QUEUE, Bundle.EMPTY))
+                .add(SessionCommand(PlaybackCommands.QUEUE_EDIT, Bundle.EMPTY))
                 .add(SessionCommand(PlaybackCommands.STUDIO, Bundle.EMPTY))
                 .add(SessionCommand(PlaybackCommands.REPEAT_ONE, Bundle.EMPTY))
                 .build()
@@ -309,6 +318,12 @@ class SonoraPlaybackService : MediaSessionService() {
             when (command.customAction) {
                 PlaybackCommands.CUE -> handleCue(args)
                 PlaybackCommands.QUEUE -> handleQueue(args)
+                PlaybackCommands.QUEUE_EDIT -> handleQueueEdit(
+                    uris = args.getStringArrayList(PlaybackCommands.EXTRA_URIS)?.toList().orEmpty(),
+                    titles = args.getStringArrayList(PlaybackCommands.EXTRA_TITLES)?.toList().orEmpty(),
+                    artists = args.getStringArrayList(PlaybackCommands.EXTRA_ARTISTS)?.toList().orEmpty(),
+                    index = args.getInt(PlaybackCommands.EXTRA_INDEX),
+                )
                 PlaybackCommands.STUDIO -> handleStudio(args)
                 PlaybackCommands.REPEAT_ONE -> {
                     front.repeatMode = if (args.getBoolean(PlaybackCommands.EXTRA_ENABLED)) {
@@ -386,6 +401,47 @@ class SonoraPlaybackService : MediaSessionService() {
         }
         publishFormat()
         prefetchNextArt(safeIndex)
+        persistSnapshot()
+    }
+
+    /**
+     * Live queue edit. The playing item is never replaced (that would
+     * restart it): in gapless mode the items around it are removed and
+     * rebuilt in the new order; in single-item mode only the lists change,
+     * since policy picks the next track anyway. A crossfade already
+     * heading for a now-stale next track is dropped.
+     */
+    private fun handleQueueEdit(
+        uris: List<String>,
+        titles: List<String>,
+        artists: List<String>,
+        index: Int,
+    ) {
+        if (uris.isEmpty() || uris.any { it.isBlank() } || index !in uris.indices) return
+        val playingUri = front.currentMediaItem?.localConfiguration?.uri?.toString()
+        if (!singleQueue && playingUri != null && playingUri != uris[index]) {
+            // A gapless advance landed between the edit and this command:
+            // the UI's index is one behind. Reload at the item actually
+            // playing rather than rebuild around the wrong one.
+            val actual = uris.indexOf(playingUri).takeIf { it >= 0 } ?: index
+            handleQueueLoad(uris, titles, artists, actual, singleQueue = false, positionMs = front.currentPosition)
+            PlaybackHub.emitTransition(actual)
+            return
+        }
+        cancelFade()
+        queueUris = uris
+        queueTitles = titles.takeIf { it.size == uris.size } ?: List(uris.size) { "" }
+        queueArtists = artists.takeIf { it.size == uris.size } ?: List(uris.size) { "" }
+        if (!singleQueue && front.mediaItemCount > 0) {
+            val playing = front.currentMediaItemIndex
+            if (playing + 1 < front.mediaItemCount) front.removeMediaItems(playing + 1, front.mediaItemCount)
+            if (playing > 0) front.removeMediaItems(0, playing)
+            if (index > 0) front.addMediaItems(0, (0 until index).map { buildItem(uris[it], it) })
+            if (index < uris.lastIndex) {
+                front.addMediaItems((index + 1..uris.lastIndex).map { buildItem(uris[it], it) })
+            }
+        }
+        prefetchNextArt(index)
         persistSnapshot()
     }
 

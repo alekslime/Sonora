@@ -34,6 +34,7 @@ tracking.
 - M23 — UX pass: shuffle/repeat back on the transport, ⋯ song menu everywhere (album, artist, playlists, like), grouped search, Recently added, accent tokens by role; liquid motion: sliding stretchy tab and segment indicators, springy press, glass sheen, mini-player progress and track transitions, card-style player dismiss, long-press cover for the visualizer. (done)
 - M24 — Fluid navigation: spring-driven page, tab and Library pane transitions (interruptible, leaving page on top when going back), Android 14 predictive back (the page shrinks and leans under the thumb), list rows glide on sort, filter and remove, the tab bar floats back with a soft landing, hearts pop on like. (done)
 - M25 — Cover flights and living headers: album covers fly from grid tiles, list thumbs, Home and artist shelves into the album page's hero and back (spring bounds, shared element); album, artist and playlist heroes drift at half scroll speed, blur and fade as they leave, titles rise out ahead of them, and the top bar comes in tied to the scroll. (done)
+- M26 — Live queue: Play next and Add to queue in every song menu (queued songs play in order, even shuffling), drag to reorder and swipe to remove in the queue sheet, all applied in the service without interrupting the playing song; glass press highlight on song rows, long-press menu on Liked tiles, playlist titles fade ahead of the cover, scrolling titles stay still with animations off. (done)
 
 ## Build
 

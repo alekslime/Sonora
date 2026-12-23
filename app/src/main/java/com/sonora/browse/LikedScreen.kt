@@ -1,5 +1,9 @@
 package com.sonora.browse
 
+import com.sonora.components.pressScale
+import com.sonora.components.rememberPressScale
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.combinedClickable
 import com.sonora.components.LocalChromeInset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -176,6 +180,7 @@ fun LikedScreen(
                             entry = entry,
                             nowPlaying = LikedStore.keyFor(entry.album, entry.trackIndex) == sessionKey,
                             onPlay = { onPlayQueue(entry, entries) },
+                            onMore = { menuFor = entry },
                         )
                     }
                 }
@@ -210,19 +215,30 @@ fun LikedScreen(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun LikedTile(entry: LikedEntry, nowPlaying: Boolean, onPlay: () -> Unit) {
+private fun LikedTile(entry: LikedEntry, nowPlaying: Boolean, onPlay: () -> Unit, onMore: () -> Unit) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val art = rememberAlbumArtwork(entry.album, ArtSize.CARD)
     val track = entry.album.tracks[entry.trackIndex]
     val tick = rememberTapTick()
     val shape = RoundedCornerShape(12.dp)
+    val press = rememberPressScale(0.97f)
+    // Long-press opens the same song menu the list rows have.
     Column(
         Modifier
+            .pressScale(press)
             .fillMaxWidth()
             .clip(shape)
-            .clickable(role = Role.Button, onClickLabel = "Play ${track.title}") { tick(); onPlay() },
+            .combinedClickable(
+                interactionSource = press.interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClickLabel = "Play ${track.title}",
+                onLongClickLabel = "More options for ${track.title}",
+                onLongClick = { tick(); onMore() },
+            ) { tick(); onPlay() },
     ) {
         CoverArt(
             art = art,

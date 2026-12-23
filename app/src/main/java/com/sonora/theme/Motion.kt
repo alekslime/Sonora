@@ -10,6 +10,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
@@ -73,3 +75,12 @@ fun rememberMotionEnabled(): Boolean {
         ) != 0f
     }
 }
+
+/**
+ * Scrolls a one-line title that doesn't fit, unless the user turned
+ * animations off; then it stays put and ellipsizes.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun Modifier.calmMarquee(): Modifier =
+    if (rememberMotionEnabled()) this.basicMarquee(iterations = Int.MAX_VALUE) else this

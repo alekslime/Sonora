@@ -1,5 +1,6 @@
 package com.sonora.detail
 
+import com.sonora.components.EdgeRowGlassPress
 import android.os.Build
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.BlurEffect
@@ -317,7 +318,12 @@ fun ArtTrackRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClickLabel = "Play $title") { tick(); onPlay() }
+            .clickable(
+                interactionSource = null,
+                indication = EdgeRowGlassPress,
+                role = Role.Button,
+                onClickLabel = "Play $title",
+            ) { tick(); onPlay() }
             .then(if (nowPlaying) Modifier.semantics { stateDescription = "Now playing" } else Modifier)
             .padding(start = 20.dp),
         verticalAlignment = Alignment.CenterVertically,

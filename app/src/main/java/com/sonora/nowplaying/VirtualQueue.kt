@@ -1,5 +1,6 @@
 package com.sonora.nowplaying
 
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.sonora.data.Album
@@ -42,14 +43,22 @@ fun slugArtist(name: String): String {
  * on the first entry's cover.
  */
 fun queueArtAlbum(album: Album, trackIndex: Int, library: List<Album>): Album {
-    if (!QueueIds.isQueue(album.id)) return album
+    // Edited queues keep their album's id but can hold any song; their
+    // tracks carry an origin key, so resolve those too.
+    if (!QueueIds.isQueue(album.id) && album.tracks.getOrNull(trackIndex)?.originKey == null) return album
     val key = LikedStore.keyFor(album, trackIndex)
     return LibraryIndex.of(library).entryFor(key)?.album ?: album
 }
 
+/**
+ * The live playback session, for song menus (play next, add to queue).
+ * Null when nothing has played yet.
+ */
+val LocalNowPlaying = compositionLocalOf<NowPlayingState?> { null }
+
 @Composable
 fun rememberQueueArtAlbum(album: Album, trackIndex: Int, library: List<Album>): Album {
-    return remember(album.id, trackIndex, library) {
+    return remember(album, trackIndex, library) {
         queueArtAlbum(album, trackIndex, library)
     }
 }

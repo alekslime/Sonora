@@ -1,5 +1,6 @@
 package com.sonora.browse
 
+import com.sonora.detail.heroOverlayScroll
 import com.sonora.detail.heroParallax
 import com.sonora.detail.ArtPageTopBar
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -138,28 +139,31 @@ fun PlaylistDetailScreen(
                             .heroParallax(listState)
                             .heroFade(0.5f),
                     )
-                    Column(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            playlist.name,
-                            style = type.headline,
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        val duration = songs.sumOf { it.album.tracks[it.trackIndex].durationMs }
-                        Text(
-                            "Playlist · " + (if (songs.size == 1) "1 song" else "${songs.size} songs") +
-                                if (songs.isNotEmpty()) " · ${com.sonora.detail.humanDuration(duration)}" else "",
-                            style = type.caption,
-                            color = Color.White.copy(alpha = 0.6f),
-                        )
+                    // Titles rise and fade out ahead of the cover.
+                    Box(Modifier.matchParentSize().heroOverlayScroll(listState)) {
+                        Column(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                playlist.name,
+                                style = type.headline,
+                                color = Color.White,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            val duration = songs.sumOf { it.album.tracks[it.trackIndex].durationMs }
+                            Text(
+                                "Playlist · " + (if (songs.size == 1) "1 song" else "${songs.size} songs") +
+                                    if (songs.isNotEmpty()) " · ${com.sonora.detail.humanDuration(duration)}" else "",
+                                style = type.caption,
+                                color = Color.White.copy(alpha = 0.6f),
+                            )
+                        }
                     }
                 }
             }

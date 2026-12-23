@@ -1,5 +1,6 @@
 package com.sonora
 
+import com.sonora.nowplaying.LocalNowPlaying
 import com.sonora.components.LocalSharedScope
 import com.sonora.components.LocalNavScope
 import com.sonora.components.LocalSharedArtEnabled
@@ -575,7 +576,12 @@ fun SonoraApp() {
                 else -> Unit // Ready/Demo carry albums; unreachable here.
             }
         } else {
-            fun resolveAlbum(id: String): Album {
+            /**
+             * [forPlayer]: the player shows the live queue, which may have
+             * been edited away from the library album of the same id.
+             */
+            fun resolveAlbum(id: String, forPlayer: Boolean = false): Album {
+                if (forPlayer) session?.album?.takeIf { it.id == id }?.let { return it }
                 libraryAlbums.firstOrNull { it.id == id }?.let { return it }
                 session?.album?.takeIf { it.id == id }?.let { return it }
                 resumedVirtual?.takeIf { it.id == id }?.let { return it }
@@ -641,6 +647,7 @@ fun SonoraApp() {
                       LocalGlassTint provides shellAccent,
                       LocalHazeState provides hazeState,
                       LocalChromeInset provides chromeInset,
+                      LocalNowPlaying provides (session ?: PlaybackOrchestrator.state),
                   ) {
                     SharedTransitionLayout(Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize()) {
@@ -815,7 +822,7 @@ fun SonoraApp() {
                                 )
                             }
                             is Destination.NowPlaying -> {
-                                val album = resolveAlbum(destination.albumId)
+                                val album = resolveAlbum(destination.albumId, forPlayer = true)
                                 // The player always sits on its cover in the dark palette.
                                 CompositionLocalProvider(LocalSonoraColors provides SonoraColors()) {
                                 NowPlayingScreen(

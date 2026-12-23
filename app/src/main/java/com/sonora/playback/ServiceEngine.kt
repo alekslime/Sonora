@@ -160,6 +160,18 @@ class ServiceEngine private constructor(appContext: Context) : EngineHandle {
         )
     }
 
+    override fun engineQueueChanged(album: com.sonora.data.Album, index: Int) {
+        custom(
+            PlaybackCommands.QUEUE_EDIT,
+            bundleOf(
+                PlaybackCommands.EXTRA_URIS to ArrayList(album.tracks.map { it.uri ?: "" }),
+                PlaybackCommands.EXTRA_TITLES to ArrayList(album.tracks.map { it.title }),
+                PlaybackCommands.EXTRA_ARTISTS to ArrayList(album.tracks.map { it.artist ?: album.artist }),
+                PlaybackCommands.EXTRA_INDEX to index,
+            ),
+        )
+    }
+
     fun sendStudio(config: AudioStudioConfig) {
         custom(
             PlaybackCommands.STUDIO,

@@ -1,5 +1,6 @@
 package com.sonora.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -332,12 +333,14 @@ fun PillButton(
     val tick = rememberTapTick()
     val fg = if (primary) colors.contentInverse else colors.ivory
     val bg = if (primary) colors.content else glassFill()
+    val press = rememberPressScale()
     Row(
         modifier
+            .pressScale(press)
             .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(if (enabled) bg else bg.copy(alpha = bg.alpha * 0.4f))
-            .clickable(enabled = enabled, role = Role.Button) { tick(); onClick() }
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, enabled = enabled, role = Role.Button) { tick(); onClick() }
             .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

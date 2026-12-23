@@ -1,5 +1,6 @@
 package com.sonora.components
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
@@ -69,9 +70,16 @@ fun Modifier.liquidGlass(
     } else {
         Modifier.background(tone.copy(alpha = 0.94f))
     }
+    // Specular sheen: light caught along the top of the glass, fading
+    // out by the middle, so the bar reads as a curved surface.
+    val sheen = Brush.verticalGradient(
+        0f to Color.White.copy(alpha = if (light) 0.40f else 0.09f),
+        0.55f to Color.Transparent,
+    )
     return this
         .shadow(shadow, shape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
         .clip(shape)
         .then(glass)
+        .drawBehind { drawRect(sheen) }
         .border(0.8.dp, rim, shape)
 }

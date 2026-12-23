@@ -1,5 +1,16 @@
 package com.sonora.home
 
+import com.sonora.components.rememberLiquidSpan
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import com.sonora.components.pressScale
+import com.sonora.components.rememberPressScale
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -152,23 +163,45 @@ private fun TabRow(
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
+    val span = rememberLiquidSpan(HomeTab.entries.indexOf(selected), HomeTab.entries.size)
+    val bead = colors.content.copy(alpha = if (colors.isLight) 0.08f else 0.13f)
+    val sheen = Color.White.copy(alpha = if (colors.isLight) 0.55f else 0.10f)
     Row(
         modifier
             .fillMaxSize()
-            .padding(4.dp),
+            .padding(4.dp)
+            // One glass bead slides under the tabs, stretching between them.
+            .drawBehind {
+                val x = span.start * size.width
+                val w = (span.end - span.start) * size.width
+                val r = CornerRadius(size.height / 2f)
+                drawRoundRect(bead, Offset(x, 0f), Size(w, size.height), r)
+                drawRoundRect(
+                    Brush.verticalGradient(0f to sheen, 0.5f to Color.Transparent),
+                    Offset(x, 0f),
+                    Size(w, size.height),
+                    r,
+                )
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HomeTab.entries.forEach { tab ->
             val active = tab == selected
-            val tint = if (active) colors.accent else colors.content
+            val tint by animateColorAsState(
+                if (active) colors.accent else colors.content,
+                animationSpec = tween(180),
+                label = "tab-tint",
+            )
+            val iconScale by animateFloatAsState(
+                if (active) 1f else 0.9f,
+                animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
+                label = "tab-icon",
+            )
             Column(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .clip(CircleShape)
-                    .background(
-                        if (active) colors.content.copy(alpha = if (colors.isLight) 0.07f else 0.12f) else Color.Transparent,
-                    )
                     .clickable(enabled = enabled, role = Role.Tab, onClickLabel = tab.label) { tick(); onSelect(tab) }
                     .semantics {
                         contentDescription = "${tab.label} tab"
@@ -181,7 +214,12 @@ private fun TabRow(
                     if (active) tab.icon else tab.iconIdle,
                     contentDescription = null,
                     tint = tint,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier
+                        .size(24.dp)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        },
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -223,11 +261,13 @@ private fun CurrentTabButton(
 private fun SearchCircle(onClick: () -> Unit) {
     val colors = LocalSonoraColors.current
     val tick = rememberTapTick()
+    val press = rememberPressScale(0.9f)
     Box(
         Modifier
+            .pressScale(press)
             .liquidGlass(CircleShape)
             .fillMaxSize()
-            .clickable(role = Role.Button, onClickLabel = "Search") { tick(); onClick() }
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Search") { tick(); onClick() }
             .semantics { contentDescription = "Search library" },
         contentAlignment = Alignment.Center,
     ) {

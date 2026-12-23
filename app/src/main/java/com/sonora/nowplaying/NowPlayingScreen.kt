@@ -1,5 +1,7 @@
 package com.sonora.nowplaying
 
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.graphics.TransformOrigin
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -165,6 +167,7 @@ import com.sonora.theme.contentInverse
 import com.sonora.theme.frost
 import com.sonora.theme.rememberSonoraScale
 import com.sonora.theme.scaled
+import com.sonora.theme.rememberMotionEnabled
 
 private val ArtShape = RoundedCornerShape(28.dp)
 
@@ -175,19 +178,6 @@ private data class Persisted(
     val shuffle: Boolean,
     val repeat: RepeatMode,
 )
-
-/** False when the user turned animations off in system developer settings. */
-@Composable
-private fun rememberMotionEnabled(): Boolean {
-    val context = LocalContext.current
-    return remember {
-        Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        ) != 0f
-    }
-}
 
 /**
  * Now Playing in the Obsidian glass voice: the artwork washes a blurred
@@ -384,7 +374,21 @@ fun NowPlayingScreen(
     BoxWithConstraints(
         modifier
             .fillMaxSize()
-            .graphicsLayer { translationY = dismissDrag.value }
+            .graphicsLayer {
+                // Pulled down, the player becomes a card: it shrinks a
+                // touch and rounds its corners as it follows the finger.
+                val drag = dismissDrag.value
+                translationY = drag
+                val p = (drag / size.height).coerceIn(0f, 1f)
+                val s = 1f - 0.10f * p
+                scaleX = s
+                scaleY = s
+                transformOrigin = TransformOrigin(0.5f, 0f)
+                if (drag > 0f) {
+                    shape = RoundedCornerShape((p * 6f).coerceAtMost(1f) * 36.dp.toPx())
+                    clip = true
+                }
+            }
             .pointerInput(Unit) {
                 val threshold = 140.dp.toPx()
                 detectVerticalDragGestures(
@@ -644,11 +648,7 @@ private fun ObsidianArtwork(
                 spotColor = glow ?: Color.Black,
             )
             .clip(ArtShape)
-            .clickable(
-                role = Role.Button,
-                onClickLabel = "Open Liquid visualizer",
-                onClick = onOpenLiquid,
-            ),
+            .coverLongPress(onOpenLiquid),
         contentAlignment = Alignment.Center,
     ) {
         // One layer: the old three-card stack with an offscreen alpha
@@ -699,11 +699,7 @@ private fun PlayerHero(
                     blendMode = BlendMode.DstIn,
                 )
             }
-            .clickable(
-                role = Role.Button,
-                onClickLabel = "Open Liquid visualizer",
-                onClick = onOpenLiquid,
-            ),
+            .coverLongPress(onOpenLiquid),
     ) {
         Crossfade(targetState = art, animationSpec = tween(320), label = "hero-art") { current ->
             CoverArt(
@@ -715,6 +711,19 @@ private fun PlayerHero(
         }
     }
 }
+
+/**
+ * The cover opens the visualizer on long-press only: a stray tap while
+ * swiping between songs no longer throws you into a full-screen show.
+ * TalkBack offers it as the long-press action.
+ */
+private fun Modifier.coverLongPress(onOpenLiquid: () -> Unit): Modifier = this
+    .pointerInput(onOpenLiquid) {
+        detectTapGestures(onLongPress = { onOpenLiquid() })
+    }
+    .semantics {
+        onLongClick(label = "Open Liquid visualizer") { onOpenLiquid(); true }
+    }
 
 /** Grab handle at the top (tap to close) and the sleep countdown under it. */
 @Composable

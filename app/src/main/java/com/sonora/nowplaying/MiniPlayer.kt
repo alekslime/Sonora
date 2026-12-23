@@ -1,5 +1,19 @@
 package com.sonora.nowplaying
 
+import com.sonora.theme.rememberMotionEnabled
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.draw.drawBehind
+import com.sonora.components.pressScale
+import com.sonora.components.rememberPressScale
+import androidx.compose.foundation.LocalIndication
 import com.sonora.components.liquidGlass
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.FastForward
@@ -91,11 +105,31 @@ fun MiniPlayer(
     }
     // Liquid glass pill, tinted by the cover it is playing.
     val tick = rememberTapTick()
+    val press = rememberPressScale(0.98f)
+    val motion = rememberMotionEnabled()
+    val progressTrack = colors.content.copy(alpha = 0.12f)
+    val progressFill = accent ?: colors.content
     Row(
         modifier
+            .pressScale(press)
             .liquidGlass(MiniShape, tint = accent ?: LocalGlassTint.current)
             .fillMaxSize()
-            .clickable(role = Role.Button, onClickLabel = "Open player") { tick(); onExpand() }
+            // Progress hairline along the foot of the pill, inside the
+            // round ends. Read in the draw phase: the 10 Hz clock only
+            // redraws this line, never recomposes the pill.
+            .drawBehind {
+                val inset = size.height / 2f
+                val y = size.height - 2.5.dp.toPx()
+                val w = size.width - inset * 2
+                if (w <= 0f) return@drawBehind
+                val stroke = 2.dp.toPx()
+                drawLine(progressTrack, Offset(inset, y), Offset(inset + w, y), stroke, StrokeCap.Round)
+                val f = session.fraction
+                if (f > 0f) {
+                    drawLine(progressFill, Offset(inset, y), Offset(inset + w * f, y), stroke, StrokeCap.Round)
+                }
+            }
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Open player") { tick(); onExpand() }
             .semantics { contentDescription = "Now playing: ${session.track.title}. Open player" }
             .padding(start = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -108,9 +142,24 @@ fun MiniPlayer(
                 .clip(RoundedCornerShape(10.dp)),
         )
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        // A new song rises into place instead of swapping in.
+        AnimatedContent(
+            targetState = session.trackIndex,
+            transitionSpec = {
+                if (motion) {
+                    (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 2 }) togetherWith
+                        (fadeOut(tween(140)) + slideOutVertically(tween(200)) { -it / 2 })
+                } else {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                }
+            },
+            modifier = Modifier.weight(1f),
+            label = "mini-track",
+        ) { index ->
+        val track = session.album.tracks.getOrNull(index) ?: session.track
+        Column(Modifier.fillMaxWidth()) {
             Text(
-                session.track.title,
+                track.title,
                 style = type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 color = colors.ivory,
                 maxLines = 1,
@@ -125,16 +174,23 @@ fun MiniPlayer(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        }
         MiniButton(
             description = if (session.isPlaying) "Pause" else "Play",
             onClick = { session.toggle() },
         ) {
-            Icon(
-                if (session.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                contentDescription = null,
-                tint = colors.content,
-                modifier = Modifier.size(28.dp),
-            )
+            Crossfade(
+                targetState = session.isPlaying,
+                animationSpec = tween(if (motion) 160 else 0),
+                label = "mini-play",
+            ) { playing ->
+                Icon(
+                    if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = colors.content,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
         }
         MiniButton(description = "Next track", onClick = { session.next() }) {
             Icon(

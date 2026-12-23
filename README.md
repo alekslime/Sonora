@@ -31,6 +31,7 @@ tracking.
 - M20 — Redesign and speed: shared UI kit, rebuilt Home/Library/Liked and album, artist and playlist pages, Settings sheet, new mini-player and queue; 10 Hz clock kept out of composition, sized and cached artwork, library index, saved per-screen state, faster transitions, R8 release build; fixes for resume position, reattaching to live playback and daily stats. (done)
 - M21 — Liquid glass: floating blurred mini-player, tab capsule and search circle that fold into one row on scroll; full-bleed cover player with bare transport and a volume slider; album, artist and playlist pages on their own cover with ⋯ song menus; bold sans titles throughout. (done)
 - M22 — Sound sun icon: a ring of waveform bars around a glass core on violet, as adaptive, themed (monochrome), splash and notification icons; generated from `art/make_icon.py`. (done)
+- M23 — UX pass: shuffle/repeat back on the transport, ⋯ song menu everywhere (album, artist, playlists, like), grouped search, Recently added, accent tokens by role; liquid motion: sliding stretchy tab and segment indicators, springy press, glass sheen, mini-player progress and track transitions, card-style player dismiss, long-press cover for the visualizer. (done)
 
 ## Build
 

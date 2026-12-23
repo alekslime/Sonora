@@ -1,5 +1,8 @@
 package com.sonora.browse
 
+import com.sonora.components.pressScale
+import com.sonora.components.rememberPressScale
+import androidx.compose.foundation.LocalIndication
 import com.sonora.components.LocalChromeInset
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
@@ -779,10 +782,12 @@ fun AlbumTile(album: Album, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val type = LocalSonoraTypography.current
     val art = rememberAlbumArtwork(album, ArtSize.CARD)
     val tick = rememberTapTick()
+    val press = rememberPressScale()
     Column(
         modifier
+            .pressScale(press)
             .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = "Open ${album.title}") { tick(); onOpen() },
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Open ${album.title}") { tick(); onOpen() },
     ) {
         CoverArt(
             art = art,

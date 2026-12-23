@@ -1,5 +1,8 @@
 package com.sonora.home
 
+import com.sonora.components.pressScale
+import com.sonora.components.rememberPressScale
+import androidx.compose.foundation.LocalIndication
 import com.sonora.components.LocalChromeInset
 import com.sonora.components.glassFill
 import com.sonora.components.GlassCard
@@ -375,14 +378,16 @@ private fun ContinueCard(
     val accent = rememberAlbumAccent(album)
     val tick = rememberTapTick()
     val tint = accent ?: colors.accent
+    val press = rememberPressScale(0.98f)
     Column(
         modifier
+            .pressScale(press)
             .fillMaxWidth()
             .clip(CardShape)
             .background(
                 if (colors.isLight) tint.copy(alpha = 0.12f) else tint.copy(alpha = 0.16f),
             )
-            .clickable(role = Role.Button, onClickLabel = "Open the player", onClick = { tick(); onResume() })
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Open the player", onClick = { tick(); onResume() })
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -591,11 +596,13 @@ private fun LikedCard(entry: LikedEntry, onPlay: () -> Unit) {
     val art = rememberAlbumArtwork(entry.album, ArtSize.CARD)
     val track = entry.album.tracks[entry.trackIndex]
     val tick = rememberTapTick()
+    val press = rememberPressScale()
     Column(
         Modifier
+            .pressScale(press)
             .width(128.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClickLabel = "Play ${track.title}", onClick = { tick(); onPlay() }),
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Play ${track.title}", onClick = { tick(); onPlay() }),
     ) {
         CoverArt(
             art = art,
@@ -665,12 +672,14 @@ private fun PickTile(
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
+    val press = rememberPressScale(0.97f)
     Row(
         modifier
+            .pressScale(press)
             .height(60.dp)
             .clip(PickShape)
             .background(glassFill())
-            .clickable(role = Role.Button, onClickLabel = description) { tick(); onClick() },
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = description) { tick(); onClick() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(60.dp)) { leading() }
@@ -715,11 +724,13 @@ private fun ArtistBubble(name: String, album: Album, onOpen: () -> Unit) {
     val type = LocalSonoraTypography.current
     val art = rememberAlbumArtwork(album, ArtSize.CARD)
     val tick = rememberTapTick()
+    val press = rememberPressScale()
     Column(
         Modifier
+            .pressScale(press)
             .width(96.dp)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClickLabel = "Open $name") { tick(); onOpen() },
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Open $name") { tick(); onOpen() },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CoverArt(

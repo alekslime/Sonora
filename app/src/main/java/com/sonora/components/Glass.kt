@@ -1,5 +1,9 @@
 package com.sonora.components
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -213,9 +217,12 @@ fun GlassCircleButton(
     icon: @Composable () -> Unit,
 ) {
     val tick = rememberTapTick()
+    val press = rememberPressScale(0.92f)
     Surface(
         onClick = { tick(); onClick() },
+        interactionSource = press.interaction,
         modifier = modifier
+            .pressScale(press)
             .size(size)
             .semantics { contentDescription = description },
         shape = CircleShape,
@@ -269,21 +276,38 @@ fun <T> GlassSegmented(
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
+    val span = rememberLiquidSpan(options.indexOf(selected), options.size)
+    val pill = colors.content
     Row(
         modifier
             .fillMaxWidth()
             .clip(CircleShape)
             .background(glassFill())
-            .padding(4.dp),
+            .padding(4.dp)
+            // The chosen segment is one pill that slides (and stretches)
+            // between options instead of jumping.
+            .drawBehind {
+                val x = span.start * size.width
+                drawRoundRect(
+                    pill,
+                    topLeft = Offset(x, 0f),
+                    size = Size((span.end - span.start) * size.width, size.height),
+                    cornerRadius = CornerRadius(size.height / 2f),
+                )
+            },
     ) {
         options.forEach { option ->
             val active = option == selected
+            val fg by animateColorAsState(
+                if (active) colors.contentInverse else colors.content.copy(alpha = 0.75f),
+                animationSpec = tween(180),
+                label = "segment-fg",
+            )
             Box(
                 Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
                     .clip(CircleShape)
-                    .background(if (active) colors.content else Color.Transparent)
                     .clickable(role = Role.Tab, onClickLabel = label(option)) { tick(); onSelect(option) }
                     .semantics { this.selected = active },
                 contentAlignment = Alignment.Center,
@@ -291,7 +315,7 @@ fun <T> GlassSegmented(
                 Text(
                     label(option),
                     style = type.caption.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
-                    color = if (active) colors.contentInverse else colors.content.copy(alpha = 0.75f),
+                    color = fg,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 6.dp),

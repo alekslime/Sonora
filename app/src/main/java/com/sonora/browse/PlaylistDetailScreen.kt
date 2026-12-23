@@ -106,6 +106,8 @@ fun PlaylistDetailScreen(
     onPlaySong: (entry: LikedEntry, context: List<LikedEntry>) -> Unit,
     onRemove: (key: String) -> Unit,
     onDelete: () -> Unit,
+    onOpenAlbum: ((Album) -> Unit)? = null,
+    onOpenArtist: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
     session: NowPlayingState? = null,
 ) {
@@ -193,7 +195,7 @@ fun PlaylistDetailScreen(
                 item(key = "empty") {
                     EmptyState(
                         icon = Icons.AutoMirrored.Filled.QueueMusic,
-                        message = "This playlist is empty. While a song plays, tap ⋯ in the player and Add to playlist.",
+                        message = "This playlist is empty. Add songs from any song's ⋯ menu, or from ⋯ in the player.",
                     )
                 }
             } else {
@@ -235,26 +237,25 @@ fun PlaylistDetailScreen(
             Icon(Icons.Filled.DeleteOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
         }
         menuFor?.let { key ->
-            val title = songs.firstOrNull { LikedStore.keyFor(it.album, it.trackIndex) == key }
-                ?.let { it.album.tracks[it.trackIndex].title } ?: "song"
-            GlassSheet(onDismiss = { menuFor = null }) {
-                SheetGroup {
-                    SheetRow(
-                        icon = Icons.Filled.RemoveCircleOutline,
-                        title = "Remove from ${playlist.name}",
-                        subtitle = title,
-                        onClick = {
-                            menuFor = null
-                            onRemove(key)
-                        },
-                        destructive = true,
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                PlusSheet(
-                    trackKey = key,
-                    isLiked = LikedStore.isLiked(key),
-                    onToggleLike = { LikedStore.toggle(key) },
+            songs.firstOrNull { LikedStore.keyFor(it.album, it.trackIndex) == key }?.let { song ->
+                SongMenuSheet(
+                    entry = song,
+                    onDismiss = { menuFor = null },
+                    onOpenAlbum = onOpenAlbum,
+                    onOpenArtist = onOpenArtist,
+                    extra = {
+                        SheetGroup {
+                            SheetRow(
+                                icon = Icons.Filled.RemoveCircleOutline,
+                                title = "Remove from ${playlist.name}",
+                                onClick = {
+                                    menuFor = null
+                                    onRemove(key)
+                                },
+                                destructive = true,
+                            )
+                        }
+                    },
                 )
             }
         }

@@ -5,7 +5,7 @@ Next up after the M20 redesign and the glass pass.
 ## Features
 
 - [ ] **Real queue editing**: Play next, Add to queue, drag to reorder, swipe to remove, all changing actual playback (the old reorder/remove only edited a local copy and was removed in M20).
-- [ ] **Song long-press menu**: Play next, Add to queue, Add to playlist, Go to album, Go to artist.
+- [ ] **Song long-press menu**: ⋯ and long-press on every song row with Go to album, Go to artist, like and playlists (done); Play next and Add to queue wait on real queue editing.
 - [ ] **Recently added**: a Home section and a Library sort for newly copied music.
 - [ ] **Grouped search**: songs, albums and artists as you type, not just a filter on the current tab.
 

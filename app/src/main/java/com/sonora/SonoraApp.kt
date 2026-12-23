@@ -623,6 +623,8 @@ fun SonoraApp() {
                                     },
                                     session = session,
                                     onOpenLibrary = { selectTab(HomeTab.LIBRARY) },
+                                    onOpenAlbum = { push(Destination.Detail(it.id)) },
+                                    onOpenArtist = { push(Destination.ArtistPage(it)) },
                                 )
                             }
                             is Destination.ArtistPage -> {
@@ -662,6 +664,8 @@ fun SonoraApp() {
                                             pop()
                                         },
                                         session = session,
+                                        onOpenAlbum = { push(Destination.Detail(it.id)) },
+                                        onOpenArtist = { push(Destination.ArtistPage(it)) },
                                     )
                                 }
                             }

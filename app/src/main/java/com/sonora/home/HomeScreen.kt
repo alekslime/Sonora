@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonora.browse.AlbumTile
 import com.sonora.browse.SongRow
+import com.sonora.browse.SongMenuSheet
 import com.sonora.components.CoverArt
 import com.sonora.components.EmptyState
 import com.sonora.components.HeaderIconButton
@@ -147,6 +148,15 @@ fun HomeScreen(
     val picks = remember(recentAll, albums) {
         (recentAll.map { it.album } + albums).distinctBy { it.id }
     }
+    var menuFor by remember { mutableStateOf<LikedEntry?>(null) }
+    menuFor?.let { entry ->
+        SongMenuSheet(
+            entry = entry,
+            onDismiss = { menuFor = null },
+            onOpenAlbum = onOpenAlbum,
+            onOpenArtist = onOpenArtist,
+        )
+    }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -217,6 +227,7 @@ fun HomeScreen(
                                 onSwipeLike = { LikedStore.toggle(key) },
                                 nowPlaying = key == sessionKey,
                                 subtitle = "${artistOf(entry)} · ${entry.album.title}",
+                                onMore = { menuFor = entry },
                             )
                         }
                     }

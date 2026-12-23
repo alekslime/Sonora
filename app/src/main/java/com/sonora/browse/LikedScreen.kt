@@ -84,8 +84,19 @@ fun LikedScreen(
     session: NowPlayingState? = null,
     onOpenLibrary: (() -> Unit)? = null,
     onShuffle: (context: List<LikedEntry>) -> Unit = {},
+    onOpenAlbum: ((Album) -> Unit)? = null,
+    onOpenArtist: ((String) -> Unit)? = null,
 ) {
     val colors = LocalSonoraColors.current
+    var menuFor by remember { mutableStateOf<LikedEntry?>(null) }
+    menuFor?.let { entry ->
+        SongMenuSheet(
+            entry = entry,
+            onDismiss = { menuFor = null },
+            onOpenAlbum = onOpenAlbum,
+            onOpenArtist = onOpenArtist,
+        )
+    }
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     var query by rememberSaveable { mutableStateOf("") }
     var grid by rememberSaveable { mutableStateOf(false) }
@@ -177,14 +188,13 @@ fun LikedScreen(
                 ) {
                     items(entries, key = { LikedStore.keyFor(it.album, it.trackIndex) }) { entry ->
                         val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
-                        val title = entry.album.tracks[entry.trackIndex].title
                         SongRow(
                             entry = entry,
                             onPlay = { onPlayQueue(entry, entries) },
                             liked = true,
                             onSwipeLike = { LikedStore.toggle(key) },
                             nowPlaying = key == sessionKey,
-                            trailing = { UnlikeButton(title) { LikedStore.toggle(key) } },
+                            onMore = { menuFor = entry },
                         )
                     }
                 }
@@ -193,22 +203,6 @@ fun LikedScreen(
                 })
             }
         }
-    }
-}
-
-@Composable
-private fun UnlikeButton(title: String, onClick: () -> Unit) {
-    val colors = LocalSonoraColors.current
-    val tick = rememberTapTick()
-    Box(
-        Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = "Unlike $title") { tick(); onClick() }
-            .semantics { contentDescription = "Unlike $title" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.Filled.Favorite, contentDescription = null, tint = colors.coral, modifier = Modifier.size(22.dp))
     }
 }
 

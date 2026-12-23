@@ -1,6 +1,10 @@
 package com.sonora.browse
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +66,8 @@ fun SongRow(
     nowPlaying: Boolean = false,
     artSize: Dp = 48.dp,
     subtitle: String? = null,
+    /** Opens the song menu: adds a ⋯ button and long-press. */
+    onMore: (() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val art = rememberAlbumArtwork(entry.album, ArtSize.THUMB)
@@ -71,6 +78,7 @@ fun SongRow(
             title = track.title,
             subtitle = subtitle ?: artistOf(entry),
             onClick = onPlay,
+            onLongClick = onMore,
             nowPlaying = nowPlaying,
             artSize = artSize,
             modifier = modifier,
@@ -80,6 +88,9 @@ fun SongRow(
                     style = LocalSonoraTypography.current.caption,
                     color = LocalSonoraColors.current.ivoryFaint,
                 )
+                if (onMore != null) {
+                    SongMoreButton(track.title, onMore)
+                }
             },
         )
     }
@@ -94,6 +105,7 @@ fun SongRow(
  * Layout half of [SongRow], also used where the cover comes from
  * elsewhere. 64dp tall with a 48dp cover by default.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrackRowLayout(
     art: ImageBitmap?,
@@ -101,6 +113,7 @@ fun TrackRowLayout(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     nowPlaying: Boolean = false,
     artSize: Dp = 48.dp,
     trailing: @Composable RowScope.() -> Unit = {},
@@ -113,7 +126,12 @@ fun TrackRowLayout(
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(ThumbShape)
-            .clickable(role = Role.Button, onClickLabel = "Play $title") { tick(); onClick() }
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = "Play $title",
+                onLongClickLabel = if (onLongClick != null) "More options for $title" else null,
+                onLongClick = onLongClick?.let { { tick(); it() } },
+            ) { tick(); onClick() }
             .then(if (nowPlaying) Modifier.semantics { stateDescription = "Now playing" } else Modifier)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -155,5 +173,22 @@ fun TrackRowLayout(
         }
         Spacer(Modifier.width(12.dp))
         trailing()
+    }
+}
+
+/** ⋯ at the end of a song row; 48dp target, quiet glyph. */
+@Composable
+fun SongMoreButton(title: String, onClick: () -> Unit) {
+    val colors = LocalSonoraColors.current
+    val tick = rememberTapTick()
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = "More for $title") { tick(); onClick() }
+            .semantics { contentDescription = "More options for $title" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Filled.MoreHoriz, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(22.dp))
     }
 }

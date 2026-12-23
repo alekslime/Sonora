@@ -1,7 +1,8 @@
 package com.sonora.detail
 
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.sonora.nowplaying.PlusSheet
+import com.sonora.browse.SongMenuSheet
+import com.sonora.nowplaying.LikedEntry
 import com.sonora.components.GlassSheet
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Favorite
@@ -199,14 +200,13 @@ fun AlbumDetailScreen(
         ArtPageTopBar(listState, album.title, accent)
         ArtPageBackButton(onBack)
         menuFor?.let { index ->
-            val key = keys[index]
-            GlassSheet(onDismiss = { menuFor = null }) {
-                PlusSheet(
-                    trackKey = key,
-                    isLiked = LikedStore.isLiked(key),
-                    onToggleLike = { LikedStore.toggle(key) },
-                )
-            }
+            SongMenuSheet(
+                entry = LikedEntry(album, index),
+                onDismiss = { menuFor = null },
+                // Already on this album's page.
+                onOpenAlbum = null,
+                onOpenArtist = onOpenArtist,
+            )
         }
     }
 }

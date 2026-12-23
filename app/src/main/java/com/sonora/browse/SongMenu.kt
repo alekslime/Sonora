@@ -1,0 +1,146 @@
+package com.sonora.browse
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.sonora.components.CoverArt
+import com.sonora.components.GlassSheet
+import com.sonora.components.SheetDivider
+import com.sonora.components.SheetGroup
+import com.sonora.components.SheetRow
+import com.sonora.data.Album
+import com.sonora.data.ArtSize
+import com.sonora.data.artistOf
+import com.sonora.data.rememberAlbumArtwork
+import com.sonora.nowplaying.LikedEntry
+import com.sonora.nowplaying.LikedStore
+import com.sonora.nowplaying.PlusSheet
+import com.sonora.theme.LocalSonoraColors
+import com.sonora.theme.LocalSonoraTypography
+
+/**
+ * The ⋯ menu behind every song row: the song on top, then Go to album
+ * and Go to artist, any screen-specific actions in [extra], and the
+ * save panel (like, playlists, new playlist). Pass null for a
+ * navigation callback to hide that row, e.g. Go to album on the
+ * album's own page.
+ */
+@Composable
+fun SongMenuSheet(
+    entry: LikedEntry,
+    onDismiss: () -> Unit,
+    onOpenAlbum: ((Album) -> Unit)?,
+    onOpenArtist: ((String) -> Unit)?,
+    extra: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val key = LikedStore.keyFor(entry.album, entry.trackIndex)
+    val albumArtist = entry.album.artist
+    GlassSheet(onDismiss = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            SongMenuHeader(entry)
+            Spacer(Modifier.height(12.dp))
+            if (onOpenAlbum != null || onOpenArtist != null) {
+                SheetGroup {
+                    if (onOpenAlbum != null) {
+                        SheetRow(
+                            icon = Icons.Filled.Album,
+                            title = "Go to album",
+                            subtitle = entry.album.title,
+                            onClick = {
+                                onDismiss()
+                                onOpenAlbum(entry.album)
+                            },
+                        )
+                    }
+                    if (onOpenAlbum != null && onOpenArtist != null) SheetDivider()
+                    if (onOpenArtist != null) {
+                        // Artist pages group by album artist, so that is the
+                        // page that always exists for this song.
+                        SheetRow(
+                            icon = Icons.Filled.Person,
+                            title = "Go to artist",
+                            subtitle = albumArtist,
+                            onClick = {
+                                onDismiss()
+                                onOpenArtist(albumArtist)
+                            },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            if (extra != null) {
+                extra()
+                Spacer(Modifier.height(12.dp))
+            }
+            PlusSheet(
+                trackKey = key,
+                isLiked = LikedStore.isLiked(key),
+                onToggleLike = { LikedStore.toggle(key) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SongMenuHeader(entry: LikedEntry) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    val art = rememberAlbumArtwork(entry.album, ArtSize.THUMB)
+    val track = entry.album.tracks[entry.trackIndex]
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CoverArt(
+            art = art,
+            fallbackLetter = "",
+            modifier = Modifier
+                .size(52.dp)
+                .clip(RoundedCornerShape(10.dp)),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                track.title,
+                style = type.title,
+                color = colors.ivory,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "${artistOf(entry)} · ${entry.album.title}",
+                style = type.caption.copy(fontWeight = FontWeight.Medium),
+                color = colors.ivoryDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

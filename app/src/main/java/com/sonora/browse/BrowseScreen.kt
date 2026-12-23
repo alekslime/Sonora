@@ -137,6 +137,7 @@ fun BrowseScreen(
     var grid by rememberSaveable { mutableStateOf(true) }
     var pane by rememberSaveable { mutableStateOf(LibraryPane.TRACKS) }
     var naming by rememberSaveable { mutableStateOf(false) }
+    var menuFor by remember { mutableStateOf<LikedEntry?>(null) }
     val songCount = remember(albums) { LibraryIndex.of(albums).entries.size }
 
     // Derived lists are memoised per input: typing, sorting or a track
@@ -261,6 +262,7 @@ fun BrowseScreen(
                                         liked = LikedStore.isLiked(key),
                                         onSwipeLike = { LikedStore.toggle(key) },
                                         nowPlaying = key == sessionKey,
+                                        onMore = { menuFor = entry },
                                     )
                                 }
                             }
@@ -377,6 +379,14 @@ fun BrowseScreen(
                 }
             }
         }
+    }
+    menuFor?.let { entry ->
+        SongMenuSheet(
+            entry = entry,
+            onDismiss = { menuFor = null },
+            onOpenAlbum = onOpenAlbum,
+            onOpenArtist = onOpenArtist,
+        )
     }
     if (naming) {
         NewPlaylistDialog(

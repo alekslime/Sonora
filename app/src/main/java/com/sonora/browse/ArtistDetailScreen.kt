@@ -213,11 +213,13 @@ fun ArtistDetailScreen(
             Icon(Icons.Filled.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
         }
         menuFor?.let { key ->
-            GlassSheet(onDismiss = { menuFor = null }) {
-                PlusSheet(
-                    trackKey = key,
-                    isLiked = LikedStore.isLiked(key),
-                    onToggleLike = { LikedStore.toggle(key) },
+            songs.firstOrNull { LikedStore.keyFor(it.album, it.trackIndex) == key }?.let { song ->
+                SongMenuSheet(
+                    entry = song,
+                    onDismiss = { menuFor = null },
+                    onOpenAlbum = onOpenAlbum,
+                    // Already on this artist's page.
+                    onOpenArtist = null,
                 )
             }
         }

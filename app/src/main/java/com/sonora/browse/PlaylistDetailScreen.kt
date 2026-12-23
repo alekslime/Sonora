@@ -200,7 +200,8 @@ fun PlaylistDetailScreen(
                 item(key = "empty") {
                     EmptyState(
                         icon = Icons.AutoMirrored.Filled.QueueMusic,
-                        message = "This playlist is empty. Add songs from any song's ⋯ menu, or from ⋯ in the player.",
+                        title = "This playlist is empty",
+                        message = "Add songs from any song's ⋯ menu, or from ⋯ in the player.",
                     )
                 }
             } else {

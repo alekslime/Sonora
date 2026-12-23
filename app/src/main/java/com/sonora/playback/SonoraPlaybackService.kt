@@ -117,6 +117,8 @@ class SonoraPlaybackService : MediaSessionService() {
         provider.setSmallIcon(R.drawable.ic_notification)
         setMediaNotificationProvider(provider)
         scope.launch { ensureStudio() }
+        // Sleep-timer fade: follow the level the app sets.
+        scope.launch { PlaybackHub.sleepGain.collect { applyVolumes() } }
         scope.launch {
             while (isActive) {
                 delay(POLL_MS)
@@ -685,8 +687,8 @@ class SonoraPlaybackService : MediaSessionService() {
             return
         }
         val (outgoing, incoming) = Crossfade.fadeGains(t)
-        front.volume = ReplayGain.combinedGain(studio.preampDb, rgFront, outgoing)
-        back.volume = ReplayGain.combinedGain(studio.preampDb, rgBack, incoming)
+        front.volume = ReplayGain.combinedGain(studio.preampDb, rgFront, outgoing * PlaybackHub.sleepGain.value)
+        back.volume = ReplayGain.combinedGain(studio.preampDb, rgBack, incoming * PlaybackHub.sleepGain.value)
     }
 
     private fun finishFade() {
@@ -735,7 +737,7 @@ class SonoraPlaybackService : MediaSessionService() {
 
     private fun applyVolumes() {
         if (fade == null) {
-            front.volume = ReplayGain.combinedGain(studio.preampDb, rgFront, 1f)
+            front.volume = ReplayGain.combinedGain(studio.preampDb, rgFront, PlaybackHub.sleepGain.value)
             back.volume = 0f
         }
     }

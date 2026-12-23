@@ -308,7 +308,8 @@ fun HomeScreen(
             item(key = "empty") {
                 EmptyState(
                     icon = Icons.Filled.LibraryMusic,
-                    message = "Play something from your library and it will show up here.",
+                    title = "Nothing played yet",
+                    message = "Play something from your library and your recent music gathers here.",
                     actionLabel = "Open library",
                     onAction = onOpenLibrary,
                 )

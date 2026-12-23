@@ -305,7 +305,7 @@ fun BrowseScreen(
                                 }
                             }
                             if (visibleSongs.isEmpty()) {
-                                NoMatches(query, "No songs yet.")
+                                NoMatches(query, "Songs you add to the phone show up here.")
                             } else {
                                 Box(Modifier.weight(1f).fillMaxWidth()) {
                                     LazyColumn(
@@ -436,6 +436,7 @@ fun BrowseScreen(
                                     item(key = "empty") {
                                         EmptyState(
                                             icon = Icons.AutoMirrored.Filled.QueueMusic,
+                                            title = if (query.isBlank()) "No playlists yet" else "No matches",
                                             message = if (query.isBlank()) {
                                                 "Make a playlist, then add songs from any song's ⋯ menu."
                                             } else {
@@ -637,9 +638,13 @@ private fun PaneToolbar(count: String, controls: @Composable () -> Unit) {
 @Composable
 private fun NoMatches(query: String, emptyMessage: String) {
     if (query.isBlank()) {
-        EmptyState(icon = Icons.Filled.LibraryMusic, message = emptyMessage)
+        EmptyState(icon = Icons.Filled.LibraryMusic, title = "Nothing here yet", message = emptyMessage)
     } else {
-        EmptyState(icon = Icons.Filled.SearchOff, message = "Nothing matches \"$query\".")
+        EmptyState(
+            icon = Icons.Filled.SearchOff,
+            title = "No matches",
+            message = "Nothing matches \"$query\". Try fewer letters, or another spelling.",
+        )
     }
 }
 

@@ -43,6 +43,8 @@ object SonoraPrefs {
     private val PLAYLISTS = stringPreferencesKey("playlists")
     private val STATS = stringPreferencesKey("listening_stats")
     private val THEME = stringPreferencesKey("theme_mode")
+    private val LYRICS_DIR = stringPreferencesKey("lyrics_dir")
+    private val SLEEP_FADE = booleanPreferencesKey("sleep_fade")
 
     suspend fun loadStudio(context: Context): AudioStudioConfig {
         val prefs = context.sonoraDataStore.data.first()
@@ -153,6 +155,24 @@ object SonoraPrefs {
         context.sonoraDataStore.edit { prefs ->
             prefs[STATS] = com.sonora.nowplaying.ListeningStats.encode()
         }
+    }
+
+    /** M27 folder of .lrc files (a persisted document-tree URI), or null. */
+    suspend fun loadLyricsDir(context: Context): String? =
+        context.sonoraDataStore.data.first()[LYRICS_DIR]
+
+    suspend fun saveLyricsDir(context: Context, uri: String?) {
+        context.sonoraDataStore.edit { prefs ->
+            if (uri == null) prefs.remove(LYRICS_DIR) else prefs[LYRICS_DIR] = uri
+        }
+    }
+
+    /** M27 sleep timer: fade the music out over its last minute. */
+    suspend fun loadSleepFade(context: Context): Boolean =
+        context.sonoraDataStore.data.first()[SLEEP_FADE] ?: true
+
+    suspend fun saveSleepFade(context: Context, fade: Boolean) {
+        context.sonoraDataStore.edit { prefs -> prefs[SLEEP_FADE] = fade }
     }
 
     /** M15 appearance mode. Reads degrade to system. */

@@ -1,5 +1,11 @@
 package com.sonora.settings
 
+import androidx.compose.material.icons.filled.FormatQuote
+import com.sonora.nowplaying.LyricsStore
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.sonora.components.SheetDivider
@@ -77,6 +83,10 @@ fun SettingsSheet(
     val type = LocalSonoraTypography.current
     val gestures = GestureConfigStore.config
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pickLyricsFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) scope.launch { LyricsStore.setFolder(context, tree) }
+    }
     val version = remember {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -143,7 +153,11 @@ fun SettingsSheet(
                 SheetRow(
                     icon = Icons.Filled.Bedtime,
                     title = "Sleep timer",
-                    subtitle = if (SleepTimer.isActive) "${SleepTimer.format(SleepTimer.remainingMs)} left" else "Off",
+                    subtitle = when {
+                        SleepTimer.endOfSong -> "At the end of this song"
+                        SleepTimer.isActive -> "${SleepTimer.format(SleepTimer.remainingMs)} left"
+                        else -> "Off"
+                    },
                     onClick = {
                         onDismiss()
                         onOpenSleep()
@@ -172,6 +186,33 @@ fun SettingsSheet(
                         },
                         iconTint = colors.mint,
                         trailing = { Chevron() },
+                    )
+                    SheetDivider()
+                    val folder = LyricsStore.folderName
+                    SheetRow(
+                        icon = Icons.Filled.FormatQuote,
+                        title = "Lyrics folder",
+                        subtitle = folder?.let { "Synced lyrics from \u201c$it\u201d" }
+                            ?: "Choose a folder of .lrc files; lyrics in your files' tags work already",
+                        onClick = { pickLyricsFolder.launch(null) },
+                        iconTint = colors.mint,
+                        trailing = if (folder != null) {
+                            {
+                                Text(
+                                    "Remove",
+                                    style = type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                                    color = colors.ivoryDim,
+                                    modifier = Modifier
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                                            scope.launch { LyricsStore.setFolder(context, null) }
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                )
+                            }
+                        } else {
+                            { Chevron() }
+                        },
                     )
                 }
             }

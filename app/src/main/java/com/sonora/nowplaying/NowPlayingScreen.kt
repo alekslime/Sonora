@@ -573,9 +573,14 @@ fun NowPlayingScreen(
         }
         if (lyricsOpen) {
             LyricsView(
-                album = artAlbum,
+                album = state.album,
                 trackIndex = state.trackIndex,
+                artAlbum = artAlbum,
+                artist = artistFor(state.trackIndex),
+                accent = glassTint,
                 positionMs = { state.positionMs },
+                isPlaying = { state.isPlaying },
+                onSeek = { state.seekTo(it) },
                 onDismiss = { lyricsOpen = false },
             )
         }
@@ -588,14 +593,16 @@ private fun SleepPill(onClick: () -> Unit, tint: Color?, modifier: Modifier = Mo
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
-    val remaining = SleepTimer.format(SleepTimer.remainingMs)
+    val remaining = if (SleepTimer.endOfSong) "End of song" else SleepTimer.format(SleepTimer.remainingMs)
     Row(
         modifier
             .heightIn(min = 28.dp)
             .clip(CircleShape)
             .background((tint ?: colors.content).copy(alpha = 0.22f))
             .clickable(role = Role.Button, onClickLabel = "Change sleep timer") { tick(); onClick() }
-            .semantics { contentDescription = "Sleep timer, $remaining left" }
+            .semantics {
+                contentDescription = if (SleepTimer.endOfSong) "Sleep timer, stops at the end of this song" else "Sleep timer, $remaining left"
+            }
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

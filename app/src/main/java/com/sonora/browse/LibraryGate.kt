@@ -1,18 +1,9 @@
 package com.sonora.browse
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import com.sonora.components.PillButton
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,24 +11,39 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.sonora.components.ArtBackdrop
+import com.sonora.components.PillButton
+import com.sonora.components.SheetDivider
+import com.sonora.components.SheetGroup
+import com.sonora.components.SheetRow
+import com.sonora.components.SonoraMark
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
-import com.sonora.theme.content
-import com.sonora.theme.contentInverse
-import com.sonora.theme.SonoraShapes
+import com.sonora.theme.rememberMotionEnabled
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
- * M5 gate shown before library access is granted. The demo stays one tap
- * away so the app is fully explorable without the permission.
+ * First launch: a welcome on the drifting glass canvas, what SONORA is
+ * in three lines, and the one permission it needs. The demo stays one
+ * tap away so the app is fully explorable without the permission.
  */
 @Composable
 fun LibraryGateScreen(
@@ -46,23 +52,19 @@ fun LibraryGateScreen(
     modifier: Modifier = Modifier,
 ) {
     GateScaffold(
-        kicker = "Your library",
+        kicker = "Welcome to SONORA",
         title = "Hear your own records",
-        body = "SONORA plays the music already on this device. " +
-            "Allow audio access to scan it — everything stays offline, " +
-            "on this phone.",
+        body = "Plays the music already on this phone. Allow audio access and it builds your library in seconds.",
         primaryLabel = "Allow access",
         onPrimary = onAllowAccess,
-        secondaryLabel = "Try the demo",
+        secondaryLabel = "Try the demo first",
         onSecondary = onTryDemo,
         modifier = modifier,
+        features = true,
     )
 }
 
-/**
- * M5 empty state: permission granted, but no music files were found on
- * shared storage.
- */
+/** Permission granted, but no music files turned up on shared storage. */
 @Composable
 fun EmptyLibraryScreen(
     onRescan: () -> Unit,
@@ -72,15 +74,32 @@ fun EmptyLibraryScreen(
     GateScaffold(
         kicker = "No music found",
         title = "Your library is empty",
-        body = "No playable audio turned up on this device. Add some music " +
-            "files, then rescan — or explore the demo meanwhile.",
+        body = "No playable audio turned up on this device. Copy some music onto the phone, then rescan, or explore the demo meanwhile.",
         primaryLabel = "Rescan",
         onPrimary = onRescan,
         secondaryLabel = "Try the demo",
         onSecondary = onTryDemo,
         modifier = modifier,
-        icon = Icons.Filled.SearchOff,
+        breathing = false,
     )
+}
+
+/** Shown while a large library is being read (after the splash lets go). */
+@Composable
+fun LibraryLoadingScreen(modifier: Modifier = Modifier) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    Box(modifier.fillMaxSize()) {
+        ArtBackdrop(album = null, accent = null, ambient = true)
+        Column(
+            Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            SonoraMark(size = 96.dp)
+            Spacer(Modifier.height(20.dp))
+            Text("Reading your library", style = type.body, color = colors.ivoryDim)
+        }
+    }
 }
 
 @Composable
@@ -93,47 +112,83 @@ private fun GateScaffold(
     secondaryLabel: String,
     onSecondary: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Filled.LibraryMusic,
+    features: Boolean = false,
+    breathing: Boolean = true,
 ) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(colors.obsidian)
-            .systemBarsPadding()
-            .padding(horizontal = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Box(
-            Modifier
-                .size(96.dp)
-                .clip(CircleShape)
-                .background(colors.accent.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(44.dp))
+    // Pieces rise into place one after another.
+    val motion = rememberMotionEnabled()
+    val steps = remember { List(4) { Animatable(if (motion) 0f else 1f) } }
+    LaunchedEffect(Unit) {
+        steps.forEachIndexed { i, step ->
+            launch {
+                delay(90L * i)
+                step.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 220f))
+            }
         }
-        Spacer(Modifier.height(28.dp))
-        Text(kicker, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            title,
-            style = type.display,
-            color = colors.ivory,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            body,
-            style = type.body,
-            color = colors.ivoryDim,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(32.dp))
-        PillButton(primaryLabel, onPrimary, Modifier.fillMaxWidth())
-        Spacer(Modifier.height(10.dp))
-        PillButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth(), primary = false)
+    }
+    fun Modifier.rise(i: Int) = graphicsLayer {
+        val p = steps[i].value
+        alpha = p.coerceIn(0f, 1f)
+        translationY = (1f - p) * 28.dp.toPx()
+    }
+    Box(modifier.fillMaxSize()) {
+        ArtBackdrop(album = null, accent = null, ambient = true)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .systemBarsPadding()
+                .padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Column(
+                Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                SonoraMark(Modifier.rise(0), size = 112.dp, breathing = breathing)
+                Spacer(Modifier.height(28.dp))
+                Column(
+                    Modifier.rise(1).padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(kicker, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
+                    Spacer(Modifier.height(6.dp))
+                    Text(title, style = type.display, color = colors.ivory, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(10.dp))
+                    Text(body, style = type.body, color = colors.ivoryDim, textAlign = TextAlign.Center)
+                }
+                if (features) {
+                    Spacer(Modifier.height(24.dp))
+                    SheetGroup(Modifier.rise(2)) {
+                        SheetRow(
+                            icon = Icons.Filled.CloudOff,
+                            title = "Offline, always",
+                            subtitle = "No accounts, no tracking. Your music never leaves the phone.",
+                        )
+                        SheetDivider()
+                        SheetRow(
+                            icon = Icons.Filled.AutoAwesome,
+                            title = "Liquid visualizer",
+                            subtitle = "Hold three fingers anywhere to turn a song into light.",
+                        )
+                        SheetDivider()
+                        SheetRow(
+                            icon = Icons.Filled.Tune,
+                            title = "Audio Studio",
+                            subtitle = "Ten-band EQ, crossfade, gapless and volume levelling.",
+                        )
+                    }
+                }
+                Spacer(Modifier.height(28.dp))
+                Column(Modifier.rise(3).padding(horizontal = 28.dp)) {
+                    PillButton(primaryLabel, onPrimary, Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(10.dp))
+                    PillButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth(), primary = false)
+                }
+            }
+        }
     }
 }

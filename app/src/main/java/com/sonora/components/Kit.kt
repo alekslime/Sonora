@@ -1,5 +1,8 @@
 package com.sonora.components
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
@@ -394,7 +397,11 @@ fun SectionTitle(
     }
 }
 
-/** Centered icon + message (+ optional action) for empty lists. */
+/**
+ * Empty lists: a glass orb with the icon floating over a soft accent
+ * glow, an optional [title], the [message] and an optional action. It
+ * drifts in rather than popping, and the orb bobs gently while shown.
+ */
 @Composable
 fun EmptyState(
     icon: ImageVector,
@@ -402,25 +409,83 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    title: String? = null,
 ) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
+    val motion = com.sonora.theme.rememberMotionEnabled()
+    val enter = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        enter.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 260f))
+    }
+    val bob = if (motion) {
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "empty-bob").animateFloat(
+            initialValue = -1f,
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "empty-bob-y",
+        )
+    } else {
+        null
+    }
+    val glow = (LocalGlassTint.current ?: colors.accent)
     Column(
         modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                alpha = enter.value.coerceIn(0f, 1f)
+                translationY = (1f - enter.value) * 20.dp.toPx()
+            }
             .padding(horizontal = 40.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(glassFill()),
+                .size(132.dp)
+                .graphicsLayer { translationY = (bob?.value ?: 0f) * 4.dp.toPx() }
+                .drawBehind {
+                    drawCircle(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            listOf(glow.copy(alpha = if (colors.isLight) 0.22f else 0.30f), glow.copy(alpha = 0f)),
+                        ),
+                    )
+                },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(28.dp))
+            Box(
+                Modifier
+                    .size(80.dp)
+                    .clip(CircleShape)
+                    .background(glassFill())
+                    .drawBehind {
+                        drawCircle(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                0f to androidx.compose.ui.graphics.Color.White.copy(alpha = if (colors.isLight) 0.9f else 0.45f),
+                                0.5f to androidx.compose.ui.graphics.Color.White.copy(alpha = 0.04f),
+                                1f to androidx.compose.ui.graphics.Color.White.copy(alpha = if (colors.isLight) 0.5f else 0.2f),
+                            ),
+                            radius = size.minDimension / 2f - 0.6.dp.toPx(),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()),
+                        )
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = colors.ivory, modifier = Modifier.size(32.dp))
+            }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(6.dp))
+        if (title != null) {
+            Text(
+                title,
+                style = type.title,
+                color = colors.ivory,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(6.dp))
+        }
         Text(
             message,
             style = type.body,
@@ -428,7 +493,7 @@ fun EmptyState(
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(20.dp))
             PillButton(label = actionLabel, onClick = onAction)
         }
     }

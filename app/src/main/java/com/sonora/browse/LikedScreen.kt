@@ -148,6 +148,7 @@ fun LikedScreen(
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 EmptyState(
                     icon = Icons.Filled.FavoriteBorder,
+                    title = "No liked songs yet",
                     message = "Tap the heart in the player, or swipe a song in your library, to keep it here.",
                     actionLabel = if (onOpenLibrary != null) "Browse library" else null,
                     onAction = onOpenLibrary,
@@ -162,7 +163,7 @@ fun LikedScreen(
             modifier = Modifier.padding(horizontal = PageInset, vertical = 4.dp),
         )
         if (entries.isEmpty()) {
-            EmptyState(icon = Icons.Filled.SearchOff, message = "Nothing matches \"$query\".")
+            EmptyState(icon = Icons.Filled.SearchOff, title = "No matches", message = "Nothing matches \"$query\".")
             return
         }
         Spacer(Modifier.height(8.dp))

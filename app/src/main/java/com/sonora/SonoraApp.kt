@@ -87,6 +87,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.activity.enableEdgeToEdge
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.widget.Toast
@@ -261,11 +262,7 @@ private fun navTransition(
 @Composable
 private fun AppSleepSheet(onDismiss: () -> Unit) {
     val colors = LocalSonoraColors.current
-    androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = colors.charcoal,
-        contentColor = colors.ivory,
-    ) {
+    com.sonora.components.GlassSheet(onDismiss = onDismiss) {
         com.sonora.nowplaying.SleepSheet(onDone = onDismiss)
     }
 }
@@ -354,6 +351,8 @@ fun SonoraApp() {
             launch { refreshLibrary() }
             AudioStudioStore.replace(SonoraPrefs.loadStudio(appContext))
             GestureConfigStore.replace(SonoraPrefs.loadGestures(appContext))
+            launch { com.sonora.nowplaying.LyricsStore.init(appContext) }
+            launch { com.sonora.nowplaying.SleepTimer.fadeOut = SonoraPrefs.loadSleepFade(appContext) }
             LikedStore.replace(SonoraPrefs.loadLiked(appContext))
             PlayHistory.replace(SonoraPrefs.loadHistory(appContext))
             PlaylistsStore.replace(SonoraPrefs.loadPlaylists(appContext))
@@ -422,7 +421,19 @@ fun SonoraApp() {
         // Sleep timer lives at the root so it still fires from the
         // mini-player, Home or any other screen.
         LaunchedEffect(Unit) {
-            com.sonora.nowplaying.SleepTimer.run { session?.pause() }
+            com.sonora.nowplaying.SleepTimer.run(
+                songRemainingMs = {
+                    session?.let { live ->
+                        val duration = live.durationMs
+                        if (duration > 0L) duration - PlaybackHub.positionMs.value else null
+                    }
+                },
+                songKey = { session?.let { it.album.id to it.trackIndex } },
+                onExpire = { songChanged ->
+                    session?.pause()
+                    if (songChanged) session?.seekTo(0L)
+                },
+            )
         }
         val current = stack.last()
         // System bar glyphs follow the theme: dark icons on paper. Pages
@@ -432,10 +443,21 @@ fun SonoraApp() {
         val onArt = !current.isTab || liquidOpen
         val darkGlyphs = colors.isLight && !onArt
         LaunchedEffect(darkGlyphs) {
-            val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
-            WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = darkGlyphs
-                isAppearanceLightNavigationBars = darkGlyphs
+            val activity = view.context as? androidx.activity.ComponentActivity ?: return@LaunchedEffect
+            // Re-declare the bars as fully transparent in the matching
+            // style rather than only flipping the glyph flag: some skins
+            // otherwise lay a contrast scrim under white glyphs on a
+            // light-mode window (a dark strip over the cover).
+            val clear = android.graphics.Color.TRANSPARENT
+            val style = if (darkGlyphs) {
+                androidx.activity.SystemBarStyle.light(clear, clear)
+            } else {
+                androidx.activity.SystemBarStyle.dark(clear)
+            }
+            activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                activity.window.isStatusBarContrastEnforced = false
+                activity.window.isNavigationBarContrastEnforced = false
             }
         }
         val gestureConfig = GestureConfigStore.config
@@ -576,7 +598,7 @@ fun SonoraApp() {
 
         if (libraryAlbums == null) {
             when (library) {
-                LibraryState.Loading -> Box(Modifier.fillMaxSize().background(colors.obsidian))
+                LibraryState.Loading -> com.sonora.browse.LibraryLoadingScreen()
                 LibraryState.NeedsPermission -> LibraryGateScreen(
                     onAllowAccess = { permissionLauncher.launch(audioLibraryPermission()) },
                     onTryDemo = { library = LibraryState.Demo(MockLibrary.albums) },

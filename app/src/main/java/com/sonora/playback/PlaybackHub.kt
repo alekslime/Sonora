@@ -35,6 +35,13 @@ object PlaybackHub {
     private val _vizActive = MutableStateFlow(false)
     val vizActive: StateFlow<Boolean> = _vizActive.asStateFlow()
 
+    /**
+     * App to service: sleep-timer fade level, 1 = full. Multiplies the
+     * player gain (never the device volume), so the user's volume is
+     * untouched when the timer ends or is cancelled.
+     */
+    val sleepGain = MutableStateFlow(1f)
+
     private val _format = MutableStateFlow<TrackFormat?>(null)
     val format: StateFlow<TrackFormat?> = _format.asStateFlow()
 

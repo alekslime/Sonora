@@ -190,7 +190,7 @@ fun AlbumDetailScreen(
                 Text(
                     listOfNotNull(
                         album.label.takeIf { it.isNotBlank() && it != "Local files" },
-                        "${album.tracks.size} songs, ${humanDuration(album.totalDurationMs)}",
+                        "${if (album.tracks.size == 1) "1 song" else "${album.tracks.size} songs"}, ${humanDuration(album.totalDurationMs)}",
                     ).joinToString(" · "),
                     style = type.caption,
                     color = Color.White.copy(alpha = 0.55f),

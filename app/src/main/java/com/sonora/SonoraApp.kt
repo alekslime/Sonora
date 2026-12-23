@@ -417,13 +417,17 @@ fun SonoraApp() {
             com.sonora.nowplaying.SleepTimer.run { session?.pause() }
         }
         val current = stack.last()
-        // System bar glyphs follow the theme: dark icons on paper.
+        // System bar glyphs follow the theme: dark icons on paper. Pages
+        // that sit on their cover (album, artist, playlist, the player,
+        // the visualizer) are always dark, so they keep white glyphs.
         val view = LocalView.current
-        LaunchedEffect(colors.isLight) {
+        val onArt = !current.isTab || liquidOpen
+        val darkGlyphs = colors.isLight && !onArt
+        LaunchedEffect(darkGlyphs) {
             val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = colors.isLight
-                isAppearanceLightNavigationBars = colors.isLight
+                isAppearanceLightStatusBars = darkGlyphs
+                isAppearanceLightNavigationBars = darkGlyphs
             }
         }
         val gestureConfig = GestureConfigStore.config

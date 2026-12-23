@@ -711,7 +711,7 @@ private fun AlbumPick(album: Album, onOpen: () -> Unit, modifier: Modifier) {
 @Composable
 private fun LikedPick(count: Int, onOpen: () -> Unit, modifier: Modifier) {
     val colors = LocalSonoraColors.current
-    PickTile("Liked songs", "Open liked songs, $count songs", onOpen, modifier) {
+    PickTile("Liked songs", "Open liked songs, ${if (count == 1) "1 song" else "$count songs"}", onOpen, modifier) {
         Box(
             Modifier
                 .fillMaxSize()

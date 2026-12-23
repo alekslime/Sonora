@@ -272,182 +272,186 @@ fun BrowseScreen(
                 label = "library-pane",
                 modifier = Modifier.fillMaxSize(),
             ) { target ->
-                when (target) {
-                    null -> GroupedResults(
-                        query = query,
-                        songs = visibleSongs,
-                        albums = visibleAlbums,
-                        artists = visibleArtists,
-                        playlists = playlists,
-                        library = albums,
-                        sessionKey = sessionKey,
-                        onPlaySong = onPlaySong,
-                        onMore = { menuFor = it },
-                        onOpenAlbum = onOpenAlbum,
-                        onOpenArtist = onOpenArtist,
-                        onOpenPlaylist = onOpenPlaylist,
-                        onSeeAll = { target ->
-                            searchPane = target
-                            pane = target
-                        },
-                    )
-                    LibraryPane.TRACKS -> {
-                        PaneToolbar(count = countLabel(visibleSongs.size, "song", "songs")) {
-                            SortMenu(SongSort.entries, songSort, { it.label }, { songSort = it })
-                            if (visibleSongs.isNotEmpty()) {
-                                PlayShuffleButtons(
-                                    onPlay = { onPlaySong(visibleSongs.first(), visibleSongs) },
-                                    onShuffle = { onShuffleSongs(visibleSongs) },
-                                )
+                // Each pane stacks a toolbar over its list: give it its own column
+                // (AnimatedContent lays children out in a box).
+                Column(Modifier.fillMaxSize()) {
+                    when (target) {
+                        null -> GroupedResults(
+                            query = query,
+                            songs = visibleSongs,
+                            albums = visibleAlbums,
+                            artists = visibleArtists,
+                            playlists = playlists,
+                            library = albums,
+                            sessionKey = sessionKey,
+                            onPlaySong = onPlaySong,
+                            onMore = { menuFor = it },
+                            onOpenAlbum = onOpenAlbum,
+                            onOpenArtist = onOpenArtist,
+                            onOpenPlaylist = onOpenPlaylist,
+                            onSeeAll = { target ->
+                                searchPane = target
+                                pane = target
+                            },
+                        )
+                        LibraryPane.TRACKS -> {
+                            PaneToolbar(count = countLabel(visibleSongs.size, "song", "songs")) {
+                                SortMenu(SongSort.entries, songSort, { it.label }, { songSort = it })
+                                if (visibleSongs.isNotEmpty()) {
+                                    PlayShuffleButtons(
+                                        onPlay = { onPlaySong(visibleSongs.first(), visibleSongs) },
+                                        onShuffle = { onShuffleSongs(visibleSongs) },
+                                    )
+                                }
                             }
-                        }
-                        if (visibleSongs.isEmpty()) {
-                            NoMatches(query, "No songs yet.")
-                        } else {
-                            Box(Modifier.weight(1f).fillMaxWidth()) {
-                                LazyColumn(
-                                    state = tracksState,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
-                                ) {
-                                    items(
-                                        visibleSongs,
-                                        key = { entry -> "${entry.album.id}#${entry.trackIndex}" },
-                                        contentType = { "song" },
-                                    ) { entry ->
-                                        Box(Modifier.animateItem()) {
-                                            val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
-                                            SongRow(
-                                                entry = entry,
-                                                onPlay = { onPlaySong(entry, visibleSongs) },
-                                                liked = LikedStore.isLiked(key),
-                                                onSwipeLike = { LikedStore.toggle(key) },
-                                                nowPlaying = key == sessionKey,
-                                                onMore = { menuFor = entry },
-                                            )
+                            if (visibleSongs.isEmpty()) {
+                                NoMatches(query, "No songs yet.")
+                            } else {
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    LazyColumn(
+                                        state = tracksState,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
+                                    ) {
+                                        items(
+                                            visibleSongs,
+                                            key = { entry -> "${entry.album.id}#${entry.trackIndex}" },
+                                            contentType = { "song" },
+                                        ) { entry ->
+                                            Box(Modifier.animateItem()) {
+                                                val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
+                                                SongRow(
+                                                    entry = entry,
+                                                    onPlay = { onPlaySong(entry, visibleSongs) },
+                                                    liked = LikedStore.isLiked(key),
+                                                    onSwipeLike = { LikedStore.toggle(key) },
+                                                    nowPlaying = key == sessionKey,
+                                                    onMore = { menuFor = entry },
+                                                )
+                                            }
                                         }
                                     }
-                                }
-                                FastScroller(tracksState, sectionFor = { index ->
-                                    visibleSongs.getOrNull(index)?.let { song ->
-                                        LibrarySort.songSection(song, songSort)
-                                    } ?: ""
-                                })
-                            }
-                        }
-                    }
-                    LibraryPane.ALBUMS -> {
-                        PaneToolbar(count = countLabel(visibleAlbums.size, "album", "albums")) {
-                            SortMenu(AlbumSort.entries, sort, { it.label }, { sort = it })
-                            HeaderIconButton(
-                                icon = if (grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
-                                description = if (grid) "Show as list" else "Show as grid",
-                                onClick = { grid = !grid },
-                                tint = colors.ivoryDim,
-                            )
-                        }
-                        if (visibleAlbums.isEmpty()) {
-                            NoMatches(query, "No albums yet.")
-                        } else if (grid) {
-                            Box(Modifier.fillMaxSize()) {
-                            LazyVerticalGrid(
-                                state = albumsGridState,
-                                columns = GridCells.Adaptive(150.dp),
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = PageInset, end = PageInset, top = 4.dp, bottom = 20.dp + LocalChromeInset.current),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(18.dp),
-                            ) {
-                                items(visibleAlbums, key = { it.id }, contentType = { "album" }) { album ->
-                                    Box(Modifier.animateItem()) {
-                                        AlbumTile(album = album, onOpen = { onOpenAlbum(album) })
-                                    }
+                                    FastScroller(tracksState, sectionFor = { index ->
+                                        visibleSongs.getOrNull(index)?.let { song ->
+                                            LibrarySort.songSection(song, songSort)
+                                        } ?: ""
+                                    })
                                 }
                             }
-                            FastScroller(gridState = albumsGridState, sectionFor = {
-                                visibleAlbums.getOrNull(it)?.let { album -> LibrarySort.albumSection(album, sort) } ?: ""
-                            })
+                        }
+                        LibraryPane.ALBUMS -> {
+                            PaneToolbar(count = countLabel(visibleAlbums.size, "album", "albums")) {
+                                SortMenu(AlbumSort.entries, sort, { it.label }, { sort = it })
+                                HeaderIconButton(
+                                    icon = if (grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
+                                    description = if (grid) "Show as list" else "Show as grid",
+                                    onClick = { grid = !grid },
+                                    tint = colors.ivoryDim,
+                                )
                             }
-                        } else {
-                            Box(Modifier.fillMaxSize()) {
-                                LazyColumn(
-                                    state = albumsState,
+                            if (visibleAlbums.isEmpty()) {
+                                NoMatches(query, "No albums yet.")
+                            } else if (grid) {
+                                Box(Modifier.fillMaxSize()) {
+                                LazyVerticalGrid(
+                                    state = albumsGridState,
+                                    columns = GridCells.Adaptive(150.dp),
                                     modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
+                                    contentPadding = PaddingValues(start = PageInset, end = PageInset, top = 4.dp, bottom = 20.dp + LocalChromeInset.current),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(18.dp),
                                 ) {
                                     items(visibleAlbums, key = { it.id }, contentType = { "album" }) { album ->
                                         Box(Modifier.animateItem()) {
-                                            AlbumRow(album = album, onOpen = { onOpenAlbum(album) })
+                                            AlbumTile(album = album, onOpen = { onOpenAlbum(album) })
                                         }
                                     }
                                 }
-                                FastScroller(albumsState, sectionFor = {
+                                FastScroller(gridState = albumsGridState, sectionFor = {
                                     visibleAlbums.getOrNull(it)?.let { album -> LibrarySort.albumSection(album, sort) } ?: ""
                                 })
-                            }
-                        }
-                    }
-                    LibraryPane.ARTISTS -> {
-                        PaneToolbar(count = countLabel(visibleArtists.size, "artist", "artists")) {
-                            SortMenu(ArtistSort.entries, artistSort, { it.label }, { artistSort = it })
-                        }
-                        if (visibleArtists.isEmpty()) {
-                            NoMatches(query, "No artists yet.")
-                        } else {
-                            Box(Modifier.weight(1f).fillMaxWidth()) {
-                                LazyColumn(
-                                    state = artistsState,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
-                                ) {
-                                    items(visibleArtists, key = { it.name }, contentType = { "artist" }) { artist ->
-                                        Box(Modifier.animateItem()) {
-                                            ArtistRow(
-                                                name = artist.name,
-                                                subtitle = countLabel(artist.songCount, "song", "songs") + " · " +
-                                                    countLabel(artist.albums.size, "album", "albums"),
-                                                album = artist.albums.first(),
-                                                onOpen = { onOpenArtist(artist.name) },
-                                            )
+                                }
+                            } else {
+                                Box(Modifier.fillMaxSize()) {
+                                    LazyColumn(
+                                        state = albumsState,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
+                                    ) {
+                                        items(visibleAlbums, key = { it.id }, contentType = { "album" }) { album ->
+                                            Box(Modifier.animateItem()) {
+                                                AlbumRow(album = album, onOpen = { onOpenAlbum(album) })
+                                            }
                                         }
                                     }
+                                    FastScroller(albumsState, sectionFor = {
+                                        visibleAlbums.getOrNull(it)?.let { album -> LibrarySort.albumSection(album, sort) } ?: ""
+                                    })
                                 }
-                                FastScroller(artistsState, sectionFor = {
-                                    visibleArtists.getOrNull(it)?.let { artist ->
-                                        LibrarySort.artistSection(artist, artistSort)
-                                    } ?: ""
-                                })
                             }
                         }
-                    }
-                    LibraryPane.PLAYLISTS -> {
-                        PaneToolbar(count = countLabel(playlists.size, "playlist", "playlists")) {}
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
-                        ) {
-                            item(key = "new") {
-                                NewPlaylistRow(onClick = { naming = true })
+                        LibraryPane.ARTISTS -> {
+                            PaneToolbar(count = countLabel(visibleArtists.size, "artist", "artists")) {
+                                SortMenu(ArtistSort.entries, artistSort, { it.label }, { artistSort = it })
                             }
-                            if (playlists.isEmpty()) {
-                                item(key = "empty") {
-                                    EmptyState(
-                                        icon = Icons.AutoMirrored.Filled.QueueMusic,
-                                        message = if (query.isBlank()) {
-                                            "Make a playlist, then add songs from any song's ⋯ menu."
-                                        } else {
-                                            "No playlists match \"$query\"."
-                                        },
-                                    )
+                            if (visibleArtists.isEmpty()) {
+                                NoMatches(query, "No artists yet.")
+                            } else {
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    LazyColumn(
+                                        state = artistsState,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
+                                    ) {
+                                        items(visibleArtists, key = { it.name }, contentType = { "artist" }) { artist ->
+                                            Box(Modifier.animateItem()) {
+                                                ArtistRow(
+                                                    name = artist.name,
+                                                    subtitle = countLabel(artist.songCount, "song", "songs") + " · " +
+                                                        countLabel(artist.albums.size, "album", "albums"),
+                                                    album = artist.albums.first(),
+                                                    onOpen = { onOpenArtist(artist.name) },
+                                                )
+                                            }
+                                        }
+                                    }
+                                    FastScroller(artistsState, sectionFor = {
+                                        visibleArtists.getOrNull(it)?.let { artist ->
+                                            LibrarySort.artistSection(artist, artistSort)
+                                        } ?: ""
+                                    })
                                 }
                             }
-                            items(playlists, key = { it.id }) { playlist ->
-                                Box(Modifier.animateItem()) {
-                                    PlaylistRow(
-                                        playlist = playlist,
-                                        albums = albums,
-                                        onOpen = { onOpenPlaylist(playlist.id) },
-                                    )
+                        }
+                        LibraryPane.PLAYLISTS -> {
+                            PaneToolbar(count = countLabel(playlists.size, "playlist", "playlists")) {}
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
+                            ) {
+                                item(key = "new") {
+                                    NewPlaylistRow(onClick = { naming = true })
+                                }
+                                if (playlists.isEmpty()) {
+                                    item(key = "empty") {
+                                        EmptyState(
+                                            icon = Icons.AutoMirrored.Filled.QueueMusic,
+                                            message = if (query.isBlank()) {
+                                                "Make a playlist, then add songs from any song's ⋯ menu."
+                                            } else {
+                                                "No playlists match \"$query\"."
+                                            },
+                                        )
+                                    }
+                                }
+                                items(playlists, key = { it.id }) { playlist ->
+                                    Box(Modifier.animateItem()) {
+                                        PlaylistRow(
+                                            playlist = playlist,
+                                            albums = albums,
+                                            onOpen = { onOpenPlaylist(playlist.id) },
+                                        )
+                                    }
                                 }
                             }
                         }

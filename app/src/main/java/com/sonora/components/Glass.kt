@@ -1,5 +1,6 @@
 package com.sonora.components
 
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.launch
 import com.sonora.theme.SonoraMotion
 import androidx.compose.runtime.State
@@ -162,6 +163,15 @@ fun ArtBackdrop(
     // Browsing screens breathe: the art drifts and a glow of the cover
     // colour wanders behind the glass. Read only in layers and draws.
     val drift = rememberDriftClock(enabled = ambient)
+    // Browsing screens feel the music too, gently: energy sampled on the
+    // 20 Hz drift tick (not every frame) so the glass over it re-blurs
+    // no more often than the drift already makes it.
+    val ambientBeat = remember { mutableFloatStateOf(0f) }
+    if (ambient && energy != null) {
+        LaunchedEffect(energy) {
+            snapshotFlow { drift.floatValue }.collect { ambientBeat.floatValue = energy.value }
+        }
+    }
     val glow = remember(accent, light) {
         accent?.let { if (light) lerp(it, Color.White, 0.35f) else it }
     }
@@ -205,7 +215,7 @@ fun ArtBackdrop(
                             // drift never visibly repeats; the 1.25 zoom
                             // leaves room for it without showing an edge.
                             val t = drift.floatValue
-                            val beat = energy?.value ?: 0f
+                            val beat = if (ambient) 0.4f * ambientBeat.floatValue else energy?.value ?: 0f
                             val swell = 1.25f + 0.04f * sin(t * TAU / 41f) + 0.03f * beat
                             scaleX = swell
                             scaleY = swell
@@ -228,10 +238,11 @@ fun ArtBackdrop(
                             size.width * (0.5f + 0.32f * sin(t * TAU / 23f)),
                             size.height * (0.18f + 0.10f * cos(t * TAU / 31f)),
                         )
-                        val radius = size.width * (0.75f + 0.12f * sin(t * TAU / 19f))
+                        val beat = ambientBeat.floatValue
+                        val radius = size.width * (0.75f + 0.12f * sin(t * TAU / 19f) + 0.10f * beat)
                         drawCircle(
                             Brush.radialGradient(
-                                0f to glow.copy(alpha = if (light) 0.20f else 0.26f),
+                                0f to glow.copy(alpha = (if (light) 0.20f else 0.26f) + 0.16f * beat),
                                 1f to glow.copy(alpha = 0f),
                                 center = centre,
                                 radius = radius,
@@ -242,7 +253,7 @@ fun ArtBackdrop(
                     },
             )
         }
-        if (energy != null) {
+        if (energy != null && !ambient) {
             val pulseColor = accent?.let { lerp(it, Color.White, 0.25f) } ?: Color.White
             Box(
                 Modifier

@@ -1,5 +1,6 @@
 package com.sonora
 
+import com.sonora.components.rememberMusicEnergy
 import com.sonora.nowplaying.LocalNowPlaying
 import com.sonora.components.LocalSharedScope
 import com.sonora.components.LocalNavScope
@@ -661,7 +662,12 @@ fun SonoraApp() {
                                   .haze(hazeState)
                                   .nestedScroll(collapseOnScroll),
                           ) {
-                            ArtBackdrop(album = shellArt, accent = shellAccent, ambient = true)
+                            ArtBackdrop(
+                                album = shellArt,
+                                accent = shellAccent,
+                                ambient = true,
+                                energy = rememberMusicEnergy(session?.isPlaying == true),
+                            )
                             AnimatedContent(
                         targetState = current,
                         transitionSpec = {

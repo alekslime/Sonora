@@ -108,7 +108,8 @@ fun MiniPlayer(
     val press = rememberPressScale(0.98f)
     val motion = rememberMotionEnabled()
     val progressTrack = colors.content.copy(alpha = 0.12f)
-    val progressFill = accent ?: colors.content
+    // On milk glass a pale cover colour would vanish: pull it toward ink.
+    val progressFill = accent?.let { if (colors.isLight) lerp(it, colors.ivory, 0.4f) else it } ?: colors.content
     Row(
         modifier
             .pressScale(press)

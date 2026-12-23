@@ -1,5 +1,16 @@
 package com.sonora.components
 
+import kotlinx.coroutines.launch
+import com.sonora.theme.SonoraMotion
+import androidx.compose.runtime.State
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import com.sonora.theme.rememberMotionEnabled
 import kotlinx.coroutines.delay
 import androidx.lifecycle.repeatOnLifecycle
@@ -14,7 +25,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -118,6 +128,12 @@ fun ArtBackdrop(
     ambient: Boolean = false,
     /** Saturated cover colour top to bottom, for pages that sit on the art. */
     vivid: Boolean = false,
+    /**
+     * Music energy 0..1 (bass and beat), read only while drawing. When
+     * given, a glow of the cover colour breathes behind the content and
+     * the art swells slightly with it.
+     */
+    energy: State<Float>? = null,
 ) {
     val art = album?.let { rememberBackdropArtwork(it) }
     val colors = LocalSonoraColors.current
@@ -137,7 +153,12 @@ fun ArtBackdrop(
             colors.obsidian
         }
     }
-    val tint by animateColorAsState(tintTarget, animationSpec = tween(600), label = "backdrop-tint")
+    // A new cover washes in rather than cutting: slow colour, eased.
+    val tint by animateColorAsState(
+        tintTarget,
+        animationSpec = tween(900, easing = SonoraMotion.EmphasisEasing),
+        label = "backdrop-tint",
+    )
     // Browsing screens breathe: the art drifts and a glow of the cover
     // colour wanders behind the glass. Read only in layers and draws.
     val drift = rememberDriftClock(enabled = ambient)
@@ -161,7 +182,18 @@ fun ArtBackdrop(
                 },
             ),
     ) {
-        Crossfade(targetState = art, animationSpec = tween(600), label = "backdrop-art") { current ->
+        // The incoming art fades in while settling from a slight zoom, so a
+        // track change reads as the colour flowing in, not a cut.
+        AnimatedContent(
+            targetState = art,
+            transitionSpec = {
+                (fadeIn(tween(900, easing = SonoraMotion.EmphasisEasing)) +
+                    scaleIn(tween(1400, easing = SonoraMotion.EmphasisEasing), initialScale = 1.08f))
+                    .togetherWith(fadeOut(tween(900, delayMillis = 200)))
+            },
+            label = "backdrop-art",
+            modifier = Modifier.fillMaxSize(),
+        ) { current ->
             if (current != null) {
                 Image(
                     bitmap = current,
@@ -173,7 +205,8 @@ fun ArtBackdrop(
                             // drift never visibly repeats; the 1.25 zoom
                             // leaves room for it without showing an edge.
                             val t = drift.floatValue
-                            val swell = 1.25f + 0.04f * sin(t * TAU / 41f)
+                            val beat = energy?.value ?: 0f
+                            val swell = 1.25f + 0.04f * sin(t * TAU / 41f) + 0.03f * beat
                             scaleX = swell
                             scaleY = swell
                             translationX = size.width * 0.035f * sin(t * TAU / 29f)
@@ -198,8 +231,33 @@ fun ArtBackdrop(
                         val radius = size.width * (0.75f + 0.12f * sin(t * TAU / 19f))
                         drawCircle(
                             Brush.radialGradient(
-                                0f to glow.copy(alpha = if (light) 0.30f else 0.26f),
+                                0f to glow.copy(alpha = if (light) 0.20f else 0.26f),
                                 1f to glow.copy(alpha = 0f),
+                                center = centre,
+                                radius = radius,
+                            ),
+                            radius = radius,
+                            center = centre,
+                        )
+                    },
+            )
+        }
+        if (energy != null) {
+            val pulseColor = accent?.let { lerp(it, Color.White, 0.25f) } ?: Color.White
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        val e = energy.value
+                        if (e <= 0.01f) return@drawBehind
+                        // Behind the cover: the light the music gives off.
+                        val centre = Offset(size.width / 2f, size.height * 0.36f)
+                        val radius = size.width * (0.62f + 0.22f * e)
+                        drawCircle(
+                            Brush.radialGradient(
+                                0f to pulseColor.copy(alpha = 0.42f * e),
+                                0.55f to pulseColor.copy(alpha = 0.14f * e),
+                                1f to pulseColor.copy(alpha = 0f),
                                 center = centre,
                                 radius = radius,
                             ),
@@ -575,4 +633,33 @@ private fun rememberDriftClock(enabled: Boolean): androidx.compose.runtime.Mutab
         }
     }
     return clock
+}
+
+/**
+ * Music energy for [ArtBackdrop]: bass and beat from the playback
+ * analyzer (about 10 updates a second), smoothed so it rises with a hit
+ * and falls away slowly, like a light that glows on a kick. Zero while
+ * paused, with nothing analysed (demo), or with system animations off.
+ */
+@Composable
+fun rememberMusicEnergy(playing: Boolean): State<Float> {
+    val level = remember { Animatable(0f) }
+    val motion = rememberMotionEnabled()
+    LaunchedEffect(playing, motion) {
+        if (!playing || !motion) {
+            level.animateTo(0f, tween(700))
+            return@LaunchedEffect
+        }
+        com.sonora.playback.PlaybackHub.bands.collect { b ->
+            val target = (b.bass * 0.75f + b.pulse * 0.6f).coerceIn(0f, 1f)
+            launch {
+                if (target > level.value) {
+                    level.animateTo(target, spring(dampingRatio = 0.9f, stiffness = 900f))
+                } else {
+                    level.animateTo(target, tween(520, easing = LinearOutSlowInEasing))
+                }
+            }
+        }
+    }
+    return level.asState()
 }

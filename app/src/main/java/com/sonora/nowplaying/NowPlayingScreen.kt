@@ -1,5 +1,6 @@
 package com.sonora.nowplaying
 
+import com.sonora.components.rememberMusicEnergy
 import com.sonora.components.likePop
 
 import androidx.compose.ui.semantics.onLongClick
@@ -413,7 +414,12 @@ fun NowPlayingScreen(
             }
             .semantics { contentDescription = "Now playing" },
     ) {
-        ArtBackdrop(album = artAlbum, accent = glassTint, vivid = true)
+        ArtBackdrop(
+            album = artAlbum,
+            accent = glassTint,
+            vivid = true,
+            energy = rememberMusicEnergy(state.isPlaying),
+        )
         val controls: @Composable (Modifier) -> Unit = { m ->
             PlayerControls(
                 state = state,

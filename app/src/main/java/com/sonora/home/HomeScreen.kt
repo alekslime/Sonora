@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import com.sonora.browse.AlbumTile
 import com.sonora.browse.SongRow
 import com.sonora.browse.SongMenuSheet
+import com.sonora.data.LibrarySort
 import com.sonora.components.CoverArt
 import com.sonora.components.EmptyState
 import com.sonora.components.HeaderIconButton
@@ -131,7 +132,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onOpenAlbum: (Album) -> Unit = {},
     onOpenSettings: () -> Unit = {},
-    onSearch: () -> Unit = onOpenLibrary,
     onOpenArtist: (String) -> Unit = {},
 ) {
     val likedKeys = LikedStore.liked
@@ -142,7 +142,10 @@ fun HomeScreen(
     val totalPlays = ListeningStats.totalPlays
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     val snapshotAlbum = remember(snapshot, albums) { snapshotAlbumOf(snapshot, albums) }
-    val shelf = remember(albums) { albums.take(12) }
+    // Newest arrivals; only when the library knows when files came in.
+    val shelf = remember(albums) {
+        if (albums.any { it.addedAt > 0L }) LibrarySort.recentlyAdded(albums).take(12) else emptyList()
+    }
     val artists = remember(albums) { LibraryIndex.of(albums).artists.sortedByDescending { it.songCount }.take(12) }
     // Recent albums first, then the rest of the library, for the grid.
     val picks = remember(recentAll, albums) {
@@ -167,8 +170,8 @@ fun HomeScreen(
             ScreenHeader(
                 title = greeting(),
                 subtitle = if (demo) "Exploring the demo library" else "${albums.size} albums on this device",
+                // Search lives in the floating bar; only Settings up here.
                 actions = {
-                    HeaderIconButton(Icons.Filled.Search, "Search library", onSearch)
                     HeaderIconButton(Icons.Filled.Settings, "Settings", onOpenSettings)
                 },
             )
@@ -253,9 +256,9 @@ fun HomeScreen(
             }
         }
         if (shelf.isNotEmpty()) {
-            item(key = "albums") {
+            item(key = "recently-added") {
                 Spacer(Modifier.height(24.dp))
-                SectionTitle("Albums", action = "Library", onAction = onOpenLibrary)
+                SectionTitle("Recently added", action = "Library", onAction = onOpenLibrary)
                 Spacer(Modifier.height(8.dp))
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = PageInset),

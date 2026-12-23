@@ -66,6 +66,9 @@ object MockLibrary {
             label = seed.label,
             tracks = buildTracks(artSeed, seed.trackCount),
             artSeed = artSeed,
+            // A stable, scrambled "added" order so the demo has a
+            // Recently added shelf that isn't just the seed list.
+            addedAt = 1_700_000_000L + artSeed % 10_000_000L,
         )
     }
 

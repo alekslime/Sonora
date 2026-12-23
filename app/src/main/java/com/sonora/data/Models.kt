@@ -33,6 +33,11 @@ data class Album(
     val artSeed: Long,
     /** Content URI string used to load embedded art; null for mock albums. */
     val artUri: String? = null,
+    /**
+     * When the album landed on the device, epoch seconds: the newest
+     * track's MediaStore DATE_ADDED. 0 when unknown (queues, snapshots).
+     */
+    val addedAt: Long = 0L,
 ) {
     val totalDurationMs: Long get() = tracks.sumOf { it.durationMs }
 

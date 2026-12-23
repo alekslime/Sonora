@@ -26,6 +26,7 @@ enum class AlbumSort(val label: String) {
     TITLE("Title"),
     ARTIST("Artist"),
     YEAR("Year"),
+    RECENT("Recently added"),
 }
 
 /** Track ordering for the Library Tracks pane. */
@@ -67,7 +68,13 @@ object LibrarySort {
         AlbumSort.YEAR -> albums.sortedWith(
             compareByDescending<Album> { it.year }.thenBy { it.title.key() },
         )
+        AlbumSort.RECENT -> recentlyAdded(albums)
     }
+
+    /** Newest additions first; ties (one import) keep title order. */
+    fun recentlyAdded(albums: List<Album>): List<Album> = albums.sortedWith(
+        compareByDescending<Album> { it.addedAt }.thenBy { it.title.key() },
+    )
 
     fun songs(entries: List<LikedEntry>, sort: SongSort): List<LikedEntry> = when (sort) {
         SongSort.TITLE -> entries.sortedBy { it.album.tracks[it.trackIndex].title.key() }
@@ -96,6 +103,20 @@ object LibrarySort {
         AlbumSort.TITLE -> initialOf(album.title)
         AlbumSort.ARTIST -> initialOf(album.artist)
         AlbumSort.YEAR -> if (album.year > 0) "${album.year / 10 * 10}s" else "----"
+        AlbumSort.RECENT -> addedSection(album.addedAt)
+    }
+
+    /** "This week", "This month", or "Mar 2025" for the scroller bubble. */
+    private fun addedSection(addedAt: Long): String {
+        if (addedAt <= 0L) return "----"
+        val days = (System.currentTimeMillis() / 1000 - addedAt) / 86_400L
+        return when {
+            days < 7 -> "This week"
+            days < 31 -> "This month"
+            else -> java.time.Instant.ofEpochSecond(addedAt)
+                .atZone(java.time.ZoneId.systemDefault())
+                .format(java.time.format.DateTimeFormatter.ofPattern("MMM yyyy"))
+        }
     }
 
     fun songSection(entry: LikedEntry, sort: SongSort): String = when (sort) {

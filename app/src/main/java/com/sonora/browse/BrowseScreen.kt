@@ -66,6 +66,8 @@ import com.sonora.components.EmptyState
 import com.sonora.components.FastScroller
 import com.sonora.components.HeaderIconButton
 import com.sonora.components.PageInset
+import com.sonora.components.SectionTitle
+import com.sonora.data.ArtistEntry
 
 import com.sonora.components.PillTabs
 import com.sonora.components.PlayShuffleButtons
@@ -138,6 +140,12 @@ fun BrowseScreen(
     var pane by rememberSaveable { mutableStateOf(LibraryPane.TRACKS) }
     var naming by rememberSaveable { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<LikedEntry?>(null) }
+    // While a query is typed the tabs gain "Top" (null): grouped results
+    // across the library. Picking a tab narrows to that pane.
+    var searchPane by rememberSaveable { mutableStateOf<LibraryPane?>(null) }
+    val searching = query.isNotBlank()
+    LaunchedEffect(searching) { if (!searching) searchPane = null }
+    val shown: LibraryPane? = if (searching) searchPane else pane
     val songCount = remember(albums) { LibraryIndex.of(albums).entries.size }
 
     // Derived lists are memoised per input: typing, sorting or a track
@@ -172,7 +180,7 @@ fun BrowseScreen(
     val searchFocus = remember { FocusRequester() }
     LaunchedEffect(searchRequest) {
         if (searchRequest > 0) {
-            pane = LibraryPane.TRACKS
+            searchPane = null
             runCatching { searchFocus.requestFocus() }
         }
     }
@@ -212,25 +220,50 @@ fun BrowseScreen(
             SearchField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = when (pane) {
-                    LibraryPane.TRACKS -> "Search songs, artists, albums"
-                    LibraryPane.ALBUMS -> "Search albums or artists"
-                    LibraryPane.ARTISTS -> "Search artists"
-                    LibraryPane.PLAYLISTS -> "Search playlists"
-                },
+                placeholder = "Search songs, albums, artists",
                 modifier = Modifier.padding(horizontal = PageInset, vertical = 4.dp),
                 focusRequester = searchFocus,
             )
             Spacer(Modifier.height(8.dp))
-            PillTabs(
-                entries = LibraryPane.entries,
-                selected = pane,
-                label = { it.label },
-                onSelect = { pane = it },
-            )
+            if (searching) {
+                PillTabs(
+                    entries = listOf<LibraryPane?>(null) + LibraryPane.entries,
+                    selected = searchPane,
+                    label = { it?.label ?: "Top" },
+                    onSelect = { picked ->
+                        searchPane = picked
+                        if (picked != null) pane = picked
+                    },
+                )
+            } else {
+                PillTabs(
+                    entries = LibraryPane.entries,
+                    selected = pane,
+                    label = { it.label },
+                    onSelect = { pane = it },
+                )
+            }
             Spacer(Modifier.height(4.dp))
 
-            when (pane) {
+            when (shown) {
+                null -> GroupedResults(
+                    query = query,
+                    songs = visibleSongs,
+                    albums = visibleAlbums,
+                    artists = visibleArtists,
+                    playlists = playlists,
+                    library = albums,
+                    sessionKey = sessionKey,
+                    onPlaySong = onPlaySong,
+                    onMore = { menuFor = it },
+                    onOpenAlbum = onOpenAlbum,
+                    onOpenArtist = onOpenArtist,
+                    onOpenPlaylist = onOpenPlaylist,
+                    onSeeAll = { target ->
+                        searchPane = target
+                        pane = target
+                    },
+                )
                 LibraryPane.TRACKS -> {
                     PaneToolbar(count = countLabel(visibleSongs.size, "song", "songs")) {
                         SortMenu(SongSort.entries, songSort, { it.label }, { songSort = it })
@@ -287,6 +320,7 @@ fun BrowseScreen(
                     if (visibleAlbums.isEmpty()) {
                         NoMatches(query, "No albums yet.")
                     } else if (grid) {
+                        Box(Modifier.fillMaxSize()) {
                         LazyVerticalGrid(
                             state = albumsGridState,
                             columns = GridCells.Adaptive(150.dp),
@@ -298,6 +332,10 @@ fun BrowseScreen(
                             items(visibleAlbums, key = { it.id }, contentType = { "album" }) { album ->
                                 AlbumTile(album = album, onOpen = { onOpenAlbum(album) })
                             }
+                        }
+                        FastScroller(gridState = albumsGridState, sectionFor = {
+                            visibleAlbums.getOrNull(it)?.let { album -> LibrarySort.albumSection(album, sort) } ?: ""
+                        })
                         }
                     } else {
                         Box(Modifier.fillMaxSize()) {
@@ -397,6 +435,114 @@ fun BrowseScreen(
 }
 
 private fun countLabel(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
+
+/**
+ * Match rank for search: whole-text prefix first, then a word that
+ * starts with the query, then anywhere. Stable sorts keep the pane's
+ * own order inside each rank.
+ */
+private fun matchRank(text: String, query: String): Int {
+    val q = query.trim()
+    return when {
+        text.startsWith(q, ignoreCase = true) -> 0
+        text.split(' ', '-', '(', '/').any { it.startsWith(q, ignoreCase = true) } -> 1
+        else -> 2
+    }
+}
+
+/**
+ * "Top" search results: a few of the best songs, albums, artists and
+ * playlists for the query, each section with See all into its pane.
+ */
+@Composable
+private fun GroupedResults(
+    query: String,
+    songs: List<LikedEntry>,
+    albums: List<Album>,
+    artists: List<ArtistEntry>,
+    playlists: List<Playlist>,
+    library: List<Album>,
+    sessionKey: String?,
+    onPlaySong: (LikedEntry, List<LikedEntry>) -> Unit,
+    onMore: (LikedEntry) -> Unit,
+    onOpenAlbum: (Album) -> Unit,
+    onOpenArtist: (String) -> Unit,
+    onOpenPlaylist: (String) -> Unit,
+    onSeeAll: (LibraryPane) -> Unit,
+) {
+    val topSongs = remember(songs, query) {
+        songs.sortedBy { matchRank(it.album.tracks[it.trackIndex].title, query) }
+    }
+    val topAlbums = remember(albums, query) { albums.sortedBy { matchRank(it.title, query) } }
+    val topArtists = remember(artists, query) { artists.sortedBy { matchRank(it.name, query) } }
+    if (songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()) {
+        NoMatches(query, "")
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 16.dp + LocalChromeInset.current),
+    ) {
+        fun header(key: String, title: String, total: Int, shownCount: Int, pane: LibraryPane) {
+            item(key = "h-$key") {
+                Spacer(Modifier.height(12.dp))
+                SectionTitle(
+                    title,
+                    action = if (total > shownCount) "See all $total" else null,
+                    onAction = { onSeeAll(pane) },
+                )
+                Spacer(Modifier.height(2.dp))
+            }
+        }
+        val rowPad = Modifier.padding(horizontal = PageInset)
+        if (topArtists.isNotEmpty()) {
+            val shownArtists = topArtists.take(3)
+            header("artists", "Artists", topArtists.size, shownArtists.size, LibraryPane.ARTISTS)
+            items(shownArtists, key = { "a-${it.name}" }) { artist ->
+                Box(rowPad) {
+                    ArtistRow(
+                        name = artist.name,
+                        subtitle = countLabel(artist.songCount, "song", "songs"),
+                        album = artist.albums.first(),
+                        onOpen = { onOpenArtist(artist.name) },
+                    )
+                }
+            }
+        }
+        if (topSongs.isNotEmpty()) {
+            val shownSongs = topSongs.take(5)
+            header("songs", "Songs", topSongs.size, shownSongs.size, LibraryPane.TRACKS)
+            items(shownSongs, key = { "s-${it.album.id}#${it.trackIndex}" }) { entry ->
+                val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
+                SongRow(
+                    entry = entry,
+                    onPlay = { onPlaySong(entry, topSongs) },
+                    modifier = rowPad,
+                    liked = LikedStore.isLiked(key),
+                    nowPlaying = key == sessionKey,
+                    subtitle = "${artistOf(entry)} · ${entry.album.title}",
+                    onMore = { onMore(entry) },
+                )
+            }
+        }
+        if (topAlbums.isNotEmpty()) {
+            val shownAlbums = topAlbums.take(4)
+            header("albums", "Albums", topAlbums.size, shownAlbums.size, LibraryPane.ALBUMS)
+            items(shownAlbums, key = { "al-${it.id}" }) { album ->
+                Box(rowPad) { AlbumRow(album = album, onOpen = { onOpenAlbum(album) }) }
+            }
+        }
+        if (playlists.isNotEmpty()) {
+            val shownLists = playlists.take(3)
+            header("playlists", "Playlists", playlists.size, shownLists.size, LibraryPane.PLAYLISTS)
+            items(shownLists, key = { "p-${it.id}" }) { playlist ->
+                Box(rowPad) {
+                    PlaylistRow(playlist = playlist, albums = library, onOpen = { onOpenPlaylist(playlist.id) })
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun DemoExitChip(onExitDemo: () -> Unit) {

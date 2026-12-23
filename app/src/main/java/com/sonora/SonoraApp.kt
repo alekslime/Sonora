@@ -591,7 +591,6 @@ fun SonoraApp() {
                                 onOpenAlbum = { push(Destination.Detail(it.id)) },
                                 onOpenSettings = { settingsOpen = true },
                                 onOpenArtist = { push(Destination.ArtistPage(it)) },
-                                onSearch = ::openSearch,
                             )
                             Destination.Browse -> BrowseScreen(
                                 albums = libraryAlbums,

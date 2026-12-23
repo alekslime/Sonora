@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -44,6 +45,39 @@ fun BoxScope.FastScroller(
     sectionFor: (Int) -> String,
     modifier: Modifier = Modifier,
 ) {
+    FastScrollerRail(
+        total = { listState.layoutInfo.totalItemsCount },
+        first = { listState.firstVisibleItemIndex },
+        scrollTo = { listState.scrollToItem(it) },
+        sectionFor = sectionFor,
+        modifier = modifier,
+    )
+}
+
+/** The same rail for grids (the album grid). */
+@Composable
+fun BoxScope.FastScroller(
+    gridState: LazyGridState,
+    sectionFor: (Int) -> String,
+    modifier: Modifier = Modifier,
+) {
+    FastScrollerRail(
+        total = { gridState.layoutInfo.totalItemsCount },
+        first = { gridState.firstVisibleItemIndex },
+        scrollTo = { gridState.scrollToItem(it) },
+        sectionFor = sectionFor,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun BoxScope.FastScrollerRail(
+    total: () -> Int,
+    first: () -> Int,
+    scrollTo: suspend (Int) -> Unit,
+    sectionFor: (Int) -> String,
+    modifier: Modifier,
+) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val scope = rememberCoroutineScope()
@@ -56,16 +90,16 @@ fun BoxScope.FastScroller(
             .padding(bottom = LocalChromeInset.current)
             .width(40.dp),
     ) {
-        val total = listState.layoutInfo.totalItemsCount
+        val total = total()
         if (total <= 8) return@BoxWithConstraints
         val heightPx = with(density) { maxHeight.toPx() }
         fun jumpTo(yPx: Float) {
             val fraction = (yPx / heightPx).coerceIn(0f, 1f)
             scope.launch {
-                listState.scrollToItem((fraction * total).toInt().coerceIn(0, total - 1))
+                scrollTo((fraction * total).toInt().coerceIn(0, total - 1))
             }
         }
-        val first = listState.firstVisibleItemIndex
+        val first = first()
         val fraction = if (total <= 1) 0f else (first.toFloat() / (total - 1)).coerceIn(0f, 1f)
         val thumbPx = with(density) { 56.dp.toPx() }
         Box(

@@ -29,6 +29,8 @@ data class AudioRow(
     val trackTag: Int,
     val durationMs: Long,
     val uri: String,
+    /** MediaStore DATE_ADDED, epoch seconds; 0 when missing. */
+    val dateAdded: Long = 0L,
 )
 
 /**
@@ -67,6 +69,7 @@ object MediaLibrary {
                     },
                     artSeed = albumId,
                     artUri = ordered.first().uri,
+                    addedAt = ordered.maxOf { it.dateAdded },
                 )
             }
             .sortedWith(compareBy({ it.artist }, { it.title }))
@@ -104,6 +107,7 @@ object MediaLibrary {
             MediaStore.Audio.Media.YEAR,
             MediaStore.Audio.Media.TRACK,
             MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.DATE_ADDED,
         )
         val rows = mutableListOf<AudioRow>()
         val cursor: Cursor = contentResolver.query(
@@ -122,6 +126,7 @@ object MediaLibrary {
             val yearCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
             val trackCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
             val durationCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val addedCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
             while (it.moveToNext()) {
                 val id = it.getLong(idCol)
                 rows += AudioRow(
@@ -134,6 +139,7 @@ object MediaLibrary {
                     trackTag = it.getInt(trackCol),
                     durationMs = it.getLong(durationCol),
                     uri = ContentUris.withAppendedId(uri, id).toString(),
+                    dateAdded = it.getLong(addedCol),
                 )
             }
         }

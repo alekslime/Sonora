@@ -146,7 +146,7 @@ fun SearchField(
             .height(48.dp)
             .clip(CircleShape)
             .background(glassFill())
-            .padding(start = 16.dp, end = 4.dp),
+            .padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Search, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(20.dp))
@@ -172,7 +172,7 @@ fun SearchField(
         if (value.isNotEmpty()) {
             Box(
                 Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = "Clear search") { onValueChange("") },
                 contentAlignment = Alignment.Center,
@@ -180,7 +180,7 @@ fun SearchField(
                 Icon(Icons.Filled.Close, contentDescription = "Clear search", tint = colors.ivoryDim, modifier = Modifier.size(18.dp))
             }
         } else {
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(14.dp))
         }
     }
 }

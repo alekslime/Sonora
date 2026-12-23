@@ -813,7 +813,7 @@ private fun PlayerControls(
                         },
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(2.dp))
             SmallGlassButton(description = "More options", onClick = onOpenOptions) {
                 Icon(Icons.Filled.MoreHoriz, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
             }
@@ -848,19 +848,27 @@ private fun PlayerControls(
 @Composable
 private fun SmallGlassButton(description: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
     val tick = rememberTapTick()
+    // 48dp touch target around a 40dp glass disc.
     Box(
         Modifier
-            .size(40.dp)
+            .size(48.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.18f))
             .clickable(role = Role.Button, onClickLabel = description) { tick(); onClick() }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { icon() }
+    ) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center,
+        ) { icon() }
+    }
 }
 
-private fun formatBadge(format: TrackFormat?): String {
-    if (format == null) return "Lossless"
+private fun formatBadge(format: TrackFormat?): String? {
+    if (format == null || format.codec.isBlank()) return null
     return when (format.codec.uppercase()) {
         "FLAC", "ALAC", "WAV" -> "Lossless"
         else -> format.codec.uppercase()
@@ -868,7 +876,7 @@ private fun formatBadge(format: TrackFormat?): String {
 }
 
 @Composable
-private fun TimeRow(state: NowPlayingState, badge: String, modifier: Modifier = Modifier) {
+private fun TimeRow(state: NowPlayingState, badge: String?, modifier: Modifier = Modifier) {
     val type = LocalSonoraTypography.current
     val colors = LocalSonoraColors.current
     val scale = rememberSonoraScale()
@@ -880,19 +888,21 @@ private fun TimeRow(state: NowPlayingState, badge: String, modifier: Modifier = 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(elapsedMs.toMinSec(), style = timeStyle, color = colors.content.copy(alpha = 0.6f))
         Spacer(Modifier.weight(1f))
-        Icon(
-            Icons.Filled.GraphicEq,
-            contentDescription = null,
-            tint = colors.content.copy(alpha = 0.6f),
-            modifier = Modifier.size(14.dp),
-        )
-        Spacer(Modifier.width(4.dp))
-        Text(
-            badge,
-            style = type.caption.copy(fontSize = (12.0f * scale).sp, fontWeight = FontWeight.Medium),
-            color = colors.content.copy(alpha = 0.6f),
-        )
-        Spacer(Modifier.weight(1f))
+        if (badge != null) {
+            Icon(
+                Icons.Filled.GraphicEq,
+                contentDescription = null,
+                tint = colors.content.copy(alpha = 0.6f),
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                badge,
+                style = type.caption.copy(fontSize = (12.0f * scale).sp, fontWeight = FontWeight.Medium),
+                color = colors.content.copy(alpha = 0.6f),
+            )
+            Spacer(Modifier.weight(1f))
+        }
         Text(
             "-${(durationMs - elapsedMs).coerceAtLeast(0L).toMinSec()}",
             style = timeStyle,
@@ -996,7 +1006,11 @@ private fun ObsidianSeekBar(
     }
 }
 
-/** Rewind, play/pause and forward as bare white glyphs, Apple-style. */
+/**
+ * Shuffle, previous, play/pause, next and repeat as bare white glyphs.
+ * Shuffle and repeat sit at the ends, dimmed when off and marked with a
+ * dot when on, so the commonest modes are one tap away.
+ */
 @Composable
 private fun TransportRow(state: NowPlayingState, modifier: Modifier = Modifier) {
     val motion = rememberMotionEnabled()
@@ -1014,15 +1028,22 @@ private fun TransportRow(state: NowPlayingState, modifier: Modifier = Modifier) 
                 }
                 true
             },
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphButton(description = "Previous track", size = 72.dp, onClick = { state.prev() }) {
-            Icon(Icons.Filled.FastRewind, contentDescription = null, tint = Color.White, modifier = Modifier.size(46.dp))
+        ModeButton(
+            icon = Icons.Filled.Shuffle,
+            description = "Shuffle",
+            stateLabel = if (state.shuffle) "On" else "Off",
+            active = state.shuffle,
+            onClick = { state.toggleShuffle() },
+        )
+        GlyphButton(description = "Previous track", size = 64.dp, onClick = { state.prev() }) {
+            Icon(Icons.Filled.FastRewind, contentDescription = null, tint = Color.White, modifier = Modifier.size(42.dp))
         }
         GlyphButton(
             description = if (state.isPlaying) "Pause" else "Play",
-            size = 88.dp,
+            size = 80.dp,
             onClick = { state.toggle() },
         ) {
             Crossfade(
@@ -1034,12 +1055,57 @@ private fun TransportRow(state: NowPlayingState, modifier: Modifier = Modifier) 
                     if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(64.dp),
+                    modifier = Modifier.size(60.dp),
                 )
             }
         }
-        GlyphButton(description = "Next track", size = 72.dp, onClick = { state.next() }) {
-            Icon(Icons.Filled.FastForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(46.dp))
+        GlyphButton(description = "Next track", size = 64.dp, onClick = { state.next() }) {
+            Icon(Icons.Filled.FastForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(42.dp))
+        }
+        ModeButton(
+            icon = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+            description = "Repeat",
+            stateLabel = when (state.repeatMode) {
+                RepeatMode.OFF -> "Off"
+                RepeatMode.ALL -> "All"
+                RepeatMode.ONE -> "One"
+            },
+            active = state.repeatMode != RepeatMode.OFF,
+            onClick = { state.cycleRepeat() },
+        )
+    }
+}
+
+/** Shuffle or repeat toggle at the ends of the transport. */
+@Composable
+private fun ModeButton(
+    icon: ImageVector,
+    description: String,
+    stateLabel: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val tint by animateColorAsState(
+        if (active) Color.White else Color.White.copy(alpha = 0.5f),
+        label = "mode-tint",
+    )
+    val dot by animateFloatAsState(if (active) 1f else 0f, label = "mode-dot")
+    GlyphButton(
+        description = description,
+        size = 48.dp,
+        onClick = onClick,
+        stateLabel = stateLabel,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            Box(
+                Modifier
+                    .offset(y = 16.dp)
+                    .size(4.dp)
+                    .graphicsLayer { alpha = dot }
+                    .clip(CircleShape)
+                    .background(Color.White),
+            )
         }
     }
 }
@@ -1050,6 +1116,7 @@ private fun GlyphButton(
     description: String,
     size: Dp,
     onClick: () -> Unit,
+    stateLabel: String? = null,
     content: @Composable () -> Unit,
 ) {
     val tick = rememberTapTick()
@@ -1072,7 +1139,10 @@ private fun GlyphButton(
                 tick()
                 onClick()
             }
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+                if (stateLabel != null) stateDescription = stateLabel
+            },
         contentAlignment = Alignment.Center,
     ) { content() }
 }

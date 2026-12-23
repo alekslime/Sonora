@@ -202,7 +202,7 @@ private fun UnlikeButton(title: String, onClick: () -> Unit) {
     val tick = rememberTapTick()
     Box(
         Modifier
-            .size(44.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClickLabel = "Unlike $title") { tick(); onClick() }
             .semantics { contentDescription = "Unlike $title" },

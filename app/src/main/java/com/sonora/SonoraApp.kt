@@ -1,5 +1,11 @@
 package com.sonora
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.core.animateFloatAsState
 import com.sonora.components.rememberMusicEnergy
 import com.sonora.nowplaying.LocalNowPlaying
 import com.sonora.components.LocalSharedScope
@@ -642,6 +648,7 @@ fun SonoraApp() {
                 }
                 val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 val chromeInset = if (showChrome) chromeHeight(session != null) + navBottom else 0.dp
+                val topFadeHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp
                 val rootTab = when (stack.first()) {
                     Destination.Browse -> HomeTab.LIBRARY
                     Destination.Liked -> HomeTab.LIKED
@@ -682,6 +689,10 @@ fun SonoraApp() {
                        Box(
                            Modifier
                                .fillMaxSize()
+                               // Tab pages melt into the backdrop under the
+                               // status bar instead of scrolling hard into it.
+                               // Art pages keep their hero up to the edge.
+                               .then(if (destination.isTab) Modifier.topFade(topFadeHeight) else Modifier)
                                .graphicsLayer {
                                    val p = if (destination == backSwipe) backProgress.value else 0f
                                    if (p > 0f) {
@@ -861,6 +872,29 @@ fun SonoraApp() {
                       }
                     }
                           }
+                        // Shade under the floating bar: content sinks into
+                        // dark as it scrolls beneath the glass. Below the
+                        // chrome, outside the haze, so the glass stays clear.
+                        val shadeAlpha by animateFloatAsState(
+                            if (showChrome) 1f else 0f,
+                            tween(SonoraMotion.SCREEN_MILLIS),
+                            label = "bottom-shade",
+                        )
+                        val shade = if (colors.isLight) colors.abyss else Color.Black
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(chromeHeight(session != null) + navBottom + 56.dp)
+                                .graphicsLayer { alpha = shadeAlpha }
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to shade.copy(alpha = 0f),
+                                        0.45f to shade.copy(alpha = if (colors.isLight) 0.45f else 0.38f),
+                                        1f to shade.copy(alpha = if (colors.isLight) 0.85f else 0.82f),
+                                    ),
+                                ),
+                        )
                         val miniSession = session
                         AnimatedVisibility(
                             visible = showChrome,
@@ -940,3 +974,24 @@ fun SonoraApp() {
         }
     }
 }
+
+/**
+ * Fades the content to transparent over the top [height]: an alpha mask,
+ * not a colour, so whatever sits behind (the backdrop) shows through.
+ */
+private fun Modifier.topFade(height: androidx.compose.ui.unit.Dp): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val h = height.toPx().coerceAtMost(size.height)
+        drawRect(
+            Brush.verticalGradient(
+                0f to Color.Transparent,
+                1f to Color.Black,
+                startY = 0f,
+                endY = h,
+            ),
+            size = androidx.compose.ui.geometry.Size(size.width, h),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }

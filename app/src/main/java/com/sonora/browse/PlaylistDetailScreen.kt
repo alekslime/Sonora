@@ -1,5 +1,6 @@
 package com.sonora.browse
 
+import com.sonora.detail.heroParallax
 import com.sonora.detail.ArtPageTopBar
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.sonora.detail.heroFade
@@ -134,6 +135,7 @@ fun PlaylistDetailScreen(
                         shape = RectangleShape,
                         modifier = Modifier
                             .matchParentSize()
+                            .heroParallax(listState)
                             .heroFade(0.5f),
                     )
                     Column(

@@ -1,5 +1,6 @@
 package com.sonora.browse
 
+import com.sonora.components.sharedAlbumArt
 import com.sonora.theme.SonoraMotion
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideOutHorizontally
@@ -796,7 +797,7 @@ private fun AlbumRow(album: Album, onOpen: () -> Unit) {
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CoverArt(art = art, fallbackLetter = "", modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)))
+        CoverArt(art = art, fallbackLetter = "", modifier = Modifier.sharedAlbumArt(album.id, RoundedCornerShape(8.dp)).size(56.dp).clip(RoundedCornerShape(8.dp)))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -835,6 +836,7 @@ fun AlbumTile(album: Album, onOpen: () -> Unit, modifier: Modifier = Modifier) {
             art = art,
             fallbackLetter = "",
             modifier = Modifier
+                .sharedAlbumArt(album.id, TileShape)
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(TileShape),

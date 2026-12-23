@@ -115,6 +115,7 @@ fun ArtistDetailScreen(
                     description = "Artwork for ${entry.name}",
                     modifier = Modifier.aspectRatio(0.95f),
                     fadeFrom = 0.6f,
+                    listState = listState,
                 ) {
                     Row(
                         Modifier

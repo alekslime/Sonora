@@ -1,5 +1,9 @@
 package com.sonora
 
+import com.sonora.components.LocalSharedScope
+import com.sonora.components.LocalNavScope
+import com.sonora.components.LocalSharedArtEnabled
+
 import com.sonora.theme.SonoraColors
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.mutableIntStateOf
@@ -680,6 +684,11 @@ fun SonoraApp() {
                                    }
                                },
                        ) {
+                        CompositionLocalProvider(
+                            LocalSharedScope provides this@SharedTransitionLayout,
+                            LocalNavScope provides this@AnimatedContent,
+                            LocalSharedArtEnabled provides !predictivePop,
+                        ) {
                         when (destination) {
                             Destination.Home -> HomeScreen(
                                 albums = libraryAlbums,
@@ -829,6 +838,7 @@ fun SonoraApp() {
                                 )
                                 }
                             }
+                        }
                         }
                        }
                       }

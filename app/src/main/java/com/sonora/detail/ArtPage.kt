@@ -1,10 +1,13 @@
 package com.sonora.detail
 
+import android.os.Build
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.RectangleShape
+import com.sonora.components.sharedAlbumArt
 import com.sonora.components.likePop
 
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
@@ -97,7 +100,10 @@ fun ArtPageScene(
 /**
  * Edge-to-edge artwork from the very top of the page, faded out at the
  * bottom into the blurred copy behind it. [overlay] draws on the faded
- * part (titles, play button).
+ * part (titles, play button). With [listState] (the hero being item 0)
+ * the art drifts at half the scroll speed, blurs and fades as it leaves,
+ * and the overlay fades out a little ahead of it. [sharedAlbumId] makes
+ * the art the landing spot for a cover flying in from a tile.
  */
 @Composable
 fun ArtPageHero(
@@ -105,6 +111,8 @@ fun ArtPageHero(
     description: String,
     modifier: Modifier = Modifier,
     fadeFrom: Float = 0.55f,
+    listState: LazyListState? = null,
+    sharedAlbumId: String? = null,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(modifier.fillMaxWidth()) {
@@ -113,11 +121,53 @@ fun ArtPageHero(
             fallbackLetter = "",
             contentDescription = description,
             modifier = Modifier
+                .then(if (sharedAlbumId != null) Modifier.sharedAlbumArt(sharedAlbumId, RectangleShape) else Modifier)
                 .matchParentSize()
+                .then(if (listState != null) Modifier.heroParallax(listState) else Modifier)
                 .heroFade(fadeFrom),
         )
-        overlay()
+        Box(
+            Modifier
+                .matchParentSize()
+                .then(if (listState != null) Modifier.heroOverlayScroll(listState) else Modifier),
+        ) {
+            overlay()
+        }
     }
+}
+
+/** How far item 0 (the hero) has scrolled away, 0..1 of its own height. */
+private fun LazyListState.heroScrollFraction(height: Float): Float = when {
+    height <= 0f -> 0f
+    firstVisibleItemIndex > 0 -> 1f
+    else -> (firstVisibleItemScrollOffset / height).coerceIn(0f, 1f)
+}
+
+/**
+ * Scroll-linked hero: drifts down against the scroll (so it leaves at
+ * half speed), swells very slightly, blurs on Android 12+ and fades.
+ * Everything is read inside the layer, so scrolling never recomposes.
+ */
+fun Modifier.heroParallax(listState: LazyListState): Modifier = graphicsLayer {
+    val f = listState.heroScrollFraction(size.height)
+    if (f <= 0f) return@graphicsLayer
+    translationY = listState.firstVisibleItemScrollOffset * 0.5f
+    val swell = 1f + 0.05f * f
+    scaleX = swell
+    scaleY = swell
+    alpha = 1f - 0.75f * f
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val r = 28f * f
+        renderEffect = if (r > 0.5f) BlurEffect(r, r, TileMode.Clamp) else null
+    }
+}
+
+/** The hero's titles: rise a little and fade out in the first ~40% of the scroll. */
+fun Modifier.heroOverlayScroll(listState: LazyListState): Modifier = graphicsLayer {
+    val f = listState.heroScrollFraction(size.height)
+    if (f <= 0f) return@graphicsLayer
+    translationY = listState.firstVisibleItemScrollOffset * 0.25f
+    alpha = (1f - f / 0.4f).coerceIn(0f, 1f)
 }
 
 /** Fades whatever it is applied to out toward the bottom, from [from]. */
@@ -140,18 +190,24 @@ fun Modifier.heroFade(from: Float = 0.55f): Modifier = this
 fun BoxScope.ArtPageTopBar(listState: LazyListState, title: String, accent: Color?) {
     val type = LocalSonoraTypography.current
     val density = LocalDensity.current
-    val threshold = with(density) { 260.dp.toPx() }
-    val shown by remember(listState) {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > threshold }
+    // The bar comes in over the last stretch of the hero's exit, tied to
+    // the scroll: half a flick shows half a bar, and the title rises into
+    // place rather than popping in.
+    val start = with(density) { 200.dp.toPx() }
+    val span = with(density) { 90.dp.toPx() }
+    val rise = with(density) { 10.dp.toPx() }
+    fun progress(): Float = when {
+        listState.firstVisibleItemIndex > 0 -> 1f
+        else -> ((listState.firstVisibleItemScrollOffset - start) / span).coerceIn(0f, 1f)
     }
-    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(220), label = "art-top-bar")
+    val shown by remember(listState) { derivedStateOf { progress() > 0f } }
     val wash = accent?.let { lerp(it, Color.Black, 0.62f) } ?: Color(0xFF16161C)
-    if (alpha > 0f) {
+    if (shown) {
         Box(
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .graphicsLayer { this.alpha = alpha }
+                .graphicsLayer { this.alpha = progress() }
                 .background(Brush.verticalGradient(0f to wash, 0.7f to wash.copy(alpha = 0.92f), 1f to wash.copy(alpha = 0f)))
                 .statusBarsPadding()
                 .height(72.dp)
@@ -164,7 +220,9 @@ fun BoxScope.ArtPageTopBar(listState: LazyListState, title: String, accent: Colo
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier
+                    .padding(bottom = 8.dp)
+                    .graphicsLayer { translationY = (1f - progress()) * rise },
             )
         }
     }

@@ -109,6 +109,8 @@ fun AlbumDetailScreen(
                     description = "Cover art for ${album.title}",
                     modifier = Modifier.aspectRatio(0.92f),
                     fadeFrom = 0.5f,
+                    listState = listState,
+                    sharedAlbumId = album.id,
                 ) {
                     Column(
                         Modifier

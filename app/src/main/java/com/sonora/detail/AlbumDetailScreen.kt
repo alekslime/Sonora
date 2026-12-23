@@ -107,7 +107,7 @@ fun AlbumDetailScreen(
                 ArtPageHero(
                     art = art,
                     description = "Cover art for ${album.title}",
-                    modifier = Modifier.aspectRatio(0.92f),
+                    modifier = Modifier.heroSize(0.92f),
                     fadeFrom = 0.5f,
                     listState = listState,
                     sharedAlbumId = album.id,

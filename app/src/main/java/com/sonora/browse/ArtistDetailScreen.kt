@@ -1,5 +1,6 @@
 package com.sonora.browse
 
+import com.sonora.detail.heroSize
 import com.sonora.detail.ArtPageTopBar
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
@@ -113,7 +114,7 @@ fun ArtistDetailScreen(
                 ArtPageHero(
                     art = art,
                     description = "Artwork for ${entry.name}",
-                    modifier = Modifier.aspectRatio(0.95f),
+                    modifier = Modifier.heroSize(0.95f),
                     fadeFrom = 0.6f,
                     listState = listState,
                 ) {

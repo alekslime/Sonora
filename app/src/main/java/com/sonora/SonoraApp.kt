@@ -960,6 +960,8 @@ fun SonoraApp() {
                             onClose = { studioOpen = false },
                             sourceLabel = if (isDemo) "Demo library" else "On-device library",
                             formatLine = format?.displayLine,
+                            album = shellArt,
+                            accent = shellAccent,
                         )
                     }
                     if (liquidOpen) {

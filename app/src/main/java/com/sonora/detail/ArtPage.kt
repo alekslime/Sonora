@@ -1,5 +1,6 @@
 package com.sonora.detail
 
+import androidx.compose.ui.layout.layout
 import com.sonora.components.EdgeRowGlassPress
 import android.os.Build
 import androidx.compose.ui.graphics.TileMode
@@ -409,5 +410,23 @@ fun ArtSectionTitle(text: String, modifier: Modifier = Modifier, onClick: (() ->
                 modifier = Modifier.size(22.dp),
             )
         }
+    }
+}
+
+/**
+ * Hero size: full width at [aspect] (width / height), but never taller
+ * than [maxScreenFraction] of the screen, so in landscape and on tablets
+ * the songs start on the first screen instead of after a wall of cover.
+ * The art crops to fit.
+ */
+@Composable
+fun Modifier.heroSize(aspect: Float, maxScreenFraction: Float = 0.62f): Modifier {
+    val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val cap = with(LocalDensity.current) { (screenH * maxScreenFraction).dp.roundToPx() }
+    return this.layout { measurable, constraints ->
+        val w = constraints.maxWidth
+        val h = minOf((w / aspect).toInt(), cap)
+        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
+        layout(w, h) { placeable.place(0, 0) }
     }
 }

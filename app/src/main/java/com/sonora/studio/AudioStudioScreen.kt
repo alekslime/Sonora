@@ -2,62 +2,67 @@ package com.sonora.studio
 
 import android.media.AudioManager
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Speaker
+import androidx.compose.material.icons.filled.SwipeUp
+import androidx.compose.material.icons.filled.Animation
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.AllInclusive
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.sonora.components.ArtBackdrop
+import com.sonora.components.GlassEqualizer
+import com.sonora.components.GlassPills
+import com.sonora.components.GlassSegmented
+import com.sonora.components.GlassSlider
+import com.sonora.components.GlassSwitch
+import com.sonora.components.HeaderIconButton
+import com.sonora.components.LocalGlassTint
+import com.sonora.components.SheetDivider
+import com.sonora.components.SheetGroup
+import com.sonora.components.SheetRow
+import com.sonora.data.Album
 import com.sonora.gesture.GestureConfig
 import com.sonora.gesture.GestureConfigStore
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
-import com.sonora.theme.SonoraShapes
 
 /**
- * M4 Audio Studio overlay: ten-band EQ, presets, preamp, ReplayGain,
- * gapless/crossfade, output-route readout and gesture preferences.
- * Every setting drives the M6 background engine live.
+ * Audio Studio: ten-band EQ, presets, preamp, ReplayGain,
+ * gapless/crossfade, output readout and gesture preferences, in the
+ * app's liquid glass. It sits on the playing cover like the rest of the
+ * app; every setting drives the background engine live.
  */
 @Composable
 fun AudioStudioScreen(
@@ -65,466 +70,268 @@ fun AudioStudioScreen(
     sourceLabel: String,
     formatLine: String?,
     modifier: Modifier = Modifier,
+    /** The playing song's album, for the backdrop; null shows the canvas. */
+    album: Album? = null,
+    accent: Color? = null,
 ) {
     val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
     BackHandler(onBack = onClose)
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.obsidian, colors.abyss)))
-            .systemBarsPadding(),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, end = 20.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onClose) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close Audio Studio", tint = colors.ivory)
+    androidx.compose.runtime.CompositionLocalProvider(LocalGlassTint provides accent) {
+        Box(modifier.fillMaxSize()) {
+            ArtBackdrop(album = album, accent = accent, ambient = true)
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // Cap the width so the cards don't stretch across a tablet.
+                Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 20.dp, top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HeaderIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            description = "Close Audio Studio",
+                            onClick = onClose,
+                        )
+                    }
+                    Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
+                        Text("Audio Studio", style = type.display, color = colors.ivory)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            formatLine ?: "Every setting shapes the playing audio live",
+                            style = type.caption,
+                            color = colors.ivoryDim,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    EqualizerSection()
+                    Spacer(Modifier.height(20.dp))
+                    LevelSection()
+                    Spacer(Modifier.height(20.dp))
+                    PlaybackSection()
+                    Spacer(Modifier.height(20.dp))
+                    OutputSection(sourceLabel = sourceLabel, formatLine = formatLine)
+                    Spacer(Modifier.height(20.dp))
+                    GestureSection()
+                    Spacer(Modifier.height(20.dp))
+                    Text(
+                        "Changes apply instantly and are kept for next time.",
+                        style = type.caption,
+                        color = colors.ivoryFaint,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 32.dp),
+                    )
+                }
             }
-            Spacer(Modifier.width(4.dp))
-            Text("Audio Studio".uppercase(), style = LocalSonoraTypography.current.labelCaps, color = colors.ivory)
         }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp),
-        ) {
-            EqualizerSection()
-            Spacer(Modifier.height(20.dp))
-            PreampSection()
-            Spacer(Modifier.height(20.dp))
-            ReplayGainSection()
-            Spacer(Modifier.height(20.dp))
-            PlaybackSection()
-            Spacer(Modifier.height(20.dp))
-            OutputSection(sourceLabel = sourceLabel, formatLine = formatLine)
-            Spacer(Modifier.height(20.dp))
-            GestureSection()
+    }
+}
+
+/** Card body padding for content that isn't a [SheetRow]. */
+private val CardPad = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+
+@Composable
+private fun EqualizerSection() {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    val config = AudioStudioStore.config
+    SheetGroup(title = "Equalizer") {
+        SheetRow(
+            icon = Icons.Filled.Equalizer,
+            title = "Equalizer",
+            subtitle = if (config.eqEnabled) config.presetName else "Off",
+            trailing = { GlassSwitch(config.eqEnabled) { AudioStudioStore.setEqEnabled(it) } },
+        )
+        SheetDivider(inset = 16.dp)
+        Column(CardPad) {
+            GlassEqualizer(
+                bands = config.bands,
+                labels = AudioStudioConfig.BAND_HZ.map { if (it >= 1000) "${it / 1000}k" else "$it" },
+                minDb = AudioStudioConfig.MIN_DB,
+                maxDb = AudioStudioConfig.MAX_DB,
+                enabled = config.eqEnabled,
+                onBandChange = { i, db -> AudioStudioStore.setBand(i, db) },
+            )
             Spacer(Modifier.height(16.dp))
             Text(
-                "Every setting shapes the playing audio live",
-                style = LocalSonoraTypography.current.labelCaps,
-                color = colors.ivory,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(SonoraShapes.large)
-                    .background(colors.coral)
-                    .padding(vertical = 16.dp),
+                "Presets",
+                style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.ivoryFaint,
+            )
+            Spacer(Modifier.height(8.dp))
+            GlassPills(
+                options = AudioStudioConfig.BUILT_IN_PRESETS,
+                selected = AudioStudioConfig.BUILT_IN_PRESETS.firstOrNull { it.name == config.presetName },
+                label = { it.name },
+                onSelect = { AudioStudioStore.applyPreset(it) },
             )
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    Text(text.uppercase(), style = type.labelCaps, color = colors.ivory)
-    Spacer(Modifier.height(4.dp))
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun EqualizerSection(modifier: Modifier = Modifier) {
+private fun LevelSection() {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val config = AudioStudioStore.config
-    Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Equalizer".uppercase(), style = type.labelCaps, color = colors.ivory)
-            Spacer(Modifier.weight(1f))
-            Text(
-                if (config.eqEnabled) "On" else "Off",
-                style = type.caption,
-                color = colors.ivoryDim,
-            )
-            Spacer(Modifier.width(8.dp))
-            Switch(
-                checked = config.eqEnabled,
-                onCheckedChange = { AudioStudioStore.setEqEnabled(it) },
-                modifier = Modifier.semantics { contentDescription = "Equalizer" },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.obsidian,
-                    checkedTrackColor = colors.accent,
-                    uncheckedThumbColor = colors.ivoryDim,
-                    uncheckedTrackColor = colors.graphite,
-                ),
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            config.bands.forEachIndexed { index, value ->
-                EqBand(
-                    valueDb = value,
-                    hz = AudioStudioConfig.BAND_HZ[index],
-                    enabled = config.eqEnabled,
-                    onChange = { AudioStudioStore.setBand(index, it) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Preset: ${config.presetName}",
-            style = type.caption,
-            color = colors.ivoryDim,
+    SheetGroup(title = "Level") {
+        SheetRow(
+            icon = Icons.Filled.Tune,
+            title = "Preamp",
+            subtitle = "Boost or trim the whole signal",
+            trailing = { ValueText("%+.0f dB".format(config.preampDb)) },
         )
-        Spacer(Modifier.height(8.dp))
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            AudioStudioConfig.BUILT_IN_PRESETS.forEach { preset ->
-                FilterChip(
-                    selected = config.presetName == preset.name,
-                    onClick = { AudioStudioStore.applyPreset(preset) },
-                    label = { Text(preset.name, style = type.caption, maxLines = 1) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = colors.charcoal,
-                        labelColor = colors.ivoryDim,
-                        selectedContainerColor = colors.accent.copy(alpha = 0.22f),
-                        selectedLabelColor = colors.ivory,
-                    ),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun EqBand(
-    valueDb: Float,
-    hz: Int,
-    enabled: Boolean,
-    onChange: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val range = AudioStudioConfig.MAX_DB - AudioStudioConfig.MIN_DB
-    Column(
-        modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            "%+.0f".format(valueDb),
-            style = type.mono,
-            color = if (enabled) colors.ivory else colors.ivoryFaint,
-        )
-        Spacer(Modifier.height(6.dp))
-        BoxWithDrag(
-            onPosition = { fraction -> onChange(AudioStudioConfig.MAX_DB - fraction * range) },
-            enabled = enabled,
-            contentDescription = "$hz hertz band, ${"%+.0f".format(valueDb)} decibels",
-            modifier = Modifier.height(150.dp),
-        ) {
-            // Track.
-            Box(
-                Modifier
-                    .width(4.dp)
-                    .height(150.dp)
-                    .clip(CircleShape)
-                    .background(colors.graphite),
-            )
-            // Fill from center detent to value.
-            val centerFraction = (AudioStudioConfig.MAX_DB / range)
-            val valueFraction = (AudioStudioConfig.MAX_DB - valueDb) / range
-            val top = minOf(centerFraction, valueFraction)
-            val fillHeight = kotlin.math.abs(centerFraction - valueFraction).coerceAtLeast(0.02f)
-            Box(
-                Modifier
-                    .padding(top = (top * 150f).dp, bottom = ((1f - top - fillHeight) * 150f).dp.coerceAtLeast(0.dp))
-                    .width(4.dp)
-                    .clip(CircleShape)
-                    .background(if (enabled) colors.accent else colors.ivoryFaint),
-            )
-            // Knob.
-            Box(
-                Modifier
-                    .padding(top = ((valueFraction * 150f) - 5f).dp.coerceAtLeast(0.dp))
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(if (enabled) colors.accent else colors.ivoryFaint),
-            )
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            if (hz >= 1000) "${hz / 1000}k" else "$hz",
-            style = type.caption,
-            color = colors.ivoryFaint,
-        )
-    }
-}
-
-@Composable
-private fun BoxWithDrag(
-    onPosition: (Float) -> Unit,
-    enabled: Boolean,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier
-            .pointerInput("tap", enabled) {
-                if (!enabled) return@pointerInput
-                detectTapGestures { offset ->
-                    onPosition((offset.y / size.height).coerceIn(0f, 1f))
-                }
-            }
-            .pointerInput("drag", enabled) {
-                if (!enabled) return@pointerInput
-                detectVerticalDragGestures { change, _ ->
-                    onPosition((change.position.y / size.height).coerceIn(0f, 1f))
-                    change.consume()
-                }
-            }
-            .semantics(mergeDescendants = true) { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        content()
-    }
-}
-
-@Composable
-private fun PreampSection(modifier: Modifier = Modifier) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val preamp = AudioStudioStore.config.preampDb
-    Column(modifier.fillMaxWidth()) {
-        SectionTitle("Preamp")
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("%+.0f dB".format(preamp), style = type.mono, color = colors.ivory)
-            Spacer(Modifier.weight(1f))
-            Text("Boost or trim the whole signal", style = type.caption, color = colors.ivoryFaint)
-        }
-        Slider(
-            value = preamp,
+        GlassSlider(
+            value = config.preampDb,
             onValueChange = { AudioStudioStore.setPreamp(it) },
-            valueRange = AudioStudioConfig.MIN_DB..AudioStudioConfig.MAX_DB,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = "Preamp" },
-            colors = SliderDefaults.colors(
-                thumbColor = colors.accent,
-                activeTrackColor = colors.accent,
-                inactiveTrackColor = colors.graphite,
-            ),
+            range = AudioStudioConfig.MIN_DB..AudioStudioConfig.MAX_DB,
+            description = "Preamp",
+            valueText = "%+.0f decibels".format(config.preampDb),
+            centered = true,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+        )
+        SheetDivider(inset = 16.dp)
+        SheetRow(
+            icon = Icons.Filled.GraphicEq,
+            title = "Volume normalization",
+            subtitle = "Reads ReplayGain tags; untagged files play untouched",
+        )
+        GlassSegmented(
+            options = ReplayGainMode.entries,
+            selected = config.replayGain,
+            label = { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+            onSelect = { AudioStudioStore.setReplayGain(it) },
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
         )
     }
 }
 
 @Composable
-private fun ReplayGainSection(modifier: Modifier = Modifier) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val mode = AudioStudioStore.config.replayGain
-    Column(modifier.fillMaxWidth()) {
-        SectionTitle("Volume normalization")
-        Text(
-            "Reads ReplayGain tags (MP3, FLAC, M4A); files without tags play untouched.",
-            style = type.caption,
-            color = colors.ivoryFaint,
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ReplayGainMode.entries.forEach { entry ->
-                val active = mode == entry
-                Text(
-                    entry.name.lowercase().replaceFirstChar { it.uppercase() },
-                    style = type.labelCaps,
-                    color = if (active) colors.obsidian else colors.ivoryDim,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(SonoraShapes.small)
-                        .background(if (active) colors.accent else colors.charcoal)
-                        .clickable(role = Role.RadioButton) { AudioStudioStore.setReplayGain(entry) }
-                        .padding(vertical = 10.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlaybackSection(modifier: Modifier = Modifier) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
+private fun PlaybackSection() {
     val config = AudioStudioStore.config
-    Column(modifier.fillMaxWidth()) {
-        SectionTitle("Playback")
-        ToggleRow(
-            label = "Gapless playback",
-            caption = "No gaps between consecutive album tracks",
-            checked = config.gapless,
-            onChecked = { AudioStudioStore.setGapless(it) },
+    SheetGroup(title = "Playback") {
+        SheetRow(
+            icon = Icons.Filled.AllInclusive,
+            title = "Gapless playback",
+            subtitle = "No gaps between consecutive album tracks",
+            trailing = { GlassSwitch(config.gapless) { AudioStudioStore.setGapless(it) } },
         )
-        Spacer(Modifier.height(4.dp))
-        ToggleRow(
-            label = "Crossfade",
-            caption = "Fades skips and shuffle; gapless album flow stays intact",
-            checked = config.crossfadeEnabled,
-            onChecked = { AudioStudioStore.setCrossfadeEnabled(it) },
+        SheetDivider()
+        SheetRow(
+            icon = Icons.Filled.Waves,
+            title = "Crossfade",
+            subtitle = "Fades skips and shuffle; album flow stays gapless",
+            trailing = { GlassSwitch(config.crossfadeEnabled) { AudioStudioStore.setCrossfadeEnabled(it) } },
         )
         if (config.crossfadeEnabled) {
-            Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("${config.crossfadeSecs}s overlap", style = type.mono, color = colors.ivory)
-                Spacer(Modifier.weight(1f))
-                Slider(
+            Row(
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassSlider(
                     value = config.crossfadeSecs.toFloat(),
-                    onValueChange = { AudioStudioStore.setCrossfadeSecs(it.toInt()) },
-                    valueRange = AudioStudioConfig.MIN_CROSSFADE_SECS.toFloat()..AudioStudioConfig.MAX_CROSSFADE_SECS.toFloat(),
-                    steps = AudioStudioConfig.MAX_CROSSFADE_SECS - AudioStudioConfig.MIN_CROSSFADE_SECS - 1,
-                    modifier = Modifier
-                        .width(180.dp)
-                        .semantics { contentDescription = "Crossfade seconds" },
-                    colors = SliderDefaults.colors(
-                        thumbColor = colors.accent,
-                        activeTrackColor = colors.accent,
-                        inactiveTrackColor = colors.graphite,
-                    ),
+                    onValueChange = { AudioStudioStore.setCrossfadeSecs(kotlin.math.round(it).toInt()) },
+                    range = AudioStudioConfig.MIN_CROSSFADE_SECS.toFloat()..AudioStudioConfig.MAX_CROSSFADE_SECS.toFloat(),
+                    description = "Crossfade length",
+                    valueText = "${config.crossfadeSecs} seconds",
+                    modifier = Modifier.weight(1f),
                 )
+                Spacer(Modifier.width(12.dp))
+                ValueText("${config.crossfadeSecs}s")
             }
         }
     }
 }
 
 @Composable
-private fun ToggleRow(
-    label: String,
-    caption: String,
-    checked: Boolean,
-    onChecked: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = type.title, color = colors.ivory)
-            Text(caption, style = type.caption, color = colors.ivoryFaint)
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onChecked,
-            modifier = Modifier.semantics { contentDescription = label },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = colors.obsidian,
-                checkedTrackColor = colors.accent,
-                uncheckedThumbColor = colors.ivoryDim,
-                uncheckedTrackColor = colors.graphite,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun OutputSection(sourceLabel: String, formatLine: String?, modifier: Modifier = Modifier) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
+private fun OutputSection(sourceLabel: String, formatLine: String?) {
     val context = LocalContext.current
     val routes = remember {
         val manager = context.applicationContext.getSystemService(AudioManager::class.java)
         if (manager != null) OutputRoutes.current(manager) else listOf("Unknown output")
     }
-    Column(modifier.fillMaxWidth()) {
-        SectionTitle("Output")
-        routes.forEach { route ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(colors.accent),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(route, style = type.body, color = colors.ivory)
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Source: $sourceLabel.",
-            style = type.caption,
-            color = colors.ivoryFaint,
-        )
-        if (formatLine != null) {
-            Spacer(Modifier.height(2.dp))
-            Text(
-                "Playing: $formatLine.",
-                style = type.mono,
-                color = colors.ivoryDim,
+    SheetGroup(title = "Output") {
+        routes.forEachIndexed { i, route ->
+            if (i > 0) SheetDivider()
+            SheetRow(
+                icon = when {
+                    route.contains("bluetooth", ignoreCase = true) -> Icons.Filled.Bluetooth
+                    route.contains("head", ignoreCase = true) || route.contains("usb", ignoreCase = true) -> Icons.Filled.Headphones
+                    else -> Icons.Filled.Speaker
+                },
+                title = route,
             )
         }
+        SheetDivider()
+        SheetRow(
+            icon = Icons.Filled.LibraryMusic,
+            title = sourceLabel,
+            subtitle = formatLine ?: "Nothing playing",
+        )
     }
 }
 
 @Composable
-private fun GestureSection(modifier: Modifier = Modifier) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
+private fun GestureSection() {
     val config = GestureConfigStore.config
-    Column(modifier.fillMaxWidth()) {
-        SectionTitle("Gestures")
-        Text(
-            "Three fingers: hold for Liquid, swipe up for Studio, swipe down to go back. " +
-                "Visible controls always work; accessibility services take precedence.",
-            style = type.caption,
-            color = colors.ivoryFaint,
+    SheetGroup(title = "Gestures") {
+        SheetRow(
+            icon = Icons.Filled.TouchApp,
+            title = "Three-finger gestures",
+            subtitle = "Hold for Liquid, swipe up for Studio, down to go back",
+            trailing = { GlassSwitch(config.enabled) { GestureConfigStore.setEnabled(it) } },
         )
-        Spacer(Modifier.height(8.dp))
-        ToggleRow(
-            label = "Three-finger gestures",
-            caption = "Hold and swipe detection",
-            checked = config.enabled,
-            onChecked = { GestureConfigStore.setEnabled(it) },
-        )
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Hold to open Liquid", style = type.title, color = colors.ivory)
-            Spacer(Modifier.weight(1f))
-            Text("${config.holdDurationMs} ms", style = type.mono, color = colors.ivoryDim)
+        if (config.enabled) {
+            SheetDivider()
+            SheetRow(
+                icon = Icons.Filled.SwipeUp,
+                title = "Hold to open Liquid",
+                trailing = { ValueText("${config.holdDurationMs} ms") },
+            )
+            GlassSlider(
+                value = config.holdDurationMs.toFloat(),
+                onValueChange = { GestureConfigStore.setHoldDuration(it.toLong()) },
+                range = GestureConfig.MIN_HOLD_MS.toFloat()..GestureConfig.MAX_HOLD_MS.toFloat(),
+                description = "Hold duration",
+                valueText = "${config.holdDurationMs} milliseconds",
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            )
         }
-        Slider(
-            value = config.holdDurationMs.toFloat(),
-            onValueChange = { GestureConfigStore.setHoldDuration(it.toLong()) },
-            valueRange = GestureConfig.MIN_HOLD_MS.toFloat()..GestureConfig.MAX_HOLD_MS.toFloat(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = "Hold duration" },
-            colors = SliderDefaults.colors(
-                thumbColor = colors.accent,
-                activeTrackColor = colors.accent,
-                inactiveTrackColor = colors.graphite,
-            ),
+        SheetDivider()
+        SheetRow(
+            icon = Icons.Filled.Vibration,
+            title = "Haptics",
+            subtitle = "Confirm gesture activation",
+            trailing = { GlassSwitch(config.haptics) { GestureConfigStore.setHaptics(it) } },
         )
-        ToggleRow(
-            label = "Haptics",
-            caption = "Confirm gesture activation",
-            checked = config.haptics,
-            onChecked = { GestureConfigStore.setHaptics(it) },
-        )
-        Spacer(Modifier.height(4.dp))
-        ToggleRow(
-            label = "Reduced motion",
-            caption = "Still Liquid frame instead of animation",
-            checked = config.reducedMotion,
-            onChecked = { GestureConfigStore.setReducedMotion(it) },
+        SheetDivider()
+        SheetRow(
+            icon = Icons.Filled.Animation,
+            title = "Reduced motion",
+            subtitle = "Still Liquid frame instead of animation",
+            trailing = { GlassSwitch(config.reducedMotion) { GestureConfigStore.setReducedMotion(it) } },
         )
     }
+}
+
+@Composable
+private fun ValueText(text: String) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    Text(
+        text,
+        style = type.body.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+        color = colors.ivory,
+    )
 }

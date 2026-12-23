@@ -1,5 +1,8 @@
 package com.sonora.liquid
 
+import com.sonora.components.GlassSegmented
+import com.sonora.components.GlassSlider
+import com.sonora.components.GlassSwitch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -100,16 +103,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
                 color = colors.ivory,
                 modifier = Modifier.weight(1f),
             )
-            Switch(
-                checked = config.autoCycle,
-                onCheckedChange = { LiquidConfigStore.setAutoCycle(it) },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.ivory,
-                    checkedTrackColor = colors.accent,
-                    uncheckedThumbColor = colors.ivoryDim,
-                    uncheckedTrackColor = colors.graphite,
-                ),
-            )
+            GlassSwitch(config.autoCycle) { LiquidConfigStore.setAutoCycle(it) }
         }
         Spacer(Modifier.height(16.dp))
         Text("Preset", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
@@ -133,45 +127,22 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(6.dp))
         Text("Intensity", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
-        Slider(
+        GlassSlider(
             value = config.intensity,
             onValueChange = { LiquidConfigStore.setIntensity(it) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = SliderDefaults.colors(
-                thumbColor = colors.accent,
-                activeTrackColor = colors.accent,
-                inactiveTrackColor = colors.graphite,
-            ),
+            range = 0f..1f,
+            description = "Intensity",
+            valueText = "${(config.intensity * 100).toInt()} percent",
         )
         Spacer(Modifier.height(6.dp))
         Text("Quality", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         Spacer(Modifier.height(8.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            LiquidQuality.entries.forEach { quality ->
-                val active = config.quality == quality
-                Text(
-                    quality.name.lowercase().replaceFirstChar { it.uppercase() },
-                    style = type.labelCaps,
-                    color = if (active) colors.obsidian else colors.ivoryDim,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(SonoraShapes.small)
-                        .background(if (active) colors.accent else colors.charcoal)
-                        .selectable(
-                            selected = active,
-                            role = Role.RadioButton,
-                            onClick = { LiquidConfigStore.setQuality(quality) },
-                        )
-                        .padding(vertical = 10.dp),
-                )
-            }
-        }
+        GlassSegmented(
+            options = LiquidQuality.entries,
+            selected = config.quality,
+            label = { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+            onSelect = { LiquidConfigStore.setQuality(it) },
+        )
     }
 }
 

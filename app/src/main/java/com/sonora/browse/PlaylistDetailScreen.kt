@@ -1,5 +1,6 @@
 package com.sonora.browse
 
+import com.sonora.detail.heroSize
 import com.sonora.detail.heroOverlayScroll
 import com.sonora.detail.heroParallax
 import com.sonora.detail.ArtPageTopBar
@@ -130,7 +131,7 @@ fun PlaylistDetailScreen(
             contentPadding = PaddingValues(bottom = 24.dp + LocalChromeInset.current),
         ) {
             item(key = "hero") {
-                Box(Modifier.fillMaxWidth().aspectRatio(0.92f)) {
+                Box(Modifier.heroSize(0.92f)) {
                     Mosaic(
                         songs = songs,
                         shape = RectangleShape,

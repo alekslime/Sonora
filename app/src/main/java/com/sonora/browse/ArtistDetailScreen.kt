@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.lazy.itemsIndexed
 import com.sonora.components.LocalChromeInset
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,7 +102,6 @@ fun ArtistDetailScreen(
     val accent = rememberAlbumAccent(first)
     val tick = rememberTapTick()
     var menuFor by remember { mutableStateOf<String?>(null) }
-    BackHandler(onBack = onBack)
     ArtPageScene(album = first, accent = accent, modifier = modifier) {
         val listState = rememberLazyListState()
         LazyColumn(
@@ -164,25 +162,27 @@ fun ArtistDetailScreen(
                 ArtSectionTitle("Songs")
             }
             itemsIndexed(songs, key = { _, song -> LikedStore.keyFor(song.album, song.trackIndex) }) { index, song ->
-                val key = LikedStore.keyFor(song.album, song.trackIndex)
-                val thumb = rememberAlbumArtwork(song.album, ArtSize.THUMB)
-                ArtTrackRow(
-                    title = song.album.tracks[song.trackIndex].title,
-                    subtitle = listOfNotNull(song.album.title, song.album.year.takeIf { it > 0 }?.toString()).joinToString(" · "),
-                    nowPlaying = key == sessionKey,
-                    onPlay = { onPlaySong(song, songs) },
-                    onMore = { menuFor = key },
-                    divider = index < songs.lastIndex,
-                    leading = {
-                        CoverArt(
-                            art = thumb,
-                            fallbackLetter = "",
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(8.dp)),
-                        )
-                    },
-                )
+                Box(Modifier.animateItem()) {
+                    val key = LikedStore.keyFor(song.album, song.trackIndex)
+                    val thumb = rememberAlbumArtwork(song.album, ArtSize.THUMB)
+                    ArtTrackRow(
+                        title = song.album.tracks[song.trackIndex].title,
+                        subtitle = listOfNotNull(song.album.title, song.album.year.takeIf { it > 0 }?.toString()).joinToString(" · "),
+                        nowPlaying = key == sessionKey,
+                        onPlay = { onPlaySong(song, songs) },
+                        onMore = { menuFor = key },
+                        divider = index < songs.lastIndex,
+                        leading = {
+                            CoverArt(
+                                art = thumb,
+                                fallbackLetter = "",
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(8.dp)),
+                            )
+                        },
+                    )
+                }
             }
             if (onOpenAlbum != null) {
                 item(key = "albums") {

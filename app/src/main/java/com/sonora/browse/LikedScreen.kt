@@ -171,11 +171,13 @@ fun LikedScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(entries, key = { LikedStore.keyFor(it.album, it.trackIndex) }) { entry ->
-                    LikedTile(
-                        entry = entry,
-                        nowPlaying = LikedStore.keyFor(entry.album, entry.trackIndex) == sessionKey,
-                        onPlay = { onPlayQueue(entry, entries) },
-                    )
+                    Box(Modifier.animateItem()) {
+                        LikedTile(
+                            entry = entry,
+                            nowPlaying = LikedStore.keyFor(entry.album, entry.trackIndex) == sessionKey,
+                            onPlay = { onPlayQueue(entry, entries) },
+                        )
+                    }
                 }
             }
         } else {
@@ -187,15 +189,17 @@ fun LikedScreen(
                     contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
                 ) {
                     items(entries, key = { LikedStore.keyFor(it.album, it.trackIndex) }) { entry ->
-                        val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
-                        SongRow(
-                            entry = entry,
-                            onPlay = { onPlayQueue(entry, entries) },
-                            liked = true,
-                            onSwipeLike = { LikedStore.toggle(key) },
-                            nowPlaying = key == sessionKey,
-                            onMore = { menuFor = entry },
-                        )
+                        Box(Modifier.animateItem()) {
+                            val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
+                            SongRow(
+                                entry = entry,
+                                onPlay = { onPlayQueue(entry, entries) },
+                                liked = true,
+                                onSwipeLike = { LikedStore.toggle(key) },
+                                nowPlaying = key == sessionKey,
+                                onMore = { menuFor = entry },
+                            )
+                        }
                     }
                 }
                 FastScroller(listState, sectionFor = { index ->

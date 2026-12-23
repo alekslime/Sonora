@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.lazy.itemsIndexed
 import com.sonora.components.LocalChromeInset
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -119,7 +118,6 @@ fun PlaylistDetailScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<String?>(null) }
     val tick = rememberTapTick()
-    BackHandler(onBack = onBack)
     val coverAlbum = songs.firstOrNull()?.album
     val accent = coverAlbum?.let { rememberAlbumAccent(it) }
     ArtPageScene(album = coverAlbum, accent = accent, modifier = modifier) {
@@ -202,25 +200,27 @@ fun PlaylistDetailScreen(
                 item(key = "gap") { Spacer(Modifier.height(8.dp)) }
             }
             itemsIndexed(songs, key = { _, song -> LikedStore.keyFor(song.album, song.trackIndex) }) { index, song ->
-                val key = LikedStore.keyFor(song.album, song.trackIndex)
-                val thumb = rememberAlbumArtwork(song.album, ArtSize.THUMB)
-                ArtTrackRow(
-                    title = song.album.tracks[song.trackIndex].title,
-                    subtitle = listOf(song.album.tracks[song.trackIndex].artist ?: song.album.artist, song.album.title).joinToString(" · "),
-                    nowPlaying = key == sessionKey,
-                    onPlay = { onPlaySong(song, songs) },
-                    onMore = { menuFor = key },
-                    divider = index < songs.lastIndex,
-                    leading = {
-                        CoverArt(
-                            art = thumb,
-                            fallbackLetter = "",
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(8.dp)),
-                        )
-                    },
-                )
+                Box(Modifier.animateItem()) {
+                    val key = LikedStore.keyFor(song.album, song.trackIndex)
+                    val thumb = rememberAlbumArtwork(song.album, ArtSize.THUMB)
+                    ArtTrackRow(
+                        title = song.album.tracks[song.trackIndex].title,
+                        subtitle = listOf(song.album.tracks[song.trackIndex].artist ?: song.album.artist, song.album.title).joinToString(" · "),
+                        nowPlaying = key == sessionKey,
+                        onPlay = { onPlaySong(song, songs) },
+                        onMore = { menuFor = key },
+                        divider = index < songs.lastIndex,
+                        leading = {
+                            CoverArt(
+                                art = thumb,
+                                fallbackLetter = "",
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(8.dp)),
+                            )
+                        },
+                    )
+                }
             }
         }
         ArtPageTopBar(listState, playlist.name, accent)

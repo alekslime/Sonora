@@ -1,6 +1,9 @@
 package com.sonora.theme
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -36,6 +39,20 @@ object SonoraMotion {
 
     /** Push/pop of detail pages and the player. */
     const val PUSH_MILLIS = 200
+
+    /**
+     * Page slides: critically damped (no overshoot on navigation) with a
+     * ~0.35s response, so a push glides in and an interrupted transition
+     * picks up from wherever it is instead of restarting a tween.
+     */
+    fun pageSpring(): FiniteAnimationSpec<IntOffset> = spring(
+        dampingRatio = 1f,
+        stiffness = 380f,
+        visibilityThreshold = IntOffset.VisibilityThreshold,
+    )
+
+    /** Same feel as [pageSpring] for scales and other floats. */
+    fun <T> pageSpringOf(): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = 380f)
 
     val EmphasisEasing: Easing = CubicBezierEasing(0.2f, 0.0f, 0.2f, 1.0f)
 }

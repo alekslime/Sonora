@@ -1,5 +1,7 @@
 package com.sonora.nowplaying
 
+import com.sonora.components.likePop
+
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.graphics.TransformOrigin
 import kotlinx.coroutines.launch
@@ -16,7 +18,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -214,7 +215,6 @@ fun NowPlayingScreen(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val context = LocalContext.current
-    BackHandler(onBack = onBack)
 
     var persistedTrack by rememberSaveable(album.id, startTrackIndex) { mutableIntStateOf(startTrackIndex) }
     var persistedPosition by rememberSaveable(album.id, startTrackIndex) { mutableLongStateOf(0L) }
@@ -775,13 +775,6 @@ private fun PlayerControls(
     val colors = LocalSonoraColors.current
     val artistLine = remember(state.album.id, state.trackIndex) { artistFor(state.trackIndex) }
     val scale = rememberSonoraScale()
-    val pop = remember { Animatable(1f) }
-    LaunchedEffect(liked) {
-        if (liked) {
-            pop.snapTo(1.35f)
-            pop.animateTo(1f, spring(dampingRatio = 0.5f))
-        }
-    }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -812,10 +805,7 @@ private fun PlayerControls(
                     tint = if (liked) colors.energy else Color.White,
                     modifier = Modifier
                         .size(20.dp)
-                        .graphicsLayer {
-                            scaleX = pop.value
-                            scaleY = pop.value
-                        },
+                        .likePop(liked),
                 )
             }
             Spacer(Modifier.width(2.dp))

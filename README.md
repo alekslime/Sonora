@@ -32,6 +32,7 @@ tracking.
 - M21 — Liquid glass: floating blurred mini-player, tab capsule and search circle that fold into one row on scroll; full-bleed cover player with bare transport and a volume slider; album, artist and playlist pages on their own cover with ⋯ song menus; bold sans titles throughout. (done)
 - M22 — Sound sun icon: a ring of waveform bars around a glass core on violet, as adaptive, themed (monochrome), splash and notification icons; generated from `art/make_icon.py`. (done)
 - M23 — UX pass: shuffle/repeat back on the transport, ⋯ song menu everywhere (album, artist, playlists, like), grouped search, Recently added, accent tokens by role; liquid motion: sliding stretchy tab and segment indicators, springy press, glass sheen, mini-player progress and track transitions, card-style player dismiss, long-press cover for the visualizer. (done)
+- M24 — Fluid navigation: spring-driven page, tab and Library pane transitions (interruptible, leaving page on top when going back), Android 14 predictive back (the page shrinks and leans under the thumb), list rows glide on sort, filter and remove, the tab bar floats back with a soft landing, hearts pop on like. (done)
 
 ## Build
 

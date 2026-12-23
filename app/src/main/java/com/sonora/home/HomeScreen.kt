@@ -250,10 +250,12 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(liked.take(12), key = { LikedStore.keyFor(it.album, it.trackIndex) }) { entry ->
-                        LikedCard(
-                            entry = entry,
-                            onPlay = { onPlayQueue(entry, liked, QueueSpecs.liked(liked.size)) },
-                        )
+                        Box(Modifier.animateItem()) {
+                            LikedCard(
+                                entry = entry,
+                                onPlay = { onPlayQueue(entry, liked, QueueSpecs.liked(liked.size)) },
+                            )
+                        }
                     }
                 }
             }
@@ -268,7 +270,9 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     items(shelf, key = { it.id }) { album ->
-                        AlbumTile(album = album, onOpen = { onOpenAlbum(album) }, modifier = Modifier.width(144.dp))
+                        Box(Modifier.animateItem()) {
+                            AlbumTile(album = album, onOpen = { onOpenAlbum(album) }, modifier = Modifier.width(144.dp))
+                        }
                     }
                 }
             }
@@ -283,11 +287,13 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     items(artists, key = { it.name }) { artist ->
-                        ArtistBubble(
-                            name = artist.name,
-                            album = artist.albums.first(),
-                            onOpen = { onOpenArtist(artist.name) },
-                        )
+                        Box(Modifier.animateItem()) {
+                            ArtistBubble(
+                                name = artist.name,
+                                album = artist.albums.first(),
+                                onOpen = { onOpenArtist(artist.name) },
+                            )
+                        }
                     }
                 }
             }

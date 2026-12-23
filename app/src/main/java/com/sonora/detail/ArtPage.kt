@@ -1,5 +1,7 @@
 package com.sonora.detail
 
+import com.sonora.components.likePop
+
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
@@ -198,6 +200,8 @@ fun ArtPageActions(
     onTrailing: () -> Unit,
     modifier: Modifier = Modifier,
     trailingTint: Color = Color.White,
+    /** Pops the trailing icon when this turns true (a like). */
+    trailingPop: Boolean = false,
 ) {
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
@@ -227,7 +231,7 @@ fun ArtPageActions(
         }
         Spacer(Modifier.width(18.dp))
         GlassCircleButton(onClick = onTrailing, description = trailingDescription, size = 48.dp) {
-            Icon(trailingIcon, contentDescription = null, tint = trailingTint, modifier = Modifier.size(22.dp))
+            Icon(trailingIcon, contentDescription = null, tint = trailingTint, modifier = Modifier.size(22.dp).likePop(trailingPop))
         }
     }
 }

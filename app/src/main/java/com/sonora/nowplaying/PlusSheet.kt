@@ -1,5 +1,7 @@
 package com.sonora.nowplaying
 
+import com.sonora.components.likePop
+
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -77,7 +79,7 @@ fun PlusSheet(
                 if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 contentDescription = null,
                 tint = colors.ivory,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(24.dp).likePop(isLiked),
             )
             Spacer(Modifier.width(16.dp))
             Text(

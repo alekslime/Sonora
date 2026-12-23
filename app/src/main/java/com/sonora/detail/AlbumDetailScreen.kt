@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.lazy.itemsIndexed
 import com.sonora.components.LocalChromeInset
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -94,7 +93,6 @@ fun AlbumDetailScreen(
     val art = rememberAlbumArtwork(album, ArtSize.HERO)
     val type = LocalSonoraTypography.current
     var menuFor by rememberSaveable { mutableStateOf<Int?>(null) }
-    BackHandler(onBack = onBack)
     val keys = remember(album.id) { album.tracks.indices.map { LikedStore.keyFor(album, it) } }
     val allLiked = keys.isNotEmpty() && keys.all { LikedStore.isLiked(it) }
 
@@ -171,6 +169,7 @@ fun AlbumDetailScreen(
                         keys.forEach { if (LikedStore.isLiked(it) != target) LikedStore.toggle(it) }
                     },
                     trailingTint = if (allLiked) LocalSonoraColors.current.energy else Color.White,
+                    trailingPop = allLiked,
                     modifier = Modifier.padding(top = 18.dp, bottom = 14.dp),
                 )
             }

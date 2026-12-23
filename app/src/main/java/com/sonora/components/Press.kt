@@ -1,6 +1,9 @@
 package com.sonora.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,6 +47,30 @@ fun rememberPressScale(pressedScale: Float = 0.96f): PressScale {
         label = "press-scale",
     )
     return remember(interaction) { PressScale(interaction, scale) }
+}
+
+/**
+ * A heart that pops when it turns on: it jumps past full size and
+ * settles with a bounce. Turning off, and the first composition (opening
+ * a screen on something already liked), stay still.
+ */
+@Composable
+fun Modifier.likePop(liked: Boolean): Modifier {
+    val pop = remember { Animatable(1f) }
+    val motion = rememberMotionEnabled()
+    val seen = remember { mutableStateOf(liked) }
+    LaunchedEffect(liked) {
+        val was = seen.value
+        seen.value = liked
+        if (liked && !was && motion) {
+            pop.snapTo(1.32f)
+            pop.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 520f))
+        }
+    }
+    return graphicsLayer {
+        scaleX = pop.value
+        scaleY = pop.value
+    }
 }
 
 /** Put first in the chain so the whole thing, background included, sinks. */

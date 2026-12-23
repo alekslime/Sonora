@@ -20,7 +20,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.sonora.data.rememberAlbumAccent
 import com.sonora.components.LocalGlassTint
 import com.sonora.components.ArtBackdrop
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -30,6 +29,19 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.activity.BackEventCompat
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -166,38 +178,69 @@ private object SaverScopeStub : androidx.compose.runtime.saveable.SaverScope {
 /** Stable string key for a destination (its saved route). */
 private fun routeOf(d: Destination): String = with(DestinationSaver) { SaverScopeStub.save(d) }!!
 
+/** Left-to-right order of the root tabs, for directional tab slides. */
+private val Destination.tabOrder: Int
+    get() = when (this) {
+        Destination.Home -> 0
+        Destination.Browse -> 1
+        Destination.Liked -> 2
+        else -> -1
+    }
+
 /**
- * Short, directional transitions: tabs cross-fade quickly, pushes slide
- * in slightly from the right (pops reverse it), and Now Playing rises
- * from below. Kept under 220ms so navigation never feels sluggish.
+ * Directional, spring-driven transitions. Pushes glide in from the right
+ * while the page beneath recedes; pops reverse it with the leaving page on
+ * top. Tabs slide a little toward the tab you picked. Now Playing rises
+ * from below. Slides run on [SonoraMotion.pageSpring], so a transition
+ * interrupted mid-flight (a quick back after a push) continues from where
+ * it is rather than jumping. [predictive] means the leaving page already
+ * shrank under the back gesture: it just lets go, and the page behind
+ * comes forward.
  */
 private fun navTransition(
     from: Destination,
     to: Destination,
     forward: Boolean,
+    predictive: Boolean,
 ): ContentTransform {
-    val fast = tween<Float>(SonoraMotion.TAB_MILLIS)
+    val page = SonoraMotion.pageSpring()
+    val fadeInPage = fadeIn(tween(SonoraMotion.PUSH_MILLIS, delayMillis = 30))
+    val fadeOutPage = fadeOut(tween(SonoraMotion.PUSH_MILLIS))
+    val recede = scaleOut(tween(SonoraMotion.PUSH_MILLIS + 60), targetScale = 0.96f)
+    val comeForward = scaleIn(SonoraMotion.pageSpringOf(), initialScale = 0.96f)
     return when {
-        to is Destination.NowPlaying ->
-            (slideInVertically(tween(SonoraMotion.PUSH_MILLIS, easing = SonoraMotion.EmphasisEasing)) { it / 10 } +
-                fadeIn(tween(SonoraMotion.PUSH_MILLIS)))
-                .togetherWith(fadeOut(tween(SonoraMotion.TAB_MILLIS)))
-        from is Destination.NowPlaying ->
-            fadeIn(tween(SonoraMotion.TAB_MILLIS))
-                .togetherWith(
-                    slideOutVertically(tween(SonoraMotion.PUSH_MILLIS)) { it / 10 } +
-                        fadeOut(tween(SonoraMotion.PUSH_MILLIS)),
-                )
-        from.isTab && to.isTab -> fadeIn(fast).togetherWith(fadeOut(fast))
-        else -> {
-            val dir = if (forward) 1 else -1
-            (slideInHorizontally(tween(SonoraMotion.PUSH_MILLIS, easing = SonoraMotion.EmphasisEasing)) { dir * it / 8 } +
-                fadeIn(tween(SonoraMotion.PUSH_MILLIS)))
-                .togetherWith(
-                    slideOutHorizontally(tween(SonoraMotion.PUSH_MILLIS)) { -dir * it / 12 } +
-                        fadeOut(tween(SonoraMotion.TAB_MILLIS)),
-                )
+        predictive -> ContentTransform(
+            targetContentEnter = fadeIn(tween(SonoraMotion.PUSH_MILLIS)) + comeForward,
+            initialContentExit = fadeOut(tween(SonoraMotion.TAB_MILLIS + 40)),
+            targetContentZIndex = -1f,
+        )
+        to is Destination.NowPlaying -> ContentTransform(
+            targetContentEnter = slideInVertically(page) { it / 6 } + fadeInPage,
+            initialContentExit = fadeOutPage + recede,
+        )
+        from is Destination.NowPlaying -> ContentTransform(
+            targetContentEnter = fadeIn(tween(SonoraMotion.PUSH_MILLIS)) + comeForward,
+            initialContentExit = slideOutVertically(page) { it / 6 } + fadeOutPage,
+            targetContentZIndex = -1f,
+        )
+        from.isTab && to.isTab -> {
+            val dir = if (to.tabOrder >= from.tabOrder) 1 else -1
+            ContentTransform(
+                targetContentEnter = slideInHorizontally(page) { dir * it / 14 } +
+                    fadeIn(tween(SonoraMotion.TAB_MILLIS + 40, delayMillis = 20)),
+                initialContentExit = slideOutHorizontally(page) { -dir * it / 20 } +
+                    fadeOut(tween(SonoraMotion.TAB_MILLIS)),
+            )
         }
+        forward -> ContentTransform(
+            targetContentEnter = slideInHorizontally(page) { it / 5 } + fadeInPage,
+            initialContentExit = slideOutHorizontally(page) { -it / 10 } + fadeOutPage + recede,
+        )
+        else -> ContentTransform(
+            targetContentEnter = slideInHorizontally(page) { -it / 10 } + fadeInPage + comeForward,
+            initialContentExit = slideOutHorizontally(page) { it / 5 } + fadeOutPage,
+            targetContentZIndex = -1f,
+        )
     }
 }
 
@@ -390,13 +433,21 @@ fun SonoraApp() {
         // detail page lands exactly where you left.
         val saveableStates = rememberSaveableStateHolder()
         var navForward by remember { mutableStateOf(true) }
+        // Predictive back: the page under the thumb and how far the
+        // gesture has pulled it (0..1). Read only in a graphicsLayer.
+        val backProgress = remember { Animatable(0f) }
+        var backSwipe by remember { mutableStateOf<Destination?>(null) }
+        var backFromLeft by remember { mutableStateOf(true) }
+        var predictivePop by remember { mutableStateOf(false) }
         fun push(destination: Destination) {
             navForward = true
+            predictivePop = false
             stack = stack + destination
         }
-        fun pop() {
+        fun popStack(predictive: Boolean) {
             if (stack.size > 1) {
                 navForward = false
+                predictivePop = predictive
                 val gone = stack.last()
                 stack = stack.dropLast(1)
                 if (gone !in stack && !gone.isTab) {
@@ -404,8 +455,10 @@ fun SonoraApp() {
                 }
             }
         }
+        fun pop() = popStack(predictive = false)
         fun selectTab(tab: HomeTab) {
             navForward = true
+            predictivePop = false
             stack.filter { !it.isTab }.forEach { saveableStates.removeState(routeOf(it)) }
             stack = listOf(
                 when (tab) {
@@ -474,7 +527,35 @@ fun SonoraApp() {
                 Toast.makeText(appContext, "Skipped unplayable file: $title", Toast.LENGTH_SHORT).show()
             }
         }
-        BackHandler(enabled = stack.size > 1) { pop() }
+        // System back, with the Android 14 predictive gesture: the page
+        // shrinks and leans toward the swiped edge as the thumb moves,
+        // springs back if the gesture is abandoned, and lets go into the
+        // page behind when it commits. Older Android just pops.
+        PredictiveBackHandler(enabled = stack.size > 1) { events ->
+            val target = stack.last()
+            backProgress.snapTo(0f)
+            backSwipe = target
+            try {
+                events.collect { event ->
+                    backFromLeft = event.swipeEdge == BackEventCompat.EDGE_LEFT
+                    backProgress.snapTo(event.progress)
+                }
+                popStack(predictive = backProgress.value > 0f)
+                scope.launch {
+                    delay(SonoraMotion.PUSH_MILLIS + 120L)
+                    if (backSwipe == target && stack.lastOrNull() != target) {
+                        backSwipe = null
+                        backProgress.snapTo(0f)
+                    }
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                scope.launch {
+                    backProgress.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f))
+                    if (backSwipe == target) backSwipe = null
+                }
+                throw cancelled
+            }
+        }
 
         if (libraryAlbums == null) {
             when (library) {
@@ -569,7 +650,7 @@ fun SonoraApp() {
                             AnimatedContent(
                         targetState = current,
                         transitionSpec = {
-                            navTransition(initialState, targetState, navForward)
+                            navTransition(initialState, targetState, navForward, predictivePop)
                         },
                         label = "sonora-nav",
                         modifier = Modifier.fillMaxSize(),
@@ -577,6 +658,28 @@ fun SonoraApp() {
                       saveableStates.SaveableStateProvider(
                           routeOf(destination),
                       ) {
+                       Box(
+                           Modifier
+                               .fillMaxSize()
+                               .graphicsLayer {
+                                   val p = if (destination == backSwipe) backProgress.value else 0f
+                                   if (p > 0f) {
+                                       if (destination is Destination.NowPlaying) {
+                                           // The player is a sheet: it sinks rather than leans.
+                                           translationY = size.height * 0.05f * p
+                                           scaleX = 1f - 0.08f * p
+                                           scaleY = 1f - 0.08f * p
+                                           transformOrigin = TransformOrigin(0.5f, 0f)
+                                       } else {
+                                           translationX = size.width * 0.04f * p * (if (backFromLeft) 1f else -1f)
+                                           scaleX = 1f - 0.1f * p
+                                           scaleY = 1f - 0.1f * p
+                                       }
+                                       shape = RoundedCornerShape((32f * p).dp)
+                                       clip = true
+                                   }
+                               },
+                       ) {
                         when (destination) {
                             Destination.Home -> HomeScreen(
                                 albums = libraryAlbums,
@@ -722,25 +825,32 @@ fun SonoraApp() {
                                         queueArtAlbum(album, index, libraryAlbums)
                                     },
                                     sharedTransitionScope = this@SharedTransitionLayout,
-                                    animatedVisibilityScope = this,
+                                    animatedVisibilityScope = this@AnimatedContent,
                                 )
                                 }
                             }
                         }
+                       }
                       }
                     }
                           }
                         val miniSession = session
                         AnimatedVisibility(
                             visible = showChrome,
+                            // The bar floats back up with a soft landing
+                            // and ducks out quickly when the player opens.
                             enter = slideInVertically(
-                                animationSpec = tween(SonoraMotion.SCREEN_MILLIS),
-                                initialOffsetY = { it / 2 },
+                                animationSpec = spring(
+                                    dampingRatio = 0.78f,
+                                    stiffness = 420f,
+                                    visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold,
+                                ),
+                                initialOffsetY = { it },
                             ) + fadeIn(tween(SonoraMotion.SCREEN_MILLIS)),
                             exit = slideOutVertically(
-                                animationSpec = tween(SonoraMotion.SCREEN_MILLIS),
-                                targetOffsetY = { it / 2 },
-                            ) + fadeOut(tween(SonoraMotion.SCREEN_MILLIS)),
+                                animationSpec = SonoraMotion.pageSpring(),
+                                targetOffsetY = { it },
+                            ) + fadeOut(tween(SonoraMotion.TAB_MILLIS)),
                             modifier = Modifier.align(Alignment.BottomCenter),
                         ) {
                             GlassChrome(

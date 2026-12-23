@@ -1,5 +1,15 @@
 package com.sonora.components
 
+import com.sonora.theme.rememberMotionEnabled
+import kotlinx.coroutines.delay
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -128,6 +138,12 @@ fun ArtBackdrop(
         }
     }
     val tint by animateColorAsState(tintTarget, animationSpec = tween(600), label = "backdrop-tint")
+    // Browsing screens breathe: the art drifts and a glow of the cover
+    // colour wanders behind the glass. Read only in layers and draws.
+    val drift = rememberDriftClock(enabled = ambient)
+    val glow = remember(accent, light) {
+        accent?.let { if (light) lerp(it, Color.White, 0.35f) else it }
+    }
     val scrim = if (light) Color.White else Color.Black
     val mid = if (light) Color(0xFFF8F7FD) else Color(0xFF0B0B10)
     val bottom = if (light) colors.abyss else Color.Black
@@ -153,13 +169,45 @@ fun ArtBackdrop(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            scaleX = 1.25f
-                            scaleY = 1.25f
+                            // Incommensurate periods (29/37/41/53 s) so the
+                            // drift never visibly repeats; the 1.25 zoom
+                            // leaves room for it without showing an edge.
+                            val t = drift.floatValue
+                            val swell = 1.25f + 0.04f * sin(t * TAU / 41f)
+                            scaleX = swell
+                            scaleY = swell
+                            translationX = size.width * 0.035f * sin(t * TAU / 29f)
+                            translationY = size.height * 0.025f * cos(t * TAU / 37f)
+                            rotationZ = 1.6f * sin(t * TAU / 53f)
                             if (ambient) alpha = if (light) 0.55f else 0.65f
                         },
                     contentScale = ContentScale.Crop,
                 )
             }
+        }
+        if (ambient && glow != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        val t = drift.floatValue
+                        val centre = Offset(
+                            size.width * (0.5f + 0.32f * sin(t * TAU / 23f)),
+                            size.height * (0.18f + 0.10f * cos(t * TAU / 31f)),
+                        )
+                        val radius = size.width * (0.75f + 0.12f * sin(t * TAU / 19f))
+                        drawCircle(
+                            Brush.radialGradient(
+                                0f to glow.copy(alpha = if (light) 0.30f else 0.26f),
+                                1f to glow.copy(alpha = 0f),
+                                center = centre,
+                                radius = radius,
+                            ),
+                            radius = radius,
+                            center = centre,
+                        )
+                    },
+            )
         }
         Box(
             Modifier
@@ -499,4 +547,32 @@ fun RowScope.QuickToggle(
         Text(label, style = type.body.copy(fontWeight = FontWeight.SemiBold), color = fg, maxLines = 1)
         Text(state, style = type.caption, color = fg.copy(alpha = 0.75f), maxLines = 1)
     }
+}
+
+private const val TAU = (2.0 * Math.PI).toFloat()
+
+/**
+ * Seconds of ambient drift. Ticks at 20 Hz rather than every frame (the
+ * motion is far below a pixel per tick, so it still looks smooth, and the
+ * glass blurred over it re-renders less), only while the app is resumed,
+ * and not at all when [enabled] is off or system animations are.
+ */
+@Composable
+private fun rememberDriftClock(enabled: Boolean): androidx.compose.runtime.MutableFloatState {
+    val clock = remember { mutableFloatStateOf(0f) }
+    val motion = rememberMotionEnabled()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(enabled, motion, lifecycle) {
+        if (!enabled || !motion) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var last = withFrameNanos { it }
+            while (true) {
+                delay(50)
+                val now = withFrameNanos { it }
+                clock.floatValue += (now - last) / 1_000_000_000f
+                last = now
+            }
+        }
+    }
+    return clock
 }

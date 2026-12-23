@@ -1,5 +1,6 @@
 package com.sonora
 
+import com.sonora.home.ChromeWideWidth
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.height
@@ -647,7 +648,8 @@ fun SonoraApp() {
                     }
                 }
                 val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                val chromeInset = if (showChrome) chromeHeight(session != null) + navBottom else 0.dp
+                val chromeWide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp >= ChromeWideWidth
+                val chromeInset = if (showChrome) chromeHeight(session != null, chromeWide) + navBottom else 0.dp
                 val topFadeHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp
                 val rootTab = when (stack.first()) {
                     Destination.Browse -> HomeTab.LIBRARY
@@ -885,7 +887,7 @@ fun SonoraApp() {
                             Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .height(chromeHeight(session != null) + navBottom + 56.dp)
+                                .height(chromeHeight(session != null, chromeWide) + navBottom + 56.dp)
                                 .graphicsLayer { alpha = shadeAlpha }
                                 .background(
                                     Brush.verticalGradient(

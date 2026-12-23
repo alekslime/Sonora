@@ -64,9 +64,18 @@ val MiniBarHeight = 56.dp
 val ChromeGap = 8.dp
 private val CollapsedHeight = 54.dp
 
-/** Space the floating bars take above the navigation bar, expanded. */
-fun chromeHeight(hasMini: Boolean): Dp =
-    TabBarHeight + ChromeGap * 2 + if (hasMini) MiniBarHeight + ChromeGap else 0.dp
+/** From this width the mini-player sits beside the tabs in one row. */
+val ChromeWideWidth = 600.dp
+/** The bars never stretch wider than this; they centre on big screens. */
+private val ChromeMaxWidth = 960.dp
+
+/**
+ * Space the floating bars take above the navigation bar, expanded.
+ * [wide] (window at least [ChromeWideWidth] across) keeps everything on
+ * one row.
+ */
+fun chromeHeight(hasMini: Boolean, wide: Boolean = false): Dp =
+    TabBarHeight + ChromeGap * 2 + if (hasMini && !wide) MiniBarHeight + ChromeGap else 0.dp
 
 /**
  * The floating glass bars at the foot of every browsing screen: the
@@ -123,31 +132,43 @@ fun GlassChrome(
             mini?.invoke(Modifier)
         },
     ) { measurables, constraints ->
-        val w = constraints.maxWidth
+        val full = constraints.maxWidth
+        val wide = full >= (ChromeWideWidth - 32.dp).roundToPx()
+        // Tabs alone stay a comfortable capsule; with the mini-player the
+        // row may grow, up to a cap.
+        val cap = if (wide && measurables.size <= 2) 560.dp else ChromeMaxWidth
+        val w = minOf(full, cap.roundToPx())
+        val left = (full - w) / 2
         val gap = ChromeGap.roundToPx()
         val tabH = lerp(TabBarHeight.toPx(), CollapsedHeight.toPx(), p).toInt()
         val miniH = lerp(MiniBarHeight.toPx(), CollapsedHeight.toPx(), p).toInt()
         val hasMini = measurables.size > 2
         val searchW = tabH
+        // Wide: tabs, mini-player and search share one row.
+        val oneRow = wide && hasMini
+        val tabExpandedW = if (oneRow) minOf(420.dp.roundToPx(), (w - searchW - gap * 2) / 2) else w - searchW - gap
         // Expanded: capsule fills the row beside search. Collapsed: a circle.
-        val tabW = lerp((w - searchW - gap).toFloat(), tabH.toFloat(), p).toInt()
+        val tabW = lerp(tabExpandedW.toFloat(), tabH.toFloat(), p).toInt()
         val search = measurables[1].measure(Constraints.fixed(searchW, tabH))
         val tabs = measurables[0].measure(Constraints.fixed(tabW, tabH))
         // Mini: full width on its own row, or squeezed between the circles.
-        val miniExpandedW = w
+        val miniExpandedW = if (oneRow) w - tabExpandedW - searchW - gap * 2 else w
         val miniCollapsedW = w - tabH * 2 - gap * 2
         val miniW = lerp(miniExpandedW.toFloat(), miniCollapsedW.toFloat(), p).toInt().coerceAtLeast(0)
         val miniP = if (hasMini) measurables[2].measure(Constraints.fixed(miniW, miniH)) else null
-        val expandedH = tabH + if (hasMini) miniH + gap else 0
+        val expandedH = tabH + if (hasMini && !oneRow) miniH + gap else 0
         val height = lerp(expandedH.toFloat(), tabH.toFloat(), p).toInt()
-        layout(w, height) {
+        layout(full, height) {
             val rowY = height - tabH
-            tabs.place(0, rowY)
-            search.place(w - searchW, rowY)
+            tabs.place(left, rowY)
+            search.place(left + w - searchW, rowY)
             if (miniP != null) {
-                val x = lerp(0f, (tabH + gap).toFloat(), p).toInt()
-                val y = lerp(0f, (rowY + (tabH - miniH) / 2).toFloat(), p).toInt()
-                miniP.place(x, y)
+                val inRow = (rowY + (tabH - miniH) / 2).toFloat()
+                val x0 = if (oneRow) (tabExpandedW + gap).toFloat() else 0f
+                val y0 = if (oneRow) inRow else 0f
+                val x = lerp(x0, (tabH + gap).toFloat(), p).toInt()
+                val y = lerp(y0, inRow, p).toInt()
+                miniP.place(left + x, y)
             }
         }
     }

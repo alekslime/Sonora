@@ -1,5 +1,6 @@
 package com.sonora.nowplaying
 
+import androidx.compose.foundation.layout.widthIn
 import com.sonora.components.rememberMusicEnergy
 import com.sonora.components.likePop
 
@@ -497,13 +498,19 @@ fun NowPlayingScreen(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
+                    .widthIn(max = 640.dp)
                     .padding(start = 28.dp, end = 28.dp, bottom = 6.dp),
             )
         }
         PlayerGrabber(
             onBack = onBack,
             onOpenSleep = { sleepOpen = true },
-            modifier = Modifier.align(Alignment.TopCenter),
+            // Landscape: centred over the cover so it stays clear of the title.
+            modifier = if (maxWidth > maxHeight) {
+                Modifier.align(Alignment.TopStart).fillMaxWidth(0.5f)
+            } else {
+                Modifier.align(Alignment.TopCenter)
+            },
         )
         if (queueOpen) {
             GlassSheet(tint = glassTint, onDismiss = { queueOpen = false }) {

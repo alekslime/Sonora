@@ -1,5 +1,6 @@
 package com.sonora.studio
 
+import androidx.compose.material.icons.filled.Smartphone
 import android.media.AudioManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -266,6 +267,7 @@ private fun OutputSection(sourceLabel: String, formatLine: String?) {
             if (i > 0) SheetDivider()
             SheetRow(
                 icon = when {
+                    route.contains("earpiece", ignoreCase = true) -> Icons.Filled.Smartphone
                     route.contains("bluetooth", ignoreCase = true) -> Icons.Filled.Bluetooth
                     route.contains("head", ignoreCase = true) || route.contains("usb", ignoreCase = true) -> Icons.Filled.Headphones
                     else -> Icons.Filled.Speaker

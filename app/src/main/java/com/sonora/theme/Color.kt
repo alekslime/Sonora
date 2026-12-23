@@ -7,9 +7,9 @@ import androidx.compose.ui.graphics.Color
 /**
  * Sonora Nova — twin of the Figma rebrand (file: Sonora — Rebrand).
  * Ink-violet canvas, Iris is the brand/selection voice, Coral is the
- * play/energy action. Token names from M0 are kept so screens re-skin
- * from here; `amber` now holds Iris, new tokens carry the rest of the
+ * play/energy action. Screens re-skin from here; new tokens carry the rest of the
  * Figma palette (Sonora / Primitives + Sonora / Color, Dark).
+ * Iris lives in [accent] (named `amber` before M23, renamed to its role).
  */
 @Immutable
 data class SonoraColors(
@@ -30,12 +30,12 @@ data class SonoraColors(
     val ivoryFaint: Color = Color(0xFF8A86A3),
     /** Hairlines and dividers — ink/600. */
     val hairline: Color = Color(0xFF2B2B3D),
-    /** Selection / brand — Iris, color/accent. (M0 name kept.) */
-    val amber: Color = Color(0xFF7C6CFF),
+    /** Selection / brand — Iris, color/accent. */
+    val accent: Color = Color(0xFF7C6CFF),
     /** Pressed Iris — color/accent-strong, iris/600. */
-    val amberDeep: Color = Color(0xFF5B4BD6),
+    val accentDeep: Color = Color(0xFF5B4BD6),
     /** Soft Iris glow. */
-    val amberGlow: Color = Color(0x667C6CFF),
+    val accentGlow: Color = Color(0x667C6CFF),
     /** Scrim over artwork for legibility. */
     val scrim: Color = Color(0x99000000),
     /** Play / energy action — Coral, color/energy. */
@@ -45,8 +45,6 @@ data class SonoraColors(
     val sun: Color = Color(0xFFFFC24B),
     val sky: Color = Color(0xFF4CC9F0),
 ) {
-    /** Semantic alias: Iris selection colour. */
-    val accent: Color get() = amber
     /** Semantic alias: Coral energy colour. */
     val energy: Color get() = coral
 
@@ -63,9 +61,9 @@ data class SonoraColors(
             ivoryFaint = Color(0xFF706D8C),
             hairline = Color(0xFFD9D6EA),
             // Iris darkened so it holds 4.5:1 on the light canvas.
-            amber = Color(0xFF5B4BD6),
-            amberDeep = Color(0xFF4636B8),
-            amberGlow = Color(0x665B4BD6),
+            accent = Color(0xFF5B4BD6),
+            accentDeep = Color(0xFF4636B8),
+            accentGlow = Color(0x665B4BD6),
         )
     }
 }

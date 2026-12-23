@@ -110,13 +110,13 @@ private fun GateScaffold(
             Modifier
                 .size(96.dp)
                 .clip(CircleShape)
-                .background(colors.amber.copy(alpha = 0.14f)),
+                .background(colors.accent.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = colors.amber, modifier = Modifier.size(44.dp))
+            Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(44.dp))
         }
         Spacer(Modifier.height(28.dp))
-        Text(kicker, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.amber)
+        Text(kicker, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
         Spacer(Modifier.height(8.dp))
         Text(
             title,

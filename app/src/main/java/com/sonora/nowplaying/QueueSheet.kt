@@ -128,7 +128,7 @@ private fun QueueRow(
     ) {
         Box(Modifier.width(36.dp)) {
             if (current) {
-                Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = colors.amber)
+                Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = colors.accent)
             } else {
                 Text(
                     position.toString(),
@@ -141,7 +141,7 @@ private fun QueueRow(
             Text(
                 track.title,
                 style = type.body.copy(fontWeight = FontWeight.SemiBold),
-                color = if (current) colors.amber else colors.ivory,
+                color = if (current) colors.accent else colors.ivory,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

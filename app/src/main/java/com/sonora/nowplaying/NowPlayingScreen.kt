@@ -778,11 +778,7 @@ private fun PlayerControls(
             Column(Modifier.weight(1f)) {
                 Text(
                     state.track.title,
-                    style = type.title.copy(
-                        fontSize = (20.0f * scale).sp,
-                        lineHeight = (25.0f * scale).sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
+                    style = type.playerTitle.scaled(scale),
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -790,7 +786,7 @@ private fun PlayerControls(
                 )
                 Text(
                     artistLine,
-                    style = type.body.copy(fontSize = (17.0f * scale).sp, fontWeight = FontWeight.Normal),
+                    style = type.playerArtist.scaled(scale),
                     color = Color.White.copy(alpha = 0.65f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

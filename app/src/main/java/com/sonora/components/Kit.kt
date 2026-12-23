@@ -275,7 +275,7 @@ fun <T> SortMenu(
                             modifier = Modifier.weight(1f),
                         )
                         if (active) {
-                            Icon(Icons.Filled.Check, contentDescription = null, tint = colors.amber, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Filled.Check, contentDescription = null, tint = colors.accent, modifier = Modifier.size(22.dp))
                         }
                     }
                 }

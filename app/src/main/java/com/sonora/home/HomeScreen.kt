@@ -348,7 +348,7 @@ private fun DemoBanner(onExitDemo: () -> Unit, modifier: Modifier = Modifier) {
         Text(
             "Use my music",
             style = type.caption.copy(fontWeight = FontWeight.Bold),
-            color = colors.amber,
+            color = colors.accent,
             modifier = Modifier
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClickLabel = "Use my music library", onClick = onExitDemo)
@@ -374,7 +374,7 @@ private fun ContinueCard(
     val art = rememberAlbumArtwork(album, ArtSize.THUMB)
     val accent = rememberAlbumAccent(album)
     val tick = rememberTapTick()
-    val tint = accent ?: colors.amber
+    val tint = accent ?: colors.accent
     Column(
         modifier
             .fillMaxWidth()
@@ -482,7 +482,7 @@ private fun StatsCard(albums: List<Album>, modifier: Modifier = Modifier) {
                 )
             }
             if (series.any { it > 0 }) {
-                Sparkline(series, bars = weekly, color = colors.amber)
+                Sparkline(series, bars = weekly, color = colors.accent)
             }
         }
         if (series.any { it > 0 }) {
@@ -513,7 +513,7 @@ private fun StatsCard(albums: List<Album>, modifier: Modifier = Modifier) {
                     Text(
                         "${i + 1}",
                         style = type.caption.copy(fontWeight = FontWeight.Bold),
-                        color = colors.amber,
+                        color = colors.accent,
                         modifier = Modifier.width(20.dp),
                     )
                     Text(
@@ -700,7 +700,7 @@ private fun LikedPick(count: Int, onOpen: () -> Unit, modifier: Modifier) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.linearGradient(listOf(colors.amber, colors.coral))),
+                .background(Brush.linearGradient(listOf(colors.accent, colors.coral))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))

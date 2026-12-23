@@ -150,7 +150,7 @@ private fun EqualizerSection(modifier: Modifier = Modifier) {
                 modifier = Modifier.semantics { contentDescription = "Equalizer" },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = colors.obsidian,
-                    checkedTrackColor = colors.amber,
+                    checkedTrackColor = colors.accent,
                     uncheckedThumbColor = colors.ivoryDim,
                     uncheckedTrackColor = colors.graphite,
                 ),
@@ -191,7 +191,7 @@ private fun EqualizerSection(modifier: Modifier = Modifier) {
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = colors.charcoal,
                         labelColor = colors.ivoryDim,
-                        selectedContainerColor = colors.amber.copy(alpha = 0.22f),
+                        selectedContainerColor = colors.accent.copy(alpha = 0.22f),
                         selectedLabelColor = colors.ivory,
                     ),
                 )
@@ -245,7 +245,7 @@ private fun EqBand(
                     .padding(top = (top * 150f).dp, bottom = ((1f - top - fillHeight) * 150f).dp.coerceAtLeast(0.dp))
                     .width(4.dp)
                     .clip(CircleShape)
-                    .background(if (enabled) colors.amber else colors.ivoryFaint),
+                    .background(if (enabled) colors.accent else colors.ivoryFaint),
             )
             // Knob.
             Box(
@@ -253,7 +253,7 @@ private fun EqBand(
                     .padding(top = ((valueFraction * 150f) - 5f).dp.coerceAtLeast(0.dp))
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(if (enabled) colors.amber else colors.ivoryFaint),
+                    .background(if (enabled) colors.accent else colors.ivoryFaint),
             )
         }
         Spacer(Modifier.height(6.dp))
@@ -315,8 +315,8 @@ private fun PreampSection(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .semantics { contentDescription = "Preamp" },
             colors = SliderDefaults.colors(
-                thumbColor = colors.amber,
-                activeTrackColor = colors.amber,
+                thumbColor = colors.accent,
+                activeTrackColor = colors.accent,
                 inactiveTrackColor = colors.graphite,
             ),
         )
@@ -347,7 +347,7 @@ private fun ReplayGainSection(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .weight(1f)
                         .clip(SonoraShapes.small)
-                        .background(if (active) colors.amber else colors.charcoal)
+                        .background(if (active) colors.accent else colors.charcoal)
                         .clickable(role = Role.RadioButton) { AudioStudioStore.setReplayGain(entry) }
                         .padding(vertical = 10.dp),
                 )
@@ -390,8 +390,8 @@ private fun PlaybackSection(modifier: Modifier = Modifier) {
                         .width(180.dp)
                         .semantics { contentDescription = "Crossfade seconds" },
                     colors = SliderDefaults.colors(
-                        thumbColor = colors.amber,
-                        activeTrackColor = colors.amber,
+                        thumbColor = colors.accent,
+                        activeTrackColor = colors.accent,
                         inactiveTrackColor = colors.graphite,
                     ),
                 )
@@ -421,7 +421,7 @@ private fun ToggleRow(
             modifier = Modifier.semantics { contentDescription = label },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = colors.obsidian,
-                checkedTrackColor = colors.amber,
+                checkedTrackColor = colors.accent,
                 uncheckedThumbColor = colors.ivoryDim,
                 uncheckedTrackColor = colors.graphite,
             ),
@@ -451,7 +451,7 @@ private fun OutputSection(sourceLabel: String, formatLine: String?, modifier: Mo
                     Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(colors.amber),
+                        .background(colors.accent),
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(route, style = type.body, color = colors.ivory)
@@ -508,8 +508,8 @@ private fun GestureSection(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .semantics { contentDescription = "Hold duration" },
             colors = SliderDefaults.colors(
-                thumbColor = colors.amber,
-                activeTrackColor = colors.amber,
+                thumbColor = colors.accent,
+                activeTrackColor = colors.accent,
                 inactiveTrackColor = colors.graphite,
             ),
         )

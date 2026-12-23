@@ -105,7 +105,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
                 onCheckedChange = { LiquidConfigStore.setAutoCycle(it) },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = colors.ivory,
-                    checkedTrackColor = colors.amber,
+                    checkedTrackColor = colors.accent,
                     uncheckedThumbColor = colors.ivoryDim,
                     uncheckedTrackColor = colors.graphite,
                 ),
@@ -138,8 +138,8 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
             onValueChange = { LiquidConfigStore.setIntensity(it) },
             modifier = Modifier.fillMaxWidth(),
             colors = SliderDefaults.colors(
-                thumbColor = colors.amber,
-                activeTrackColor = colors.amber,
+                thumbColor = colors.accent,
+                activeTrackColor = colors.accent,
                 inactiveTrackColor = colors.graphite,
             ),
         )
@@ -162,7 +162,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .weight(1f)
                         .clip(SonoraShapes.small)
-                        .background(if (active) colors.amber else colors.charcoal)
+                        .background(if (active) colors.accent else colors.charcoal)
                         .selectable(
                             selected = active,
                             role = Role.RadioButton,
@@ -241,7 +241,7 @@ private fun ModeChip(
         textAlign = TextAlign.Center,
         modifier = modifier
             .clip(SonoraShapes.small)
-            .background(if (selected) colors.amber.copy(alpha = 0.18f) else colors.charcoal)
+            .background(if (selected) colors.accent.copy(alpha = 0.18f) else colors.charcoal)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -263,7 +263,7 @@ private fun PresetChip(
     Row(
         modifier
             .clip(SonoraShapes.small)
-            .background(if (selected) colors.amber.copy(alpha = 0.18f) else colors.charcoal)
+            .background(if (selected) colors.accent.copy(alpha = 0.18f) else colors.charcoal)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,

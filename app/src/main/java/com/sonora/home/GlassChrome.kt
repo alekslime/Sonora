@@ -186,9 +186,7 @@ private fun TabRow(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     tab.label,
-                    style = type.caption.copy(
-                        fontSize = 10.sp,
-                        lineHeight = 12.sp,
+                    style = type.tabLabel.copy(
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                     ),
                     color = tint,

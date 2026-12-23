@@ -11,9 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 
 private fun SonoraColors.toMaterialScheme() = if (isLight) lightColorScheme(
-    primary = amber,
+    primary = accent,
     onPrimary = Color.White,
-    primaryContainer = amberDeep,
+    primaryContainer = accentDeep,
     onPrimaryContainer = Color.White,
     secondary = coral,
     onSecondary = Color.White,
@@ -24,11 +24,11 @@ private fun SonoraColors.toMaterialScheme() = if (isLight) lightColorScheme(
     surfaceVariant = graphite,
     onSurfaceVariant = ivoryDim,
     outline = hairline,
-    surfaceTint = amber,
+    surfaceTint = accent,
 ) else darkColorScheme(
-    primary = amber,
+    primary = accent,
     onPrimary = ivory,
-    primaryContainer = amberDeep,
+    primaryContainer = accentDeep,
     onPrimaryContainer = ivory,
     secondary = coral,
     onSecondary = ivory,
@@ -39,7 +39,7 @@ private fun SonoraColors.toMaterialScheme() = if (isLight) lightColorScheme(
     surfaceVariant = graphite,
     onSurfaceVariant = ivoryDim,
     outline = hairline,
-    surfaceTint = amber,
+    surfaceTint = accent,
 )
 
 private fun SonoraTypography.toMaterialType(): Typography {

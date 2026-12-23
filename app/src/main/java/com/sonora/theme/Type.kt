@@ -56,6 +56,28 @@ data class SonoraTypography(
         lineHeight = 14.sp,
         letterSpacing = 1.8.sp,
     ),
+    /** Song title on the player, over the cover. */
+    val playerTitle: TextStyle = TextStyle(
+        fontFamily = SonoraFonts.ui,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 25.sp,
+        letterSpacing = (-0.2).sp,
+    ),
+    /** Artist line under [playerTitle]. */
+    val playerArtist: TextStyle = TextStyle(
+        fontFamily = SonoraFonts.ui,
+        fontWeight = FontWeight.Normal,
+        fontSize = 17.sp,
+        lineHeight = 22.sp,
+    ),
+    /** Labels under the floating tab icons. */
+    val tabLabel: TextStyle = TextStyle(
+        fontFamily = SonoraFonts.ui,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 13.sp,
+    ),
     val mono: TextStyle = TextStyle(
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Normal,

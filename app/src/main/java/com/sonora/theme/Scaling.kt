@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 
 /**
@@ -29,5 +30,8 @@ fun rememberSonoraScale(): Float {
 /** Scales a text style's size by [factor] and returns the adjusted style. */
 fun TextStyle.scaled(factor: Float): TextStyle {
     if (factor == 1f) return this
-    return copy(fontSize = fontSize * factor)
+    return copy(
+        fontSize = fontSize * factor,
+        lineHeight = if (lineHeight.isSpecified) lineHeight * factor else lineHeight,
+    )
 }

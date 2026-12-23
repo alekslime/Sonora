@@ -89,7 +89,7 @@ fun LyricsView(
                     Text(
                         line.text,
                         style = if (isCurrent) type.title else type.body,
-                        color = if (isCurrent) colors.amber else colors.ivoryFaint,
+                        color = if (isCurrent) colors.accent else colors.ivoryFaint,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,

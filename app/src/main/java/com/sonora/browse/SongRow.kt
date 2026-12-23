@@ -159,7 +159,7 @@ fun TrackRowLayout(
             Text(
                 title,
                 style = type.body.copy(fontWeight = FontWeight.SemiBold),
-                color = if (nowPlaying) colors.amber else colors.ivory,
+                color = if (nowPlaying) colors.accent else colors.ivory,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

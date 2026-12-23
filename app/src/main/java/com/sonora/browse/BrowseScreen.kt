@@ -697,7 +697,7 @@ private fun NewPlaylistDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(draft) }, enabled = draft.isNotBlank()) {
-                Text("Create", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.amber)
+                Text("Create", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
             }
         },
         dismissButton = {

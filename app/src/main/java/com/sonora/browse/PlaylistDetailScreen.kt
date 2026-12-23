@@ -311,7 +311,7 @@ fun PlaylistDetailScreen(
                     PlaylistsStore.setDescription(playlist.id, draft)
                     editing = false
                 }) {
-                    Text("Save", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.amber)
+                    Text("Save", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
                 }
             },
             dismissButton = {

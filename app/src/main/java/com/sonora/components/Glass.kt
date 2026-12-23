@@ -364,7 +364,7 @@ fun SheetRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
-    iconTint: Color = LocalSonoraColors.current.amber,
+    iconTint: Color = LocalSonoraColors.current.accent,
     destructive: Boolean = false,
     trailing: @Composable (() -> Unit)? = null,
 ) {
@@ -435,7 +435,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
         onCheckedChange = onCheckedChange,
         colors = androidx.compose.material3.SwitchDefaults.colors(
             checkedThumbColor = Color.White,
-            checkedTrackColor = colors.amber,
+            checkedTrackColor = colors.accent,
             checkedBorderColor = Color.Transparent,
             uncheckedThumbColor = colors.content.copy(alpha = 0.7f),
             uncheckedTrackColor = colors.content.copy(alpha = 0.12f),
@@ -459,7 +459,7 @@ fun RowScope.QuickToggle(
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
-    val bg = if (active) colors.amber else colors.content.copy(alpha = if (colors.isLight) 0.05f else 0.06f)
+    val bg = if (active) colors.accent else colors.content.copy(alpha = if (colors.isLight) 0.05f else 0.06f)
     val fg = if (active) Color.White else colors.ivory
     Column(
         Modifier

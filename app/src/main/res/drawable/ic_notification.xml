@@ -5,11 +5,7 @@
     android:viewportWidth="24"
     android:viewportHeight="24"
     android:tint="#FFFFFF">
-    <!-- SONORA sound sun, single colour for the status bar. -->
-    <path
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.7"
-        android:strokeLineCap="round"
-        android:pathData="M12,6.4 L12,0.03 M14.8,7.15 L17.41,2.63 M16.85,9.2 L21.37,6.59 M17.6,12 L21.8,12 M16.85,14.8 L21.66,17.57 M14.8,16.85 L18,22.39 M12,17.6 L12,21.59 M9.2,16.85 L6.63,21.3 M7.15,14.8 L2.69,17.37 M6.4,12 L0.24,12 M7.15,9.2 L2.98,6.79 M9.2,7.15 L7.22,3.72" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M8.4,12 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0 Z" />
+    <!-- SONORA record, single colour for the status bar: disc with one groove cut, label cut out, spindle. -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M2,12 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 Z M4.8,12 a7.2,7.2 0 1,0 14.4,0 a7.2,7.2 0 1,0 -14.4,0 Z M5.7,12 a6.3,6.3 0 1,0 12.6,0 a6.3,6.3 0 1,0 -12.6,0 Z M8.4,12 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10.9,12 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0 Z"/>
 </vector>

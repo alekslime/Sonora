@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Liquid glass lens over violet, magenta and ember light (M27). -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-<path android:pathData="M26.4,54 a27.6,27.6 0 1,0 55.2,0 a27.6,27.6 0 1,0 -55.2,0 Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2"/>
-<path android:pathData="M25.5,54 a28.5,28.5 0 1,0 57,0 a28.5,28.5 0 1,0 -57,0 Z" android:fillColor="#33FFFFFF"/>
-<path android:pathData="M39.6,49.5 L39.6,58.5" android:strokeColor="#FFFFFFFF" android:strokeWidth="4.4" android:strokeLineCap="round"/>
-<path android:pathData="M46.8,43 L46.8,65" android:strokeColor="#FFFFFFFF" android:strokeWidth="4.4" android:strokeLineCap="round"/>
-<path android:pathData="M54,37.5 L54,70.5" android:strokeColor="#FFFFFFFF" android:strokeWidth="4.4" android:strokeLineCap="round"/>
-<path android:pathData="M61.2,44.5 L61.2,63.5" android:strokeColor="#FFFFFFFF" android:strokeWidth="4.4" android:strokeLineCap="round"/>
-<path android:pathData="M68.4,49 L68.4,59" android:strokeColor="#FFFFFFFF" android:strokeWidth="4.4" android:strokeLineCap="round"/>
+<!-- Record silhouette for themed icons: the disc with the label cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M29.00,61.67 a32.67,32.67 0 1,0 65.34,0 a32.67,32.67 0 1,0 -65.34,0 Z M51.00,61.67 a10.67,10.67 0 1,0 21.34,0 a10.67,10.67 0 1,0 -21.34,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M60.17,61.67 a1.50,1.50 0 1,0 3.00,0 a1.50,1.50 0 1,0 -3.00,0 Z"/>
 </vector>

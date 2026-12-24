@@ -403,8 +403,11 @@ private fun ContinueCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     if (playing) "NOW SPINNING" else "CONTINUE LISTENING",
-                    style = type.labelCaps.copy(fontSize = 10.sp),
+                    style = type.labelCaps.copy(fontSize = 10.sp, letterSpacing = 1.4.sp),
                     color = colors.accent,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(

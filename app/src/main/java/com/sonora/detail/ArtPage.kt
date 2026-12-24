@@ -68,13 +68,12 @@ import com.sonora.components.CoverArt
 import com.sonora.components.GlassCircleButton
 import com.sonora.components.LocalGlassTint
 import com.sonora.components.rememberTapTick
+import com.sonora.components.PlayingCoverBadge
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.sonora.data.Album
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.SonoraColors
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.ui.graphics.drawscope.rotate
-import com.sonora.components.drawRecord
 
 /** Text on art pages: bone, the icon's paper, rather than pure white. */
 val PageInk = Color(0xFFF2ECE2)
@@ -345,7 +344,10 @@ fun ArtTrackRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) {
-            leading()
+            Box(Modifier.clip(RoundedCornerShape(8.dp))) {
+                leading()
+                if (nowPlaying) PlayingCoverBadge(48.dp)
+            }
             Spacer(Modifier.width(12.dp))
         } else {
             Box(Modifier.width(30.dp)) {
@@ -405,7 +407,7 @@ fun ArtTrackRow(
     }
 }
 
-/** Section title like "Top Songs >" on an art page. */
+/** Section label like "SONGS ——" (or "TOP SONGS ——>") on an art page, as the album's side labels. */
 @Composable
 fun ArtSectionTitle(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val type = LocalSonoraTypography.current
@@ -416,7 +418,14 @@ fun ArtSectionTitle(text: String, modifier: Modifier = Modifier, onClick: (() ->
             .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = type.title.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), color = PageInk)
+        Text(text.uppercase(), style = type.labelCaps, color = com.sonora.components.RecordColors.Label)
+        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(PageInk.copy(alpha = 0.16f)),
+        )
         if (onClick != null) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -449,21 +458,9 @@ fun Modifier.heroSize(aspect: Float, maxScreenFraction: Float = 0.62f): Modifier
 /** Small record standing in for the playing song's number; turns while it plays. */
 @Composable
 private fun PlayingRecord(spinning: Boolean) {
-    val motion = com.sonora.theme.rememberMotionEnabled()
-    val turn = if (spinning && motion) {
-        androidx.compose.animation.core.rememberInfiniteTransition(label = "row-record").animateFloat(
-            0f,
-            360f,
-            androidx.compose.animation.core.infiniteRepeatable(
-                androidx.compose.animation.core.tween(3000, easing = androidx.compose.animation.core.LinearEasing),
-            ),
-            label = "row-turn",
-        ).value
-    } else {
-        0f
-    }
-    androidx.compose.foundation.Canvas(Modifier.size(20.dp).semantics { contentDescription = "Now playing" }) {
-        val c = Offset(size.width / 2f, size.height / 2f)
-        rotate(turn, c) { drawRecord(c, size.minDimension / 2f) }
-    }
+    com.sonora.components.SpinningRecord(
+        20.dp,
+        spinning = spinning,
+        modifier = Modifier.semantics { contentDescription = "Now playing" },
+    )
 }

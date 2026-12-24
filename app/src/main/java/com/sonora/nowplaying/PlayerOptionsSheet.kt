@@ -144,7 +144,6 @@ fun PlayerOptionsSheet(
                 title = "Audio Studio",
                 subtitle = "Equalizer, ReplayGain, crossfade",
                 onClick = onOpenStudio,
-                iconTint = colors.coral,
                 trailing = { Chevron() },
             )
             SheetDivider()
@@ -153,7 +152,6 @@ fun PlayerOptionsSheet(
                 title = "Share track",
                 subtitle = "Send the file to another app",
                 onClick = onShareTrack,
-                iconTint = colors.sky,
                 trailing = { Chevron() },
             )
         }
@@ -164,7 +162,6 @@ fun PlayerOptionsSheet(
                 title = "Liquid visualizer",
                 subtitle = LiquidConfigStore.config.mode.label,
                 onClick = onOpenLiquid,
-                iconTint = colors.mint,
                 trailing = { Chevron() },
             )
             SheetDivider()
@@ -172,7 +169,6 @@ fun PlayerOptionsSheet(
                 icon = Icons.Filled.Settings,
                 title = "Visualizer settings",
                 onClick = onOpenLiquidSettings,
-                iconTint = colors.mint,
                 trailing = { Chevron() },
             )
             SheetDivider()
@@ -181,7 +177,6 @@ fun PlayerOptionsSheet(
                 title = "Appearance",
                 subtitle = ThemeStore.mode.label,
                 onClick = { ThemeStore.cycle() },
-                iconTint = colors.sun,
             )
         }
         if (formatLine != null) {

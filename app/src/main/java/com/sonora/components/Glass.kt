@@ -480,9 +480,9 @@ fun SheetGroup(
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         if (title != null) {
             Text(
-                title,
-                style = type.caption.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.ivoryFaint,
+                title.uppercase(),
+                style = type.labelCaps.copy(fontSize = 11.sp),
+                color = colors.accent,
                 modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
             )
         }
@@ -497,7 +497,7 @@ fun SheetGroup(
 }
 
 /**
- * One row in a [SheetGroup]: tinted icon chip, title and optional
+ * One row in a [SheetGroup]: quiet bone icon chip, title and optional
  * subtitle, and a trailing slot (switch, chevron, value).
  */
 @Composable
@@ -507,7 +507,8 @@ fun SheetRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
-    iconTint: Color = LocalSonoraColors.current.accent,
+    /** The glyph's colour; bone by default, like the icon's paper. */
+    iconTint: Color = LocalSonoraColors.current.ivory,
     destructive: Boolean = false,
     trailing: @Composable (() -> Unit)? = null,
 ) {
@@ -533,7 +534,7 @@ fun SheetRow(
             Modifier
                 .size(36.dp)
                 .clip(RoundedCornerShape(11.dp))
-                .background(tint.copy(alpha = 0.16f)),
+                .background(if (destructive) tint.copy(alpha = 0.16f) else colors.content.copy(alpha = if (colors.isLight) 0.07f else 0.09f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))

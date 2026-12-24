@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sonora.components.CoverArt
 import com.sonora.components.GlassCard
 import com.sonora.components.GlassScene
@@ -130,12 +131,12 @@ fun ArtistDetailScreen(
                                 (if (entry.songCount == 1) "1 song" else "${entry.songCount} songs") + " · " +
                                     if (entry.albums.size == 1) "1 album" else "${entry.albums.size} albums",
                                 style = type.caption.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color.White.copy(alpha = 0.75f),
+                                color = com.sonora.detail.PageInk.copy(alpha = 0.75f),
                             )
                             Text(
-                                entry.name,
-                                style = type.display,
-                                color = Color.White,
+                                entry.name.uppercase(),
+                                style = type.display.copy(letterSpacing = 0.5.sp),
+                                color = com.sonora.detail.PageInk,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -146,7 +147,7 @@ fun ArtistDetailScreen(
                                 .padding(bottom = 4.dp)
                                 .size(52.dp)
                                 .clip(CircleShape)
-                                .background(accent ?: LocalSonoraColors.current.energy)
+                                .background(com.sonora.components.RecordColors.Label)
                                 .clickable(role = Role.Button, onClickLabel = "Play ${entry.name}") {
                                     tick()
                                     onPlayAll(songs)
@@ -154,7 +155,7 @@ fun ArtistDetailScreen(
                                 .semantics { contentDescription = "Play ${entry.name}" },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+                            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = com.sonora.components.RecordColors.Ink, modifier = Modifier.size(30.dp))
                         }
                     }
                 }
@@ -212,7 +213,7 @@ fun ArtistDetailScreen(
                 .statusBarsPadding()
                 .padding(end = 16.dp, top = 8.dp),
         ) {
-            Icon(Icons.Filled.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.Shuffle, contentDescription = null, tint = com.sonora.detail.PageInk, modifier = Modifier.size(22.dp))
         }
         menuFor?.let { key ->
             songs.firstOrNull { LikedStore.keyFor(it.album, it.trackIndex) == key }?.let { song ->

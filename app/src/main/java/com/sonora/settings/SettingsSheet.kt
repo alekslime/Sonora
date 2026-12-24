@@ -159,7 +159,6 @@ fun SettingsSheet(
                     title = "Reduce motion",
                     subtitle = "Calmer visualizer and fewer animations",
                     onClick = { GestureConfigStore.setReducedMotion(!gestures.reducedMotion) },
-                    iconTint = colors.sky,
                     trailing = {
                         GlassSwitch(gestures.reducedMotion) { GestureConfigStore.setReducedMotion(it) }
                     },
@@ -170,7 +169,6 @@ fun SettingsSheet(
                     title = "Haptics",
                     subtitle = "Light tick on taps",
                     onClick = { GestureConfigStore.setHaptics(!gestures.haptics) },
-                    iconTint = colors.sky,
                     trailing = { GlassSwitch(gestures.haptics) { GestureConfigStore.setHaptics(it) } },
                 )
             }
@@ -221,7 +219,6 @@ fun SettingsSheet(
                             onDismiss()
                             onRescan()
                         },
-                        iconTint = colors.mint,
                         trailing = { Chevron() },
                     )
                     SheetDivider()
@@ -232,7 +229,6 @@ fun SettingsSheet(
                         subtitle = folder?.let { "Synced lyrics from \u201c$it\u201d" }
                             ?: "Choose a folder of .lrc files; lyrics in your files' tags work already",
                         onClick = { pickLyricsFolder.launch(null) },
-                        iconTint = colors.mint,
                         trailing = if (folder != null) {
                             {
                                 Text(
@@ -261,7 +257,6 @@ fun SettingsSheet(
                         title = "Back up",
                         subtitle = "Likes, playlists, history, stats and settings in one file",
                         onClick = { saveBackup.launch(BackupManager.suggestedName()) },
-                        iconTint = colors.sky,
                         trailing = { Chevron() },
                     )
                     SheetDivider()
@@ -270,7 +265,6 @@ fun SettingsSheet(
                         title = "Restore",
                         subtitle = "Merge a backup in; songs are found again by their tags",
                         onClick = { openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
-                        iconTint = colors.sky,
                         trailing = { Chevron() },
                     )
                 }
@@ -294,7 +288,6 @@ fun SettingsSheet(
                             context.startActivity(Intent.createChooser(send, "Share crash reports"))
                         }
                     },
-                    iconTint = colors.coral,
                     trailing = if (crashCount > 0) {
                         {
                             Text(

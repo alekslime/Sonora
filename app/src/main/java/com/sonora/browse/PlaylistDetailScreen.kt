@@ -73,6 +73,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sonora.components.CoverArt
 import com.sonora.components.GlassScene
 import com.sonora.data.rememberAlbumAccent
@@ -131,41 +132,45 @@ fun PlaylistDetailScreen(
             contentPadding = PaddingValues(bottom = 24.dp + LocalChromeInset.current),
         ) {
             item(key = "hero") {
-                Box(Modifier.heroSize(0.92f)) {
-                    Mosaic(
-                        songs = songs,
-                        shape = RectangleShape,
-                        modifier = Modifier
-                            .matchParentSize()
-                            .heroParallax(listState)
-                            .heroFade(0.5f),
-                    )
-                    // Titles rise and fade out ahead of the cover.
-                    Box(Modifier.matchParentSize().heroOverlayScroll(listState)) {
-                        Column(
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                playlist.name,
-                                style = type.headline,
-                                color = Color.White,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val duration = songs.sumOf { it.album.tracks[it.trackIndex].durationMs }
-                            Text(
-                                "Playlist · " + (if (songs.size == 1) "1 song" else "${songs.size} songs") +
-                                    if (songs.isNotEmpty()) " · ${com.sonora.detail.humanDuration(duration)}" else "",
-                                style = type.caption,
-                                color = Color.White.copy(alpha = 0.6f),
-                            )
-                        }
+                // Sleeve hero, as on album pages: the mosaic with a record
+                // sliding out, the name in label type beneath.
+                val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+                val coverSize = (screen * 0.56f).coerceAtMost(300.dp)
+                val playingHere = session?.isPlaying == true && sessionKey != null && sessionKey in playlist.keys
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(top = 60.dp)
+                        .heroOverlayScroll(listState),
+                ) {
+                    com.sonora.components.RecordSleeve(
+                        size = coverSize,
+                        peek = 0.5f,
+                        spinning = playingHere,
+                        corner = coverSize * 0.035f,
+                        shadow = true,
+                        modifier = Modifier.padding(start = 24.dp),
+                    ) {
+                        Mosaic(songs = songs, shape = RectangleShape, modifier = Modifier.fillMaxSize())
                     }
+                    Spacer(Modifier.height(22.dp))
+                    Text(
+                        playlist.name.uppercase(),
+                        style = type.display.copy(fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = 0.5.sp),
+                        color = com.sonora.detail.PageInk,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                    )
+                    val duration = songs.sumOf { it.album.tracks[it.trackIndex].durationMs }
+                    Text(
+                        "Playlist · " + (if (songs.size == 1) "1 song" else "${songs.size} songs") +
+                            if (songs.isNotEmpty()) " · ${com.sonora.detail.humanDuration(duration)}" else "",
+                        style = type.caption,
+                        color = com.sonora.detail.PageInk.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp),
+                    )
                 }
             }
             if (songs.isNotEmpty()) {
@@ -178,7 +183,9 @@ fun PlaylistDetailScreen(
                         trailingIcon = Icons.Filled.Edit,
                         trailingDescription = "Edit description",
                         onTrailing = { editing = true },
-                        modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),
+                        horizontalArrangement = Arrangement.Start,
+                        gap = 12.dp,
+                        modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 6.dp),
                     )
                 }
             }
@@ -187,8 +194,7 @@ fun PlaylistDetailScreen(
                     Text(
                         playlist.description,
                         style = type.body,
-                        color = Color.White.copy(alpha = 0.75f),
-                        textAlign = TextAlign.Center,
+                        color = com.sonora.detail.PageInk.copy(alpha = 0.75f),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(role = Role.Button, onClickLabel = "Edit description") { tick(); editing = true }
@@ -242,7 +248,7 @@ fun PlaylistDetailScreen(
                 .statusBarsPadding()
                 .padding(end = 16.dp, top = 8.dp),
         ) {
-            Icon(Icons.Filled.DeleteOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.DeleteOutline, contentDescription = null, tint = com.sonora.detail.PageInk, modifier = Modifier.size(22.dp))
         }
         menuFor?.let { key ->
             songs.firstOrNull { LikedStore.keyFor(it.album, it.trackIndex) == key }?.let { song ->

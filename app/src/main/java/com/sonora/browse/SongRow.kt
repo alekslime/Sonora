@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.sonora.components.CoverArt
 import com.sonora.components.SwipeLike
 import com.sonora.components.rememberTapTick
+import com.sonora.components.PlayingCoverBadge
 import com.sonora.data.ArtSize
 import com.sonora.data.artistOf
 import com.sonora.data.rememberAlbumArtwork
@@ -53,7 +54,7 @@ private val ThumbShape = androidx.compose.foundation.shape.RoundedCornerShape(8.
  * The one song row used by every list (tracks, artist, playlist,
  * liked, history): cover, title, artist, and a trailing slot that
  * shows the duration by default. The playing song gets an accent
- * title and an equalizer badge on its cover rather than a dot that
+ * title and a turning record on its cover rather than a dot that
  * shifts the layout. Optional swipe-to-like in either direction.
  */
 @Composable
@@ -86,7 +87,7 @@ fun SongRow(
             trailing = trailing ?: {
                 Text(
                     track.durationMs.toMinSec(),
-                    style = LocalSonoraTypography.current.caption,
+                    style = LocalSonoraTypography.current.figures,
                     color = LocalSonoraColors.current.ivoryFaint,
                 )
                 if (onMore != null) {
@@ -141,21 +142,7 @@ fun TrackRowLayout(
     ) {
         Box(Modifier.size(artSize).clip(ThumbShape)) {
             CoverArt(art = art, fallbackLetter = "", modifier = Modifier.fillMaxSize())
-            if (nowPlaying) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.45f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Filled.GraphicEq,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(artSize * 0.5f),
-                    )
-                }
-            }
+            if (nowPlaying) PlayingCoverBadge(artSize)
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

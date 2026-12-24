@@ -24,6 +24,20 @@ SONORA plays the music already on your phone and makes it look like it deserves 
 
 <br>
 
+## In motion
+
+<p align="center">
+  <img src="art/readme/flight.gif" width="30%" alt="Tapping Lateralus on Home: the cover flies into the album page, which scrolls under a glass title bar and flies back">
+  &nbsp;
+  <img src="art/readme/player.gif" width="30%" alt="Opening Now Playing on TOOL's Schism, swiping the cover to skip to The Grudge and back, then pulling the player down">
+  &nbsp;
+  <img src="art/readme/viz.gif" width="30%" alt="The visualizer crossfading from waves to radial bars to a scope and a particle storm">
+</p>
+
+<p align="center"><sub><b>Cover flight</b>: the album art becomes the page &nbsp;·&nbsp; <b>Swipe to skip</b>: the cover is the control &nbsp;·&nbsp; <b>Visualizer</b>: swipe between shows</sub></p>
+
+<br>
+
 ## Listen
 
 <img src="art/readme/row-listen.jpg" alt="Now Playing on TOOL's Schism, the radial bars visualizer, and the queue for Lateralus">

@@ -176,7 +176,22 @@ object ArtworkCache {
         val uri = Uri.parse(artUri)
         val bitmap = systemThumbnail(context, uri, sizePx) ?: embeddedBitmap(context, uri, sizePx)
         if (bitmap == null) noArt += album.id
-        return bitmap
+        return bitmap?.let(::trimLetterbox)
+    }
+
+    /**
+     * Covers taken from video frames often carry black letterbox bars,
+     * which show up as a dark band across the top of the hero and the
+     * player. Cut them off when both opposite edges agree.
+     */
+    private fun trimLetterbox(bitmap: Bitmap): Bitmap {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w < 16 || h < 16) return bitmap
+        val pixels = IntArray(w * h)
+        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+        val crop = letterboxCrop(pixels, w, h) ?: return bitmap
+        return Bitmap.createBitmap(bitmap, crop[0], crop[1], crop[2] - crop[0], crop[3] - crop[1])
     }
 
     /** MediaStore's own cached thumbnail; cheap when the system has it. */
@@ -428,4 +443,65 @@ fun rememberBackdropArtwork(album: Album): ImageBitmap? {
         }
     }
     return art
+}
+
+/**
+ * Letterbox (top and bottom) or pillarbox (left and right) bands in a
+ * cover, as a crop rect [left, top, right, bottom], or null to keep it
+ * whole. A band is a run of edge rows (or columns) that are almost all
+ * near-black. Only matched pairs count: both opposite bands must exist
+ * and be about the same size, so dark artwork with a black sky or a
+ * black floor is left alone. Pure over ARGB pixels.
+ */
+internal fun letterboxCrop(pixels: IntArray, w: Int, h: Int): IntArray? {
+    fun dark(px: Int): Boolean {
+        val r = (px shr 16) and 0xFF
+        val g = (px shr 8) and 0xFF
+        val b = px and 0xFF
+        return maxOf(r, g, b) <= 36
+    }
+    fun rowDark(y: Int, x0: Int, x1: Int): Boolean {
+        var n = 0
+        for (x in x0 until x1) if (dark(pixels[y * w + x])) n++
+        return n >= (x1 - x0) * 0.97f
+    }
+    fun colDark(x: Int, y0: Int, y1: Int): Boolean {
+        var n = 0
+        for (y in y0 until y1) if (dark(pixels[y * w + x])) n++
+        return n >= (y1 - y0) * 0.97f
+    }
+    fun paired(a: Int, b: Int, size: Int): Boolean {
+        val min = maxOf(2, (size * 0.01f).toInt())
+        val slack = maxOf(4, (size * 0.04f).toInt())
+        return a >= min && b >= min && kotlin.math.abs(a - b) <= slack && size - a - b >= size * 0.3f
+    }
+
+    var top = 0
+    while (top < h && rowDark(top, 0, w)) top++
+    if (top == h) return null // all dark: nothing to frame
+    var bottom = 0
+    while (bottom < h - top && rowDark(h - 1 - bottom, 0, w)) bottom++
+    var t = 0
+    var b = h
+    if (paired(top, bottom, h)) {
+        t = top
+        b = h - bottom
+    }
+
+    var left = 0
+    while (left < w && colDark(left, t, b)) left++
+    var right = 0
+    while (right < w - left && colDark(w - 1 - right, t, b)) right++
+    var l = 0
+    var r = w
+    if (paired(left, right, w)) {
+        l = left
+        r = w - right
+    }
+
+    if (t == 0 && b == h && l == 0 && r == w) return null
+    // Step a hair inside, past the soft edge compression leaves behind.
+    val insetY = if (t > 0) maxOf(1, h / 200) else 0
+    val insetX = if (l > 0) maxOf(1, w / 200) else 0
+    return intArrayOf(l + insetX, t + insetY, r - insetX, b - insetY)
 }

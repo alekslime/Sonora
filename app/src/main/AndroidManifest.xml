@@ -17,7 +17,8 @@
     <application
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_sonora"
+        android:roundIcon="@mipmap/ic_sonora_round"
         android:label="@string/app_name"
         android:theme="@style/Theme.Sonora">
         <activity

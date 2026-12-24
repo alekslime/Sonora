@@ -87,7 +87,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import androidx.activity.enableEdgeToEdge
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.widget.Toast
@@ -443,21 +442,10 @@ fun SonoraApp() {
         val onArt = !current.isTab || liquidOpen
         val darkGlyphs = colors.isLight && !onArt
         LaunchedEffect(darkGlyphs) {
-            val activity = view.context as? androidx.activity.ComponentActivity ?: return@LaunchedEffect
-            // Re-declare the bars as fully transparent in the matching
-            // style rather than only flipping the glyph flag: some skins
-            // otherwise lay a contrast scrim under white glyphs on a
-            // light-mode window (a dark strip over the cover).
-            val clear = android.graphics.Color.TRANSPARENT
-            val style = if (darkGlyphs) {
-                androidx.activity.SystemBarStyle.light(clear, clear)
-            } else {
-                androidx.activity.SystemBarStyle.dark(clear)
-            }
-            activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                activity.window.isStatusBarContrastEnforced = false
-                activity.window.isNavigationBarContrastEnforced = false
+            val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = darkGlyphs
+                isAppearanceLightNavigationBars = darkGlyphs
             }
         }
         val gestureConfig = GestureConfigStore.config

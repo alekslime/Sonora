@@ -961,6 +961,7 @@ fun SonoraApp() {
                             onOpenStudio = { studioOpen = true },
                             onOpenSleep = { sleepOpen = true },
                             onRescan = if (isDemo) null else ::rescan,
+                            albums = if (isDemo) null else libraryAlbums,
                         )
                     }
                     if (sleepOpen) {

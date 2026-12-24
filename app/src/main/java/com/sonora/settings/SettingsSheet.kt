@@ -1,5 +1,18 @@
 package com.sonora.settings
 
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.SettingsBackupRestore
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import com.sonora.data.Album
+import com.sonora.data.BackupManager
+import com.sonora.data.BackupSummary
+import com.sonora.data.CrashLog
+
 import androidx.compose.material.icons.filled.FormatQuote
 import com.sonora.nowplaying.LyricsStore
 import kotlinx.coroutines.launch
@@ -78,6 +91,7 @@ fun SettingsSheet(
     onOpenStudio: () -> Unit,
     onOpenSleep: () -> Unit,
     onRescan: (() -> Unit)?,
+    albums: List<Album>? = null,
 ) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
@@ -87,6 +101,29 @@ fun SettingsSheet(
     val pickLyricsFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         if (tree != null) scope.launch { LyricsStore.setFolder(context, tree) }
     }
+    fun say(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+    fun counts(s: BackupSummary) = listOf(
+        plural(s.liked, "liked song"),
+        plural(s.playlists, "playlist"),
+        plural(s.history, "recent play"),
+    ).joinToString(", ")
+    val saveBackup = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null && albums != null) scope.launch {
+            runCatching { BackupManager.export(context, uri, albums) }
+                .onSuccess { say("Backed up ${counts(it)}") }
+                .onFailure { say("Could not save the backup") }
+        }
+    }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && albums != null) scope.launch {
+            runCatching { BackupManager.restore(context, uri, albums) }
+                .onSuccess { say(if (it == null) "That file is not a SONORA backup" else "Restored ${counts(it)}") }
+                .onFailure { say("Could not read the backup") }
+        }
+    }
+    var crashCount by remember { mutableIntStateOf(CrashLog.reports(context).size) }
     val version = remember {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -216,6 +253,68 @@ fun SettingsSheet(
                     )
                 }
             }
+            if (albums != null) {
+                Spacer(Modifier.height(18.dp))
+                SheetGroup(title = "Your data") {
+                    SheetRow(
+                        icon = Icons.Filled.Backup,
+                        title = "Back up",
+                        subtitle = "Likes, playlists, history, stats and settings in one file",
+                        onClick = { saveBackup.launch(BackupManager.suggestedName()) },
+                        iconTint = colors.sky,
+                        trailing = { Chevron() },
+                    )
+                    SheetDivider()
+                    SheetRow(
+                        icon = Icons.Filled.SettingsBackupRestore,
+                        title = "Restore",
+                        subtitle = "Merge a backup in; songs are found again by their tags",
+                        onClick = { openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+                        iconTint = colors.sky,
+                        trailing = { Chevron() },
+                    )
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            SheetGroup(title = "About") {
+                SheetRow(
+                    icon = Icons.Filled.BugReport,
+                    title = "Crash reports",
+                    subtitle = if (crashCount == 0) {
+                        "None saved. Reports stay on this phone until you share them"
+                    } else {
+                        "${plural(crashCount, "report")} saved on this phone. Tap to share"
+                    },
+                    onClick = {
+                        if (crashCount > 0) {
+                            val send = Intent(Intent.ACTION_SEND)
+                                .setType("text/plain")
+                                .putExtra(Intent.EXTRA_SUBJECT, "SONORA crash reports")
+                                .putExtra(Intent.EXTRA_TEXT, CrashLog.shareText(context))
+                            context.startActivity(Intent.createChooser(send, "Share crash reports"))
+                        }
+                    },
+                    iconTint = colors.coral,
+                    trailing = if (crashCount > 0) {
+                        {
+                            Text(
+                                "Clear",
+                                style = type.caption.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.ivoryDim,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) {
+                                        CrashLog.clear(context)
+                                        crashCount = 0
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
             Spacer(Modifier.height(22.dp))
             Text(
                 "SONORA $version · offline, no accounts, no tracking",
@@ -237,3 +336,5 @@ private fun Chevron() {
         modifier = Modifier.size(22.dp),
     )
 }
+
+private fun plural(n: Int, word: String) = if (n == 1) "1 $word" else "$n ${word}s"

@@ -16,15 +16,28 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release key from ~/.gradle/gradle.properties (sonora.storeFile and
+    // friends), never from the repo. Machines without it fall back to the
+    // debug key so assembleRelease still works for anyone who clones this.
+    val releaseStore = (findProperty("sonora.storeFile") as String?)?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = releaseStore
+                storePassword = findProperty("sonora.storePassword") as String
+                keyAlias = findProperty("sonora.keyAlias") as String
+                keyPassword = findProperty("sonora.keyPassword") as String
+            }
+        }
+    }
+
     buildTypes {
         release {
             // R8 shrinks and optimises Compose heavily: release builds
             // are much smoother than debug, which runs Compose unoptimised.
             isMinifyEnabled = true
             isShrinkResources = true
-            // Debug key so assembleRelease stays installable locally;
-            // real distribution wants its own keystore.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -70,6 +83,8 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.datastore.preferences)
     testImplementation(libs.junit)
+    // Real org.json for JVM tests (the android.jar copy is a stub there).
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)

@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sonora.components.CoverArt
+import com.sonora.components.sharedAlbumArt
 import com.sonora.components.GlassCard
 import com.sonora.components.GlassScene
 import com.sonora.components.PageInset
@@ -95,6 +96,7 @@ fun AlbumDetailScreen(
     var menuFor by rememberSaveable { mutableStateOf<Int?>(null) }
     val keys = remember(album.id) { album.tracks.indices.map { LikedStore.keyFor(album, it) } }
     val allLiked = keys.isNotEmpty() && keys.all { LikedStore.isLiked(it) }
+    val playingHere = session?.isPlaying == true && sessionKey != null && sessionKey in keys
 
     ArtPageScene(album = album, accent = accent, modifier = modifier) {
         val listState = rememberLazyListState()
@@ -104,58 +106,67 @@ fun AlbumDetailScreen(
             contentPadding = PaddingValues(bottom = 24.dp + LocalChromeInset.current),
         ) {
             item(key = "hero") {
-                ArtPageHero(
-                    art = art,
-                    description = "Cover art for ${album.title}",
-                    modifier = Modifier.heroSize(0.92f),
-                    fadeFrom = 0.5f,
-                    listState = listState,
-                    sharedAlbumId = album.id,
+                // The sleeve hero: the cover with its record sliding out,
+                // like the app icon, then the title in label type.
+                val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+                val coverSize = (screen * 0.56f).coerceAtMost(300.dp)
+                val corner = coverSize * 0.035f
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(top = 60.dp)
+                        .heroOverlayScroll(listState),
                 ) {
-                    Column(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            album.title,
-                            style = type.headline,
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        val canOpenArtist = onOpenArtist != null && album.artist != "Various artists"
-                        Text(
-                            album.artist,
-                            style = type.body.copy(fontSize = 19.sp, fontWeight = FontWeight.Medium),
-                            color = accent?.let { lerp(it, Color.White, 0.55f) } ?: Color.White.copy(alpha = 0.85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .then(
-                                    if (canOpenArtist) {
-                                        Modifier.clickable(role = Role.Button, onClickLabel = "Open ${album.artist}") {
-                                            onOpenArtist?.invoke(album.artist)
-                                        }
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                        Text(
-                            listOfNotNull(
-                                album.year.takeIf { it > 0 }?.toString(),
-                                summaryLine(album),
-                            ).joinToString(" · "),
-                            style = type.caption,
-                            color = Color.White.copy(alpha = 0.6f),
-                        )
-                    }
+                    com.sonora.components.RecordSleeve(
+                        art = art,
+                        size = coverSize,
+                        peek = 0.5f,
+                        spinning = playingHere,
+                        corner = corner,
+                        shadow = true,
+                        coverModifier = Modifier.sharedAlbumArt(album.id, RoundedCornerShape(corner)),
+                        modifier = Modifier.padding(start = 24.dp),
+                    )
+                    Spacer(Modifier.height(22.dp))
+                    Text(
+                        album.title.uppercase(),
+                        style = type.display.copy(fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = 0.5.sp),
+                        color = PageInk,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                    )
+                    val canOpenArtist = onOpenArtist != null && album.artist != "Various artists"
+                    Text(
+                        album.artist,
+                        style = type.body.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium),
+                        color = PageInk.copy(alpha = 0.86f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .padding(start = 16.dp, top = 2.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .then(
+                                if (canOpenArtist) {
+                                    Modifier.clickable(role = Role.Button, onClickLabel = "Open ${album.artist}") {
+                                        onOpenArtist?.invoke(album.artist)
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                    Text(
+                        listOfNotNull(
+                            album.year.takeIf { it > 0 }?.toString(),
+                            summaryLine(album),
+                        ).joinToString(" · "),
+                        style = type.caption,
+                        color = PageInk.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                    )
                 }
             }
             item(key = "actions") {
@@ -170,21 +181,32 @@ fun AlbumDetailScreen(
                         val target = !allLiked
                         keys.forEach { if (LikedStore.isLiked(it) != target) LikedStore.toggle(it) }
                     },
-                    trailingTint = if (allLiked) LocalSonoraColors.current.energy else Color.White,
+                    trailingTint = if (allLiked) LocalSonoraColors.current.energy else PageInk,
                     trailingPop = allLiked,
-                    modifier = Modifier.padding(top = 18.dp, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.Start,
+                    gap = 12.dp,
+                    modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 6.dp),
                 )
             }
-            itemsIndexed(album.tracks, key = { index, _ -> "t$index" }) { index, track ->
-                ArtTrackRow(
-                    title = track.title,
-                    subtitle = track.artist?.takeIf { it != album.artist },
-                    number = track.number,
-                    nowPlaying = keys[index] == sessionKey,
-                    onPlay = { onPlayTrack(index) },
-                    onMore = { menuFor = index },
-                    divider = index < album.tracks.lastIndex,
-                )
+            val count = album.tracks.size
+            album.tracks.forEachIndexed { index, track ->
+                Sides.sideStartingAt(index, count)?.let { side ->
+                    item(key = "side$side") { SideHeader(side) }
+                }
+                item(key = "t$index") {
+                    val playing = keys[index] == sessionKey
+                    ArtTrackRow(
+                        title = track.title,
+                        subtitle = track.artist?.takeIf { it != album.artist },
+                        number = track.number,
+                        code = Sides.code(index, count),
+                        nowPlaying = playing,
+                        spinning = playing && session?.isPlaying == true,
+                        onPlay = { onPlayTrack(index) },
+                        onMore = { menuFor = index },
+                        divider = index < album.tracks.lastIndex && Sides.sideStartingAt(index + 1, count) == null,
+                    )
+                }
             }
             item(key = "footer") {
                 Text(
@@ -193,7 +215,7 @@ fun AlbumDetailScreen(
                         "${if (album.tracks.size == 1) "1 song" else "${album.tracks.size} songs"}, ${humanDuration(album.totalDurationMs)}",
                     ).joinToString(" · "),
                     style = type.caption,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = PageInk.copy(alpha = 0.55f),
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
                 )
             }
@@ -209,6 +231,27 @@ fun AlbumDetailScreen(
                 onOpenArtist = onOpenArtist,
             )
         }
+    }
+}
+
+/** "SIDE A" with a rule running to the edge, in label orange. */
+@Composable
+private fun SideHeader(side: String) {
+    val type = LocalSonoraTypography.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("SIDE $side", style = type.labelCaps, color = com.sonora.components.RecordColors.Label)
+        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(PageInk.copy(alpha = 0.16f)),
+        )
     }
 }
 

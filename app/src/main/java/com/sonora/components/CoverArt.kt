@@ -36,7 +36,7 @@ fun CoverArt(
     contentDescription: String? = null,
 ) {
     val colors = LocalSonoraColors.current
-    val placeholder = if (colors.isLight) Color(0xFFE4E2EE) else Color(0xFF1C1C28)
+    val placeholder = if (colors.isLight) Color(0xFFE4DCCF) else Color(0xFF1F1C1A)
     val alpha = remember { Animatable(if (art != null) 1f else 0f) }
     val loaded = art != null
     LaunchedEffect(loaded) {

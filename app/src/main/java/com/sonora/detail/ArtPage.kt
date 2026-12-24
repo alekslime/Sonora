@@ -72,9 +72,17 @@ import com.sonora.data.Album
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.SonoraColors
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.drawscope.rotate
+import com.sonora.components.drawRecord
+
+/** Text on art pages: bone, the icon's paper, rather than pure white. */
+val PageInk = Color(0xFFF2ECE2)
+/** Glyphs on the bone Play pill. */
+val PageInkDeep = Color(0xFF141414)
 
 /** Hairline between rows on a page that sits on its art. */
-private val RowRule = Color.White.copy(alpha = 0.12f)
+private val RowRule = PageInk.copy(alpha = 0.12f)
 
 /**
  * A page that sits on its own cover, like the player: the vivid blurred
@@ -178,7 +186,7 @@ fun Modifier.heroFade(from: Float = 0.55f): Modifier = this
     .drawWithContent {
         drawContent()
         drawRect(
-            Brush.verticalGradient(from to Color.Black, 1f to Color.Transparent),
+            Brush.verticalGradient(from to PageInkDeep, 1f to Color.Transparent),
             blendMode = BlendMode.DstIn,
         )
     }
@@ -203,7 +211,7 @@ fun BoxScope.ArtPageTopBar(listState: LazyListState, title: String, accent: Colo
         else -> ((listState.firstVisibleItemScrollOffset - start) / span).coerceIn(0f, 1f)
     }
     val shown by remember(listState) { derivedStateOf { progress() > 0f } }
-    val wash = accent?.let { lerp(it, Color.Black, 0.62f) } ?: Color(0xFF16161C)
+    val wash = accent?.let { lerp(it, PageInkDeep, 0.62f) } ?: Color(0xFF16161C)
     if (shown) {
         Box(
             Modifier
@@ -219,7 +227,7 @@ fun BoxScope.ArtPageTopBar(listState: LazyListState, title: String, accent: Colo
             Text(
                 title,
                 style = type.title.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
-                color = Color.White,
+                color = PageInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -242,7 +250,7 @@ fun BoxScope.ArtPageBackButton(onBack: () -> Unit) {
             .statusBarsPadding()
             .padding(start = 16.dp, top = 8.dp),
     ) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = PageInk, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -259,37 +267,40 @@ fun ArtPageActions(
     trailingDescription: String,
     onTrailing: () -> Unit,
     modifier: Modifier = Modifier,
-    trailingTint: Color = Color.White,
+    trailingTint: Color = PageInk,
     /** Pops the trailing icon when this turns true (a like). */
     trailingPop: Boolean = false,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.Center,
+    /** Gap between the circles and the Play pill. */
+    gap: androidx.compose.ui.unit.Dp = 18.dp,
 ) {
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
     Row(
         modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = horizontalArrangement,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlassCircleButton(onClick = onLeading, description = leadingDescription, size = 48.dp) {
-            Icon(leadingIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(leadingIcon, contentDescription = null, tint = PageInk, modifier = Modifier.size(22.dp))
         }
-        Spacer(Modifier.width(18.dp))
+        Spacer(Modifier.width(gap))
         Row(
             Modifier
                 .height(48.dp)
                 .width(152.dp)
                 .clip(CircleShape)
-                .background(Color.White)
+                .background(PageInk)
                 .clickable(role = Role.Button, onClickLabel = "Play") { tick(); onPlay() }
                 .semantics { contentDescription = "Play" },
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.Black, modifier = Modifier.size(24.dp))
+            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = PageInkDeep, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Play", style = type.body.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold), color = Color.Black)
+            Text("Play", style = type.title.copy(fontSize = 17.sp), color = PageInkDeep)
         }
-        Spacer(Modifier.width(18.dp))
+        Spacer(Modifier.width(gap))
         GlassCircleButton(onClick = onTrailing, description = trailingDescription, size = 48.dp) {
             Icon(trailingIcon, contentDescription = null, tint = trailingTint, modifier = Modifier.size(22.dp).likePop(trailingPop))
         }
@@ -312,6 +323,10 @@ fun ArtTrackRow(
     nowPlaying: Boolean = false,
     divider: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
+    /** Sleeve-style position ("A1", "B3"), shown instead of [number]. */
+    code: String? = null,
+    /** The playing song's record turns while the music does. */
+    spinning: Boolean = false,
 ) {
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
@@ -335,12 +350,12 @@ fun ArtTrackRow(
         } else {
             Box(Modifier.width(30.dp)) {
                 if (nowPlaying) {
-                    Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                } else if (number != null) {
+                    PlayingRecord(spinning)
+                } else if (code != null || number != null) {
                     Text(
-                        number.toString(),
-                        style = type.body.copy(fontSize = 16.sp, fontFeatureSettings = "tnum"),
-                        color = Color.White.copy(alpha = 0.55f),
+                        code ?: number.toString(),
+                        style = type.figures.copy(fontSize = 14.sp),
+                        color = PageInk.copy(alpha = 0.5f),
                     )
                 }
             }
@@ -361,7 +376,7 @@ fun ArtTrackRow(
                 Text(
                     title,
                     style = type.body.copy(fontSize = 16.sp, fontWeight = if (nowPlaying) FontWeight.SemiBold else FontWeight.Normal),
-                    color = Color.White,
+                    color = if (nowPlaying) com.sonora.components.RecordColors.Label else PageInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -369,7 +384,7 @@ fun ArtTrackRow(
                     Text(
                         subtitle,
                         style = type.caption,
-                        color = Color.White.copy(alpha = 0.6f),
+                        color = PageInk.copy(alpha = 0.6f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -383,7 +398,7 @@ fun ArtTrackRow(
                     .semantics { contentDescription = "More options for $title" },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.MoreHoriz, contentDescription = null, tint = Color.White.copy(alpha = 0.75f), modifier = Modifier.size(22.dp))
+                Icon(Icons.Filled.MoreHoriz, contentDescription = null, tint = PageInk.copy(alpha = 0.75f), modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(8.dp))
         }
@@ -401,12 +416,12 @@ fun ArtSectionTitle(text: String, modifier: Modifier = Modifier, onClick: (() ->
             .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = type.title.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), color = Color.White)
+        Text(text, style = type.title.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), color = PageInk)
         if (onClick != null) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.6f),
+                tint = PageInk.copy(alpha = 0.6f),
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -428,5 +443,27 @@ fun Modifier.heroSize(aspect: Float, maxScreenFraction: Float = 0.62f): Modifier
         val h = minOf((w / aspect).toInt(), cap)
         val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
         layout(w, h) { placeable.place(0, 0) }
+    }
+}
+
+/** Small record standing in for the playing song's number; turns while it plays. */
+@Composable
+private fun PlayingRecord(spinning: Boolean) {
+    val motion = com.sonora.theme.rememberMotionEnabled()
+    val turn = if (spinning && motion) {
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "row-record").animateFloat(
+            0f,
+            360f,
+            androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(3000, easing = androidx.compose.animation.core.LinearEasing),
+            ),
+            label = "row-turn",
+        ).value
+    } else {
+        0f
+    }
+    androidx.compose.foundation.Canvas(Modifier.size(20.dp).semantics { contentDescription = "Now playing" }) {
+        val c = Offset(size.width / 2f, size.height / 2f)
+        rotate(turn, c) { drawRecord(c, size.minDimension / 2f) }
     }
 }

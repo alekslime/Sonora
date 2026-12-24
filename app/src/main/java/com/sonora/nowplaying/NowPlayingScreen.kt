@@ -1065,17 +1065,26 @@ private fun TransportRow(state: NowPlayingState, modifier: Modifier = Modifier) 
             size = 80.dp,
             onClick = { state.toggle() },
         ) {
-            Crossfade(
-                targetState = state.isPlaying,
-                animationSpec = tween(if (motion) 160 else 0),
-                label = "play-icon",
-            ) { playing ->
-                Icon(
-                    if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(60.dp),
-                )
+            // The record label's orange: the one coloured control.
+            Box(
+                Modifier
+                    .size(76.dp)
+                    .clip(CircleShape)
+                    .background(com.sonora.components.RecordColors.Label),
+                contentAlignment = Alignment.Center,
+            ) {
+                Crossfade(
+                    targetState = state.isPlaying,
+                    animationSpec = tween(if (motion) 160 else 0),
+                    label = "play-icon",
+                ) { playing ->
+                    Icon(
+                        if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = com.sonora.components.RecordColors.Ink,
+                        modifier = Modifier.size(42.dp),
+                    )
+                }
             }
         }
         GlyphButton(description = "Next track", size = 64.dp, onClick = { state.next() }) {

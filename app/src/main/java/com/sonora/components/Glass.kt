@@ -105,7 +105,9 @@ val GlassCardShape = RoundedCornerShape(24.dp)
 @Composable
 fun glassFill(tint: Color? = LocalGlassTint.current, mix: Float? = null): Color {
     val colors = LocalSonoraColors.current
-    val amount = mix ?: if (colors.isLight) 0.22f else 0.45f
+    // Browsing glass is bone with only a breath of the cover; the player
+    // passes its own [mix] and keeps its cover-tinted look.
+    val amount = mix ?: if (colors.isLight) 0.10f else 0.18f
     return tint?.let { lerp(colors.frost, it.copy(alpha = colors.frost.alpha), amount) } ?: colors.frost
 }
 
@@ -144,7 +146,7 @@ fun ArtBackdrop(
         if (vivid) {
             accent?.let { lerp(it, Color.Black, 0.5f) }
                 ?: album?.let { Color.hsv(((it.artSeed % 360 + 360) % 360).toFloat(), 0.6f, 0.35f) }
-                ?: Color(0xFF16161C)
+                ?: Color(0xFF181614)
         } else if (accent != null) {
             if (light) lerp(accent, Color.White, 0.72f + pull) else lerp(accent, Color.Black, 0.74f + pull)
         } else if (album != null) {
@@ -176,7 +178,7 @@ fun ArtBackdrop(
         accent?.let { if (light) lerp(it, Color.White, 0.35f) else it }
     }
     val scrim = if (light) Color.White else Color.Black
-    val mid = if (light) Color(0xFFF8F7FD) else Color(0xFF0B0B10)
+    val mid = if (light) Color(0xFFF6F1E8) else Color(0xFF100F0E)
     val bottom = if (light) colors.abyss else Color.Black
     Box(
         modifier

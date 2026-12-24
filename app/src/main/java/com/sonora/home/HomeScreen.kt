@@ -384,34 +384,29 @@ private fun ContinueCard(
     val art = rememberAlbumArtwork(album, ArtSize.THUMB)
     val accent = rememberAlbumAccent(album)
     val tick = rememberTapTick()
-    val tint = accent ?: colors.accent
     val press = rememberPressScale(0.98f)
     Column(
         modifier
             .pressScale(press)
             .fillMaxWidth()
             .clip(CardShape)
-            .background(
-                if (colors.isLight) tint.copy(alpha = 0.12f) else tint.copy(alpha = 0.16f),
-            )
+            .background(com.sonora.components.glassFill(accent))
+            .border(1.dp, colors.content.copy(alpha = if (colors.isLight) 0.10f else 0.14f), CardShape)
             .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Open the player", onClick = { tick(); onResume() })
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CoverArt(
-                art = art,
-                fallbackLetter = "",
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(10.dp)),
-            )
-            Spacer(Modifier.width(14.dp))
+            // The icon's motif: the record slides out of the sleeve, and
+            // turns while it plays.
+            com.sonora.components.RecordSleeve(art = art, size = 76.dp, spinning = playing)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (playing) "Now playing" else "Continue listening",
-                    style = type.caption.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.ivoryDim,
+                    if (playing) "NOW SPINNING" else "CONTINUE LISTENING",
+                    style = type.labelCaps.copy(fontSize = 10.sp),
+                    color = colors.accent,
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     trackTitle,
                     style = type.title,
@@ -441,7 +436,7 @@ private fun ContinueCard(
         if (durationMs > 0) {
             Spacer(Modifier.height(12.dp))
             val trackTint = colors.content.copy(alpha = 0.14f)
-            val fillTint = colors.content
+            val fillTint = colors.accent
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -459,9 +454,9 @@ private fun ContinueCard(
             val position by rememberUpdatedState(positionMs)
             val elapsed by remember { derivedStateOf { position() / 1000 * 1000 } }
             Row {
-                Text(elapsed.toMinSec(), style = type.caption, color = colors.ivoryFaint)
+                Text(elapsed.toMinSec(), style = type.figures.copy(fontSize = 12.sp), color = colors.ivoryFaint)
                 Spacer(Modifier.weight(1f))
-                Text(durationMs.toMinSec(), style = type.caption, color = colors.ivoryFaint)
+                Text(durationMs.toMinSec(), style = type.figures.copy(fontSize = 12.sp), color = colors.ivoryFaint)
             }
         }
     }
@@ -716,7 +711,7 @@ private fun LikedPick(count: Int, onOpen: () -> Unit, modifier: Modifier) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.linearGradient(listOf(colors.accent, colors.coral))),
+                .background(colors.coral),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))

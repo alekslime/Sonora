@@ -146,7 +146,7 @@ private fun DrawScope.drawBead(at: Offset, radius: Float, enabled: Boolean) {
     drawCircle(
         Brush.verticalGradient(
             0f to Color.White,
-            1f to Color(0xFFE8E6F0),
+            1f to Color(0xFFE6DFD3),
             startY = at.y - radius,
             endY = at.y + radius,
         ),

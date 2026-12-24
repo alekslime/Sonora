@@ -49,8 +49,8 @@ fun Modifier.liquidGlass(
     val colors = LocalSonoraColors.current
     val haze = LocalHazeState.current
     val light = colors.isLight
-    val base = if (light) Color(0xFFF7F7FA) else Color(0xFF1E1E24)
-    val tone = tint?.let { lerp(base, it, if (light) 0.10f else 0.16f) } ?: base
+    val base = if (light) Color(0xFFFAF6EF) else Color(0xFF1F1D1A)
+    val tone = tint?.let { lerp(base, it, if (light) 0.06f else 0.08f) } ?: base
     val rim = Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = if (light) 0.85f else 0.24f),

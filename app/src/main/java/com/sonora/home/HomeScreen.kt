@@ -1,5 +1,6 @@
 package com.sonora.home
 
+import com.sonora.components.glassSurface
 import com.sonora.components.pressScale
 import com.sonora.components.rememberPressScale
 import androidx.compose.foundation.LocalIndication
@@ -343,8 +344,7 @@ private fun DemoBanner(onExitDemo: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .clip(CardShape)
-            .background(glassFill())
+            .glassSurface(CardShape)
             .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -478,8 +478,7 @@ private fun StatsCard(albums: List<Album>, modifier: Modifier = Modifier) {
     Column(
         modifier
             .fillMaxWidth()
-            .clip(CardShape)
-            .background(glassFill())
+            .glassSurface(CardShape)
             .padding(18.dp),
     ) {
         Text("Your listening", style = type.title.copy(fontWeight = FontWeight.Bold), color = colors.ivory)
@@ -684,8 +683,7 @@ private fun PickTile(
         modifier
             .pressScale(press)
             .height(60.dp)
-            .clip(PickShape)
-            .background(glassFill())
+            .glassSurface(PickShape)
             .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = description) { tick(); onClick() },
         verticalAlignment = Alignment.CenterVertically,
     ) {

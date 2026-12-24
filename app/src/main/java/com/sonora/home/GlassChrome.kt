@@ -185,8 +185,11 @@ private fun TabRow(
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
     val span = rememberLiquidSpan(HomeTab.entries.indexOf(selected), HomeTab.entries.size)
-    val bead = colors.content.copy(alpha = if (colors.isLight) 0.08f else 0.13f)
-    val sheen = Color.White.copy(alpha = if (colors.isLight) 0.55f else 0.10f)
+    val light = colors.isLight
+    val bead = colors.content.copy(alpha = if (light) 0.07f else 0.12f)
+    val sheen = Color.White.copy(alpha = if (light) 0.55f else 0.12f)
+    val rimHi = Color.White.copy(alpha = if (light) 0.95f else 0.42f)
+    val rimLo = Color.White.copy(alpha = if (light) 0.30f else 0.06f)
     Row(
         modifier
             .fillMaxSize()
@@ -202,6 +205,23 @@ private fun TabRow(
                     Offset(x, 0f),
                     Size(w, size.height),
                     r,
+                )
+                // The bead is a droplet of glass in the glass: its own rim,
+                // lit from the top left like the bar around it.
+                val hair = 1.dp.toPx()
+                drawRoundRect(
+                    Brush.linearGradient(
+                        0f to rimHi,
+                        0.45f to rimLo,
+                        0.6f to rimLo,
+                        1f to rimHi.copy(alpha = rimHi.alpha * 0.7f),
+                        start = Offset(x, 0f),
+                        end = Offset(x + w, size.height),
+                    ),
+                    Offset(x + hair / 2f, hair / 2f),
+                    Size(w - hair, size.height - hair),
+                    CornerRadius(size.height / 2f - hair / 2f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(hair),
                 )
             },
         verticalAlignment = Alignment.CenterVertically,

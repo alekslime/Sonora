@@ -1,6 +1,5 @@
 package com.sonora.components
 
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.launch
 import com.sonora.theme.SonoraMotion
@@ -336,17 +335,12 @@ fun GlassCircleButton(
 ) {
     val tick = rememberTapTick()
     val press = rememberPressScale(0.92f)
-    val light = LocalSonoraColors.current.isLight
     Surface(
         onClick = { tick(); onClick() },
         interactionSource = press.interaction,
         modifier = modifier
             .pressScale(press)
             .size(size)
-            .drawWithContent {
-                drawContent()
-                drawGlassRim(CircleShape, light, 0.8f)
-            }
             .semantics { contentDescription = description },
         shape = CircleShape,
         color = glassFill(tint, mix),
@@ -377,7 +371,9 @@ fun GlassCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier.glassSurface(GlassCardShape),
+        modifier
+            .clip(GlassCardShape)
+            .background(glassFill()),
         content = content,
     )
 }
@@ -402,7 +398,8 @@ fun <T> GlassSegmented(
     Row(
         modifier
             .fillMaxWidth()
-            .glassSurface(CircleShape)
+            .clip(CircleShape)
+            .background(glassFill())
             .padding(4.dp)
             // The chosen segment is one pill that slides (and stretches)
             // between options instead of jumping.

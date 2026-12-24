@@ -148,7 +148,8 @@ fun SearchField(
         modifier
             .fillMaxWidth()
             .height(48.dp)
-            .glassSurface(CircleShape)
+            .clip(CircleShape)
+            .background(glassFill())
             .padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -230,7 +231,8 @@ fun <T> SortMenu(
     Row(
         modifier
             .heightIn(min = 36.dp)
-            .glassSurface(CircleShape)
+            .clip(CircleShape)
+            .background(glassFill())
             .clickable(role = Role.Button, onClickLabel = "Change sort order") { tick(); open = true }
             .semantics { contentDescription = "Sorted by ${label(selected)}. Change sort order" }
             .padding(start = 12.dp, end = 10.dp),

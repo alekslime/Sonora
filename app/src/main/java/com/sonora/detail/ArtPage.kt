@@ -79,6 +79,7 @@ import com.sonora.theme.SonoraColors
 val PageInk = Color(0xFFF2ECE2)
 /** Glyphs on the bone Play pill. */
 val PageInkDeep = Color(0xFF141414)
+private val PageShade = Color(0xFF141414)
 
 /** Hairline between rows on a page that sits on its art. */
 private val RowRule = PageInk.copy(alpha = 0.12f)
@@ -101,6 +102,19 @@ fun ArtPageScene(
     ) {
         Box(modifier.fillMaxSize()) {
             ArtBackdrop(album = album, accent = accent, vivid = true)
+            // Warm ink over the blur, so bone titles hold up on pale covers
+            // (the player keeps its brighter backdrop).
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to PageShade.copy(alpha = 0.30f),
+                            0.45f to PageShade.copy(alpha = 0.46f),
+                            1f to PageShade.copy(alpha = 0.58f),
+                        ),
+                    ),
+            )
             content()
         }
     }

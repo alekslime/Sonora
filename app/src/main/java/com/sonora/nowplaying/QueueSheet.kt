@@ -375,11 +375,11 @@ private fun QueueRow(
     ) {
         Box(Modifier.width(36.dp)) {
             if (current) {
-                Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = colors.accent)
+                com.sonora.components.SpinningRecord(22.dp, spinning = LocalNowPlaying.current?.isPlaying == true)
             } else {
                 Text(
                     position.toString(),
-                    style = type.caption.copy(fontFeatureSettings = "tnum"),
+                    style = type.figures,
                     color = if (queued) colors.accent else colors.ivoryFaint,
                 )
             }

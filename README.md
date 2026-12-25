@@ -1,69 +1,80 @@
 <div align="center">
 
-<img src="art/readme/icon.png" width="112" alt="SONORA icon: a glass lens with sound bars over violet, magenta and ember light">
+<img src="art/readme/banner.gif" alt="SONORA: the app icon assembles itself, a black record with an orange label spinning into place on a bone tile, beside the SONORA wordmark">
 
-# SONORA
+<br><br>
 
-**An offline music player for Android, made of liquid glass.**
+**An offline music player for Android, pressed like a record.**
 
 <sub>Your files. Your covers. No accounts, no network, no tracking.</sub>
 
 <br>
 
-![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white) ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) ![Media3](https://img.shields.io/badge/Media3%20ExoPlayer-1a1625?style=flat-square) ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white) ![Offline](https://img.shields.io/badge/offline-always-E2489C?style=flat-square)
+![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white) ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) ![Media3](https://img.shields.io/badge/Media3%20ExoPlayer-141414?style=flat-square) ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white) ![Offline](https://img.shields.io/badge/offline-always-E4572E?style=flat-square)
 
 <br>
 
-<img src="art/readme/hero.jpg" alt="SONORA on a phone: Home with recent TOOL, Gojira and Opeth albums, Now Playing on Lateralus, and the TOOL artist page">
+<img src="art/readme/hero.jpg" alt="SONORA on a phone: Home continuing TOOL's Schism, the Lateralus album page with its record sliding out of the sleeve, and Now Playing on Schism">
 
 </div>
 
 <br>
 
-SONORA plays the music already on your phone and makes it look like it deserves to. Every screen takes its colour from the cover that is playing. Glass panels blur the art behind them. The whole interface moves on springs, so it follows your thumb instead of snapping between states.
+SONORA plays the music already on your phone and dresses it like a record. The palette comes from the app icon: warm black, bone paper, and one label orange that marks only what is playing. Glass panels blur the cover behind them. Album pages read like the back of a sleeve, with the record sliding out of the cover and the songs split into side A and side B. The whole interface moves on springs, so it follows your thumb instead of snapping between states.
 
 <br>
 
 ## In motion
 
 <p align="center">
-  <img src="art/readme/flight.gif" width="30%" alt="Tapping Lateralus on Home: the cover flies into the album page, which scrolls under a glass title bar and flies back">
+  <img src="art/readme/flight.gif" width="23%" alt="Tapping Lateralus on Home: the cover flies into the album page, which scrolls under a glass title bar and flies back">
   &nbsp;
-  <img src="art/readme/player.gif" width="30%" alt="Opening Now Playing on TOOL's Schism, swiping the cover to skip to The Grudge and back, then pulling the player down">
+  <img src="art/readme/record.gif" width="23%" alt="The Lateralus album page while Disposition plays: the record turns beside the cover, stops when paused and starts again on play">
   &nbsp;
-  <img src="art/readme/viz.gif" width="30%" alt="The visualizer crossfading from waves to radial bars to a scope and a particle storm">
+  <img src="art/readme/player.gif" width="23%" alt="Opening Now Playing on Disposition, swiping the cover to skip to Parabol and back, then pulling the player down">
+  &nbsp;
+  <img src="art/readme/viz.gif" width="23%" alt="The visualizer moving from waves to radial bars to a scope">
 </p>
 
-<p align="center"><sub><b>Cover flight</b>: the album art becomes the page &nbsp;·&nbsp; <b>Swipe to skip</b>: the cover is the control &nbsp;·&nbsp; <b>Visualizer</b>: swipe between shows</sub></p>
+<p align="center"><sub><b>Cover flight</b>: the art becomes the page &nbsp;·&nbsp; <b>The record turns</b> while it plays &nbsp;·&nbsp; <b>Swipe to skip</b>: the cover is the control &nbsp;·&nbsp; <b>Visualizer</b>: swipe between shows</sub></p>
 
 <br>
 
-## Listen
+## Side A · Listen
 
-<img src="art/readme/row-listen.jpg" alt="Now Playing on TOOL's Schism, the radial bars visualizer, and the queue for Lateralus">
+<img src="art/readme/row-listen.jpg" alt="Now Playing on TOOL's Schism with the orange play button, the queue for Lateralus, and the radial bars visualizer">
 
-- **Now Playing** puts the cover full screen with a bare glass transport on top. Swipe the cover to skip and long-press it for the visualizer.
+- **Now Playing** puts the cover full screen with a bare glass transport on top; the play button is the one orange control. Swipe the cover to skip and long-press it for the visualizer.
 - **The visualizer** draws from the decoded audio itself, in sync with playback. It has several shows, including waves, radial bars, a scope and a particle storm; swipe to change.
 - **The live queue** takes Play next and Add to queue from any song. Drag rows to reorder and swipe left to remove, all without interrupting the song that is playing.
 - **Lyrics** come from `.lrc` files in a folder you pick, or from tags embedded in MP3, FLAC, Ogg/Opus and M4A files. Synced lyrics highlight in time; tap a line to jump there.
 
-## Browse
+## Side B · Browse
 
-<img src="art/readme/row-library.jpg" alt="Home with recent metal albums, the Lateralus album page, and the TOOL artist page">
+<img src="art/readme/row-browse.jpg" alt="Home with Continue listening on Schism and recent metal albums, the Lateralus album page with side A, and the TOOL artist page">
 
-- **Home** brings back what you played late last night, with Liked songs one tap away.
-- **Album, artist and playlist pages** sit on their own cover. The art flies in from the tile you tapped, drifts as you scroll, and gives way to a glass title bar.
+- **Home** picks up where you left off: the record slides out of the cover on the Continue listening card and turns while it plays.
+- **Album pages** are laid out like a sleeve. The record slides out of the cover, the songs are split into side A and side B (A1, A2… B1…), and the playing song swaps its number for a small turning record.
+- **Artist and playlist pages** follow the same style, with orange section labels. Covers fly in from the tile you tapped and the title bar comes in as you scroll.
 - **Search** groups songs, albums and artists as you type. Every song row has a ⋯ menu and a long-press.
-- **Covers** that came from video frames have their black letterbox bars trimmed off.
 
-## Tune
+## Side C · Your library
 
-<img src="art/readme/row-tune.jpg" alt="Audio Studio with a bass boost curve, the sleep timer sheet, and Home in the light theme">
+<img src="art/readme/row-library.jpg" alt="Library search showing TOOL's albums, the tool playlist with a record sliding out of its cover, and Home in the light theme">
+
+- **The library** has songs, albums, artists and playlists, with sorting and a fast scroller. Wherever the playing song shows up in a list, a record turns on its cover.
+- **Playlists** keep your order, take a description and can be shuffled or played whole.
+- **Back up and restore** puts likes, playlists, history, listening stats and settings in one file. Songs are matched again by their tags, so a backup still works after a rescan or on a new phone.
+- **The light theme** swaps warm black for bone paper and ink and keeps the same glass.
+
+## Side D · Tune
+
+<img src="art/readme/row-tune.jpg" alt="Audio Studio with a bass boost curve, the sleep timer sheet, and Settings in the light theme">
 
 - **Audio Studio** has a 10-band equalizer with presets, a preamp, ReplayGain volume normalization, gapless playback and crossfade, and shows the format of the playing file.
 - **The sleep timer** stops after a set time or at the end of the current song, easing the volume down first.
-- **Light and dark themes** use the same glass. Reduce motion calms the visualizer and animations for anyone who wants less movement.
-- **Three-finger gestures**: hold anywhere for the visualizer, or swipe up in the player for Audio Studio.
+- **Crash reports** are written on the phone and stay there until you choose to share one from Settings.
+- **Three-finger gestures**: hold anywhere for the visualizer, or swipe up in the player for Audio Studio. Reduce motion calms the visualizer and animations.
 
 <br>
 
@@ -71,11 +82,12 @@ SONORA plays the music already on your phone and makes it look like it deserves 
 
 | Layer | Built with |
 |:--|:--|
-| **UI** | Jetpack Compose and Material 3, Haze blur, shared-element cover flights, Android 14 predictive back |
+| **UI** | Jetpack Compose and Material 3, Haze blur, Barlow type, shared-element cover flights, Android 14 predictive back |
 | **Playback** | Media3 ExoPlayer in a foreground service with notification and lock-screen controls |
 | **Library** | MediaStore scan with an in-memory index; works with a built-in demo library before you grant access |
 | **Artwork** | Sized, cached covers; colours picked from the art; backdrops pre-blurred off the main thread |
 | **Audio** | Custom EQ and preamp chain, ReplayGain parsing (ID3, Vorbis comments, M4A), crossfade engine |
+| **Your data** | Backups as one JSON file with songs matched by tags; crash reports kept on the device |
 | **Privacy** | The app declares no internet permission, so nothing can leave the device |
 
 <br>
@@ -91,7 +103,7 @@ Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
 ./gradlew assembleRelease               # R8-minified release build
 ```
 
-The release build is signed with the debug key for now.
+`assembleRelease` signs with your own key when `sonora.storeFile`, `sonora.storePassword`, `sonora.keyAlias` and `sonora.keyPassword` are set in `~/.gradle/gradle.properties`; without them it falls back to the debug key.
 
 <details>
 <summary><b>Project layout</b></summary>
@@ -146,11 +158,13 @@ The release build is signed with the debug key for now.
 - M25 — Cover flights and living headers: album covers fly from grid tiles, list thumbs, Home and artist shelves into the album page's hero and back (spring bounds, shared element); album, artist and playlist heroes drift at half scroll speed, blur and fade as they leave, titles rise out ahead of them, and the top bar comes in tied to the scroll. (done)
 - M26 — Live queue: Play next and Add to queue in every song menu (queued songs play in order, even shuffling), drag to reorder and swipe to remove in the queue sheet, all applied in the service without interrupting the playing song; glass press highlight on song rows, long-press menu on Liked tiles, playlist titles fade ahead of the cover, scrolling titles stay still with animations off. (done)
 - M27 — First impressions and late nights: a liquid-glass app icon (glass lens over violet, magenta and ember light, themed-icon layer), an animated splash that melts into the app, a glass welcome screen, designed empty states and a library loading screen; karaoke lyrics from .lrc files in a chosen folder or tags embedded in MP3, FLAC, Ogg/Opus and M4A files (tap a line to jump there); sleep timer adds end of song and a fade-out. (done)
+- M28 — Your data: backup and restore of likes, playlists, history, stats and settings with songs matched again by their tags; on-device crash reports shared from Settings; release builds signed with a key kept outside the repo. (done)
+- M29 — Pressing 02: a new icon (a black record with an orange label sliding off a bone tile) with a splash that spins it into place; the icon's palette and Barlow type across the app; record sleeves on Home, album and playlist pages; albums listed by side (A1, B1); a turning record on the playing song in every list; orange play button. (done)
 
 </details>
 
 <br>
 
 <div align="center">
-<sub>Screenshots: TOOL, Gojira, Opeth and System Of A Down, playing on a Galaxy A17.</sub>
+<sub>Screenshots: TOOL, Gojira, Opeth, Metallica and System Of A Down, playing on a Galaxy A17.</sub>
 </div>

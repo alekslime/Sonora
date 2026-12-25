@@ -1,18 +1,25 @@
 package com.sonora.studio
 
 import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * M5 bridge from [AudioStudioConfig] to the platform [Equalizer] on the
  * player's audio session. The 10-band Studio curve is interpolated onto
  * whatever bands the device exposes (usually five); failures degrade to
  * unprocessed audio, never a crash.
+ *
+ * Preamp above 0 dB goes to a [LoudnessEnhancer] on the same session:
+ * player volume can only turn audio down (Media3 clamps it to 1), and the
+ * enhancer's limiter keeps a big boost from clipping.
  */
 class StudioEffects {
 
     private var equalizer: Equalizer? = null
+    private var enhancer: LoudnessEnhancer? = null
     private var sessionId: Int = 0
 
     /** Attaches to a player audio session. False when effects are unavailable. */
@@ -20,7 +27,7 @@ class StudioEffects {
         if (audioSessionId == sessionId && equalizer != null) return true
         release()
         if (audioSessionId == 0) return false
-        return try {
+        val attached = try {
             equalizer = Equalizer(0, audioSessionId).apply { enabled = true }
             sessionId = audioSessionId
             true
@@ -28,10 +35,26 @@ class StudioEffects {
             release()
             false
         }
+        enhancer = try {
+            LoudnessEnhancer(audioSessionId).apply { enabled = false }
+        } catch (_: Exception) {
+            null
+        }
+        if (enhancer != null) sessionId = audioSessionId
+        return attached || enhancer != null
     }
 
     /** Applies the Studio EQ curve. No-op when detached or disabled. */
     fun apply(config: AudioStudioConfig) {
+        enhancer?.let { le ->
+            try {
+                val millibels = boostMillibels(config.preampDb)
+                le.setTargetGain(millibels)
+                le.enabled = millibels > 0
+            } catch (_: Exception) {
+                // Leave the last good boost in place.
+            }
+        }
         val eq = equalizer ?: return
         try {
             eq.enabled = config.eqEnabled
@@ -56,6 +79,12 @@ class StudioEffects {
             // Already gone; nothing to do.
         }
         equalizer = null
+        try {
+            enhancer?.release()
+        } catch (_: Exception) {
+            // Already gone; nothing to do.
+        }
+        enhancer = null
         sessionId = 0
     }
 
@@ -105,5 +134,14 @@ class StudioEffects {
         fun preampToGain(db: Float): Float {
             return 10f.pow(db / 20f).coerceIn(0f, 4f)
         }
+
+        /**
+         * The part of the preamp the player volume can carry: cuts only,
+         * since volume can't go above unity. Pure and tested.
+         */
+        fun preampVolumeGain(db: Float): Float = preampToGain(db.coerceAtMost(0f))
+
+        /** The boost above 0 dB, in millibels, for the loudness enhancer. Pure and tested. */
+        fun boostMillibels(db: Float): Int = (db.coerceAtLeast(0f) * 100f).roundToInt()
     }
 }

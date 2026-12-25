@@ -80,4 +80,21 @@ class StudioEffectsTest {
         assertEquals(4f, StudioEffects.preampToGain(100f), 0.001f)
         assertEquals(0f, StudioEffects.preampToGain(-100f), 0.001f)
     }
+
+    @Test
+    fun preampSplitsIntoVolumeCutAndEnhancerBoost() {
+        assertEquals(1f, StudioEffects.preampVolumeGain(6f), 0.001f)
+        assertEquals(0.501f, StudioEffects.preampVolumeGain(-6f), 0.001f)
+        assertEquals(0, StudioEffects.boostMillibels(-6f))
+        assertEquals(0, StudioEffects.boostMillibels(0f))
+        assertEquals(1200, StudioEffects.boostMillibels(12f))
+        assertEquals(3000, StudioEffects.boostMillibels(30f))
+    }
+
+    @Test
+    fun extraBoostOpensThePreampTo30Db() {
+        assertEquals(12f, AudioStudioConfig.clampPreamp(30f, extraBoost = false), 0.001f)
+        assertEquals(30f, AudioStudioConfig.clampPreamp(40f, extraBoost = true), 0.001f)
+        assertEquals(-12f, AudioStudioConfig.clampPreamp(-20f, extraBoost = true), 0.001f)
+    }
 }

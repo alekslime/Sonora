@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -196,11 +197,18 @@ private fun LevelSection() {
         GlassSlider(
             value = config.preampDb,
             onValueChange = { AudioStudioStore.setPreamp(it) },
-            range = AudioStudioConfig.MIN_DB..AudioStudioConfig.MAX_DB,
+            range = AudioStudioConfig.MIN_DB..AudioStudioConfig.preampMax(config.extraBoost),
             description = "Preamp",
             valueText = "%+.0f decibels".format(config.preampDb),
             centered = true,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+        )
+        SheetDivider(inset = 16.dp)
+        SheetRow(
+            icon = Icons.AutoMirrored.Filled.VolumeUp,
+            title = "Extra boost",
+            subtitle = "Preamp up to +${AudioStudioConfig.MAX_BOOST_DB.toInt()} dB for quiet car stereos; a limiter keeps loud parts clean",
+            trailing = { GlassSwitch(config.extraBoost) { AudioStudioStore.setExtraBoost(it) } },
         )
         SheetDivider(inset = 16.dp)
         SheetRow(

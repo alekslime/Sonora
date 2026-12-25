@@ -16,13 +16,16 @@ data class EqPreset(val name: String, val bands: List<Float>) {
 
 /**
  * M4 audio configuration model. UI-adjustable now; the M5/M6 engine reads
- * it to shape real audio. All dB values clamp to [-12, +12].
+ * it to shape real audio. EQ bands clamp to [-12, +12]; the preamp does
+ * too, unless [extraBoost] lets it reach [MAX_BOOST_DB].
  */
 data class AudioStudioConfig(
     val eqEnabled: Boolean = true,
     val bands: List<Float> = List(BAND_COUNT) { 0f },
     val presetName: String = "Flat",
     val preampDb: Float = 0f,
+    /** Opens the preamp up to [MAX_BOOST_DB], for quiet car stereos. */
+    val extraBoost: Boolean = false,
     val replayGain: ReplayGainMode = ReplayGainMode.OFF,
     val gapless: Boolean = true,
     val crossfadeEnabled: Boolean = false,
@@ -36,6 +39,8 @@ data class AudioStudioConfig(
         const val BAND_COUNT = 10
         const val MIN_DB = -12f
         const val MAX_DB = 12f
+        /** Preamp ceiling with extra boost on; the limiter keeps it from cracking up. */
+        const val MAX_BOOST_DB = 30f
         const val MIN_CROSSFADE_SECS = 1
         const val MAX_CROSSFADE_SECS = 12
 
@@ -51,6 +56,12 @@ data class AudioStudioConfig(
         )
 
         fun clampDb(value: Float): Float = value.coerceIn(MIN_DB, MAX_DB)
+
+        /** Highest preamp setting for the given boost mode. */
+        fun preampMax(extraBoost: Boolean): Float = if (extraBoost) MAX_BOOST_DB else MAX_DB
+
+        fun clampPreamp(value: Float, extraBoost: Boolean): Float =
+            value.coerceIn(MIN_DB, preampMax(extraBoost))
 
         /**
          * Effective crossfade at a track boundary. Never crossfades into a
@@ -104,7 +115,15 @@ object AudioStudioStore {
     }
 
     fun setPreamp(valueDb: Float) {
-        config = config.copy(preampDb = AudioStudioConfig.clampDb(valueDb))
+        config = config.copy(preampDb = AudioStudioConfig.clampPreamp(valueDb, config.extraBoost))
+    }
+
+    /** Turning extra boost off brings a preamp above +12 dB back down to it. */
+    fun setExtraBoost(enabled: Boolean) {
+        config = config.copy(
+            extraBoost = enabled,
+            preampDb = AudioStudioConfig.clampPreamp(config.preampDb, enabled),
+        )
     }
 
     fun setReplayGain(mode: ReplayGainMode) {

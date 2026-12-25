@@ -241,9 +241,13 @@ object ReplayGain {
         return gain.coerceIn(0f, 4f)
     }
 
-    /** Preamp × ReplayGain × fade level as one player volume. Pure. */
+    /**
+     * Preamp cut × ReplayGain × fade level as one player volume, which
+     * can't exceed unity; boosts above 0 dB go to the loudness enhancer.
+     * Pure.
+     */
     fun combinedGain(preampDb: Float, replayGain: Float, fadeLevel: Float): Float {
-        return (StudioEffects.preampToGain(preampDb) * replayGain * fadeLevel).coerceIn(0f, 4f)
+        return (StudioEffects.preampVolumeGain(preampDb) * replayGain * fadeLevel).coerceIn(0f, 1f)
     }
 
     // --- MP4 (M7) ------------------------------------------------------------

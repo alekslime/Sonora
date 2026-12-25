@@ -352,8 +352,11 @@ class ReplayGainTest {
     fun combinedGainMultipliesAndClamps() {
         assertEquals(1f, ReplayGain.combinedGain(0f, 1f, 1f), 0.001f)
         assertEquals(0.25f, ReplayGain.combinedGain(0f, 0.5f, 0.5f), 0.001f)
-        assertEquals(1.995f, ReplayGain.combinedGain(6f, 1f, 1f), 0.001f)
+        // Boosts go to the loudness enhancer; volume only carries cuts.
+        assertEquals(1f, ReplayGain.combinedGain(6f, 1f, 1f), 0.001f)
+        assertEquals(0.501f, ReplayGain.combinedGain(-6f, 1f, 1f), 0.001f)
+        assertEquals(0.5f, ReplayGain.combinedGain(12f, 0.5f, 1f), 0.001f)
         assertEquals(0f, ReplayGain.combinedGain(0f, 1f, 0f), 0.001f)
-        assertEquals(4f, ReplayGain.combinedGain(12f, 4f, 1f), 0.001f)
+        assertEquals(1f, ReplayGain.combinedGain(12f, 4f, 1f), 0.001f)
     }
 }

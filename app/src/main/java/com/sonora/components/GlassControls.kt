@@ -52,7 +52,7 @@ import androidx.compose.ui.semantics.selected
 
 /**
  * Liquid glass slider: a frosted groove, an accent fill and a white
- * bead that swells while held. [centered] fills from the middle (gains
+ * bead that swells while held. [centered] fills from zero (gains
  * around 0 dB) instead of from the start. Screen readers get the value
  * range and can set it directly.
  */
@@ -126,7 +126,9 @@ fun GlassSlider(
                 val r = CornerRadius(trackH / 2f)
                 drawRoundRect(groove, Offset(0f, y - trackH / 2f), Size(size.width, trackH), r)
                 val x = bead + f * (size.width - 2 * bead)
-                val from = if (centered) size.width / 2f else 0f
+                // Centred fills grow from zero, wherever it sits in the range.
+                val zero = ((0f - range.start) / span).coerceIn(0f, 1f)
+                val from = if (centered) bead + zero * (size.width - 2 * bead) else 0f
                 val left = minOf(from, x)
                 drawRoundRect(
                     fill,

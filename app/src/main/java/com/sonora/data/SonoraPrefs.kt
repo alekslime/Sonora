@@ -28,6 +28,7 @@ object SonoraPrefs {
     private val EQ_BANDS = stringPreferencesKey("eq_bands")
     private val EQ_PRESET = stringPreferencesKey("eq_preset")
     private val PREAMP = floatPreferencesKey("preamp_db")
+    private val EXTRA_BOOST = booleanPreferencesKey("preamp_extra_boost")
     private val REPLAY_GAIN = stringPreferencesKey("replay_gain")
     private val GAPLESS = booleanPreferencesKey("gapless")
     private val XFADE_ENABLED = booleanPreferencesKey("xfade_enabled")
@@ -49,12 +50,13 @@ object SonoraPrefs {
     suspend fun loadStudio(context: Context): AudioStudioConfig {
         val prefs = context.sonoraDataStore.data.first()
         val defaults = AudioStudioConfig()
+        val extraBoost = prefs[EXTRA_BOOST] ?: defaults.extraBoost
         return AudioStudioConfig(
             eqEnabled = prefs[EQ_ENABLED] ?: defaults.eqEnabled,
             bands = decodeBands(prefs[EQ_BANDS]) ?: defaults.bands,
             presetName = prefs[EQ_PRESET] ?: defaults.presetName,
-            preampDb = (prefs[PREAMP] ?: defaults.preampDb)
-                .coerceIn(AudioStudioConfig.MIN_DB, AudioStudioConfig.MAX_DB),
+            preampDb = AudioStudioConfig.clampPreamp(prefs[PREAMP] ?: defaults.preampDb, extraBoost),
+            extraBoost = extraBoost,
             replayGain = decodeReplayGain(prefs[REPLAY_GAIN]),
             gapless = prefs[GAPLESS] ?: defaults.gapless,
             crossfadeEnabled = prefs[XFADE_ENABLED] ?: defaults.crossfadeEnabled,
@@ -69,6 +71,7 @@ object SonoraPrefs {
             prefs[EQ_BANDS] = encodeBands(config.bands)
             prefs[EQ_PRESET] = config.presetName
             prefs[PREAMP] = config.preampDb
+            prefs[EXTRA_BOOST] = config.extraBoost
             prefs[REPLAY_GAIN] = config.replayGain.name
             prefs[GAPLESS] = config.gapless
             prefs[XFADE_ENABLED] = config.crossfadeEnabled

@@ -818,7 +818,12 @@ class SonoraPlaybackService : MediaLibraryService() {
         if (duration <= 0L) return
         val state = PlaybackOrchestrator.state ?: return
         val target = state.previewNext() ?: return
-        val gaplessBoundary = studio.gapless && !state.shuffle && target == state.trackIndex + 1
+        // Only an album's own next song flows on; in liked songs or a
+        // playlist the next song is another record, so it may crossfade.
+        val here = state.album.tracks.getOrNull(state.trackIndex)
+        val sameRecord = !com.sonora.nowplaying.QueueIds.isQueue(state.album.id) ||
+            (here?.albumId != null && here.albumId == state.album.tracks.getOrNull(target)?.albumId)
+        val gaplessBoundary = studio.gapless && !state.shuffle && target == state.trackIndex + 1 && sameRecord
         val fadeMs = AudioStudioConfig.effectiveCrossfadeMs(studio, gaplessBoundary, duration)
         if (fadeMs <= 0L) return
         val remaining = duration - front.currentPosition

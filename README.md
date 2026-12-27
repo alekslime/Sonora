@@ -46,6 +46,7 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 
 - **Now Playing** puts the cover full screen with a bare glass transport on top; the play button is the one orange control. Swipe the cover to skip and long-press it for the visualizer.
 - **The visualizer** draws from the decoded audio itself, in sync with playback. It has several shows, including waves, radial bars, a scope and a particle storm; swipe to change.
+- **Shuffle** plays every song once before any repeats and keeps the same artist apart. Liked songs come up a little sooner, and Previous goes back to the song you actually heard. Shuffle by album plays whole albums in a random order; pick it from the shuffle toggle in the player's options.
 - **The live queue** takes Play next and Add to queue from any song. Drag rows to reorder and swipe left to remove, all without interrupting the song that is playing.
 - **Lyrics** come from `.lrc` files in a folder you pick, or from tags embedded in MP3, FLAC, Ogg/Opus and M4A files. Synced lyrics highlight in time; tap a line to jump there.
 
@@ -178,6 +179,7 @@ Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
 - M35 — Driving mode: glanceable screen with huge controls and swipe-to-skip. (done)
 - M36 — Home-screen widget with the sliding record, live play state and resume. (done)
 - M37 — Folders tab: browse the phone's folders and play or shuffle a whole folder. (done)
+- M38 — Smarter shuffle: planned order, artists spread out, liked songs sooner, real Previous, and shuffle by album. (done)
 
 </details>
 

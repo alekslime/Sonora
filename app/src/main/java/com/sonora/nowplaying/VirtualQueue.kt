@@ -128,6 +128,7 @@ fun buildQueueAlbum(spec: QueueSpec, entries: List<LikedEntry>): Album {
                 uri = track.uri,
                 originKey = LikedStore.keyFor(entry.album, entry.trackIndex),
                 artist = track.artist ?: entry.album.artist,
+                albumId = entry.album.id,
             )
         },
         artSeed = first?.album?.artSeed ?: spec.id.hashCode().toLong(),

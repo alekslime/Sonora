@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import com.sonora.data.Album
 import com.sonora.data.Track
 import kotlinx.coroutines.delay
-import kotlin.random.Random
 
 /** Repeat behavior for end-of-track advance. */
 enum class RepeatMode { OFF, ALL, ONE }
@@ -106,6 +105,70 @@ class NowPlayingState(album: Album, startTrackIndex: Int) {
 
     fun toggleShuffle() {
         shuffle = !shuffle
+        resetShuffle()
+    }
+
+    /** Shuffle off, by song, or by album (whole albums in a random order). */
+    fun setShuffleMode(on: Boolean, byAlbum: Boolean) {
+        shuffle = on
+        shuffleAlbums = byAlbum
+        resetShuffle()
+    }
+
+    // --- Shuffle order ---------------------------------------------------
+    //
+    // Planned, not rolled per skip: every song once before any repeats,
+    // artists kept apart, liked songs sooner (see ShufflePlan). Tracked by
+    // entry id, so queue edits never confuse it. Previous walks back
+    // through what was actually heard.
+
+    /** Album shuffle instead of song shuffle; only read while [shuffle] is on. */
+    var shuffleAlbums by mutableStateOf(false)
+        private set
+    private val shufflePlan = ArrayDeque<Int>()
+    private val shuffleHistory = ArrayList<Int>()
+
+    private fun resetShuffle() {
+        shufflePlan.clear()
+        shuffleHistory.clear()
+    }
+
+    private fun shuffleItems(): List<ShufflePlan.Item> = album.tracks.mapIndexed { i, t ->
+        ShufflePlan.Item(
+            id = entryIds[i],
+            artist = t.artist ?: album.artist,
+            album = t.albumId ?: album.id,
+            liked = LikedStore.isLiked(LikedStore.keyFor(album, i)),
+        )
+    }
+
+    /** The next shuffled index; [take] commits it. Null with nothing else to play. */
+    private fun shuffleNext(take: Boolean): Int? {
+        if (album.tracks.size <= 1) return null
+        val current = entryIds.getOrNull(trackIndex)
+        var refilled = false
+        while (true) {
+            if (shufflePlan.isEmpty()) {
+                if (refilled) return null
+                refilled = true
+                val items = shuffleItems()
+                shufflePlan.addAll(if (shuffleAlbums) ShufflePlan.albums(items, current) else ShufflePlan.songs(items, current))
+            }
+            val id = shufflePlan.first()
+            val index = entryIds.indexOf(id)
+            // Gone from the queue, or the song playing now: skip it.
+            if (index < 0 || id == current) {
+                shufflePlan.removeFirst()
+                continue
+            }
+            if (take) shufflePlan.removeFirst()
+            return index
+        }
+    }
+
+    private fun rememberHeard() {
+        entryIds.getOrNull(trackIndex)?.let { shuffleHistory += it }
+        if (shuffleHistory.size > MAX_SHUFFLE_HISTORY) shuffleHistory.removeAt(0)
     }
 
     fun cycleRepeat() {
@@ -128,11 +191,9 @@ class NowPlayingState(album: Album, startTrackIndex: Int) {
             positionMs = 0L
             forwardPlay()
         } else if (shuffle && album.tracks.size > 1) {
-            var candidate = trackIndex
-            while (candidate == trackIndex) {
-                candidate = Random.nextInt(album.tracks.size)
-            }
-            trackIndex = candidate
+            val pick = shuffleNext(take = true) ?: return
+            rememberHeard()
+            trackIndex = pick
             positionMs = 0L
             forwardPlay()
         } else if (trackIndex < album.tracks.lastIndex) {
@@ -155,15 +216,29 @@ class NowPlayingState(album: Album, startTrackIndex: Int) {
      * True when [prev] would move to the previous track; false when it
      * would only restart the current one (past the threshold, or first track).
      */
-    fun prevChangesTrack(): Boolean = !(positionMs > RESTART_THRESHOLD_MS || trackIndex == 0)
+    fun prevChangesTrack(): Boolean {
+        if (positionMs > RESTART_THRESHOLD_MS) return false
+        if (shuffle && shuffleHistory.any { it in entryIds }) return true
+        return trackIndex > 0
+    }
 
     fun prev() {
-        if (!prevChangesTrack()) {
-            positionMs = 0L
-        } else {
-            trackIndex -= 1
-            positionMs = 0L
+        if (prevChangesTrack()) {
+            if (shuffle && shuffleHistory.isNotEmpty()) {
+                // Back to the song heard before, and this one comes up next again.
+                var back = -1
+                while (back < 0 && shuffleHistory.isNotEmpty()) back = entryIds.indexOf(shuffleHistory.removeAt(shuffleHistory.lastIndex))
+                if (back >= 0) {
+                    entryIds.getOrNull(trackIndex)?.let { shufflePlan.addFirst(it) }
+                    trackIndex = back
+                } else if (trackIndex > 0) {
+                    trackIndex -= 1
+                }
+            } else {
+                trackIndex -= 1
+            }
         }
+        positionMs = 0L
         forwardPlay()
     }
 
@@ -175,6 +250,10 @@ class NowPlayingState(album: Album, startTrackIndex: Int) {
         if (index !in album.tracks.indices) return
         // A jump leaves the queued block behind: it plays as ordinary queue.
         upNext = 0
+        if (shuffle && index != trackIndex) {
+            rememberHeard()
+            shufflePlan.remove(entryIds[index])
+        }
         trackIndex = index
         positionMs = 0L
         isPlaying = true
@@ -191,6 +270,11 @@ class NowPlayingState(album: Album, startTrackIndex: Int) {
     fun syncTrack(index: Int) {
         if (engine == null || index !in album.tracks.indices) return
         if (upNext > 0 && index == trackIndex + 1) upNext -= 1
+        if (shuffle && index != trackIndex) {
+            // A crossfade or gapless advance landed on the planned song.
+            rememberHeard()
+            if (shufflePlan.firstOrNull() == entryIds.getOrNull(index)) shufflePlan.removeFirst()
+        }
         trackIndex = index
         positionMs = 0L
     }
@@ -216,13 +300,7 @@ class NowPlayingState(album: Album, startTrackIndex: Int) {
      */
     fun previewNext(): Int? {
         if (upNext > 0 && trackIndex < album.tracks.lastIndex) return trackIndex + 1
-        if (shuffle && album.tracks.size > 1) {
-            var candidate = trackIndex
-            while (candidate == trackIndex) {
-                candidate = Random.nextInt(album.tracks.size)
-            }
-            return candidate
-        }
+        if (shuffle && album.tracks.size > 1) return shuffleNext(take = false)
         if (trackIndex < album.tracks.lastIndex) return trackIndex + 1
         if (repeatMode == RepeatMode.ALL) return 0
         return null
@@ -339,6 +417,7 @@ class NowPlayingState(album: Album, startTrackIndex: Int) {
         isPlaying = playing && positionMs < durationMs
         shuffle = shuffleOn
         repeatMode = repeat
+        resetShuffle()
     }
 
     /** Advance the clock; called by [ticker], rolls over at track end. */
@@ -363,6 +442,7 @@ class NowPlayingState(album: Album, startTrackIndex: Int) {
     companion object {
         const val TICK_MS = 100L
         const val RESTART_THRESHOLD_MS = 3000L
+        const val MAX_SHUFFLE_HISTORY = 200
     }
 }
 

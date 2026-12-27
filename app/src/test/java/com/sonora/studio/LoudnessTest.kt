@@ -69,6 +69,25 @@ class LoudnessTest {
     }
 
     @Test
+    fun longSongsAreMeasuredInFourStretches() {
+        assertEquals(listOf(0L..50_000_000L), Loudness.windows(50_000_000L, 1_200_000_000L))
+        assertEquals(listOf(0L..1_200_000_000L), Loudness.windows(0L, 1_200_000_000L))
+        val w = Loudness.windows(300_000_000L, 1_200_000_000L)
+        assertEquals(listOf(60_000_000L, 120_000_000L, 180_000_000L, 240_000_000L), w.map { it.first })
+        assertEquals(10_000_000L, w[0].last - w[0].first)
+    }
+
+    @Test
+    fun stretchesJoinWithoutABlockAcrossTheJump() {
+        // Two stretches at different levels read as their energy mean, the jump adds nothing.
+        val m = LoudnessMeter(48_000, 2)
+        sine(m, 48_000, 2, -20.0, 15.0)
+        m.restart()
+        sine(m, 48_000, 2, -20.0, 15.0)
+        assertEquals(-20.0, m.integratedLufs()!!, 0.1)
+    }
+
+    @Test
     fun savedMeasurementsRoundTrip() {
         val m = mapOf("content://media/1" to MeasuredLoudness(-9.25, 0.98f), "content://media/2" to MeasuredLoudness(-14.5, 0.5f))
         assertEquals(m, Loudness.decode(Loudness.encode(m)))

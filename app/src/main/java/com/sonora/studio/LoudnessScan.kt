@@ -139,8 +139,8 @@ object LoudnessScan {
         return index.second[uri]
     }
 
-    /** Decodes [uri] and measures it. Blocking; null when it cannot be decoded. */
-    fun measure(context: Context, uri: String): MeasuredLoudness? {
+    /** Decodes [uri] (four stretches of a long song) and measures it. Blocking; null when it cannot be decoded. */
+    fun measure(context: Context, uri: String, only: List<LongRange>? = null): MeasuredLoudness? {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         return try {
@@ -151,78 +151,99 @@ object LoudnessScan {
             extractor.selectTrack(track)
             val input = extractor.getTrackFormat(track)
             val mime = input.getString(MediaFormat.KEY_MIME) ?: return null
+            val durationUs = if (input.containsKey(MediaFormat.KEY_DURATION)) input.getLong(MediaFormat.KEY_DURATION) else 0L
             codec = MediaCodec.createDecoderByType(mime).apply {
                 configure(input, null, null, 0)
                 start()
             }
-            var meter: LoudnessMeter? = null
-            var floatPcm = false
-            var shorts = ShortArray(0)
-            var floats = FloatArray(0)
-            val info = MediaCodec.BufferInfo()
-            var inputDone = false
-            while (true) {
-                if (!inputDone) {
-                    val inIndex = codec.dequeueInputBuffer(DECODE_TIMEOUT_US)
-                    if (inIndex >= 0) {
-                        val buffer = codec.getInputBuffer(inIndex)!!
-                        val size = extractor.readSampleData(buffer, 0)
-                        if (size < 0) {
-                            codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                            inputDone = true
-                        } else {
-                            codec.queueInputBuffer(inIndex, 0, size, extractor.sampleTime, 0)
-                            extractor.advance()
-                        }
-                    }
+            val pcm = Pcm()
+            for ((index, window) in (only ?: Loudness.windows(durationUs, MAX_SECONDS * 1_000_000L)).withIndex()) {
+                if (index > 0) {
+                    codec.flush()
+                    pcm.meter?.restart()
                 }
-                val outIndex = codec.dequeueOutputBuffer(info, DECODE_TIMEOUT_US)
-                when {
-                    outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                        val format = codec.outputFormat
-                        floatPcm = format.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
-                            format.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
-                        meter = LoudnessMeter(
-                            format.getInteger(MediaFormat.KEY_SAMPLE_RATE),
-                            format.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
-                        )
-                    }
-                    outIndex >= 0 -> {
-                        val buffer = codec.getOutputBuffer(outIndex)
-                        if (buffer != null && info.size > 0) {
-                            val m = meter ?: LoudnessMeter(
-                                input.getInteger(MediaFormat.KEY_SAMPLE_RATE),
-                                input.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
-                            ).also { meter = it }
-                            buffer.position(info.offset)
-                            buffer.limit(info.offset + info.size)
-                            val ordered = buffer.order(ByteOrder.nativeOrder())
-                            if (floatPcm) {
-                                val n = info.size / 4
-                                if (floats.size < n) floats = FloatArray(n)
-                                ordered.asFloatBuffer().get(floats, 0, n)
-                                m.add(floats, n)
-                            } else {
-                                val n = info.size / 2
-                                if (shorts.size < n) shorts = ShortArray(n)
-                                ordered.asShortBuffer().get(shorts, 0, n)
-                                m.add(shorts, n)
-                            }
-                        }
-                        codec.releaseOutputBuffer(outIndex, false)
-                        val done = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-                        if (done || (meter?.seconds ?: 0.0) >= MAX_SECONDS) break
-                    }
-                }
+                extractor.seekTo(window.first, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+                decodeWindow(codec, extractor, pcm, window.first, window.last)
             }
-            val m = meter ?: return null
-            m.integratedLufs()?.let { MeasuredLoudness(it, m.peak) }
+            val meter = pcm.meter ?: return null
+            meter.integratedLufs()?.let { MeasuredLoudness(it, meter.peak) }
         } catch (_: Exception) {
             null
         } finally {
             runCatching { codec?.stop() }
             runCatching { codec?.release() }
             runCatching { extractor.release() }
+        }
+    }
+
+    private class Pcm {
+        var float = false
+
+        /** Made from the decoder's real output (HE-AAC doubles the file's stated rate). */
+        var meter: LoudnessMeter? = null
+        var shorts = ShortArray(0)
+        var floats = FloatArray(0)
+    }
+
+    /** Feeds and drains the decoder from [fromUs] until audio reaches [toUs] or the file ends. */
+    private fun decodeWindow(codec: MediaCodec, extractor: MediaExtractor, pcm: Pcm, fromUs: Long, toUs: Long) {
+        val info = MediaCodec.BufferInfo()
+        var inputDone = false
+        var idle = 0
+        while (true) {
+            var fed = false
+            // Fill every free input; wait only when nothing could be fed.
+            while (!inputDone) {
+                val inIndex = codec.dequeueInputBuffer(0)
+                if (inIndex < 0) break
+                fed = true
+                val size = extractor.readSampleData(codec.getInputBuffer(inIndex)!!, 0)
+                if (size < 0 || extractor.sampleTime > toUs) {
+                    codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                    inputDone = true
+                } else {
+                    codec.queueInputBuffer(inIndex, 0, size, extractor.sampleTime, 0)
+                    extractor.advance()
+                }
+            }
+            val outIndex = codec.dequeueOutputBuffer(info, if (fed) 0 else DECODE_TIMEOUT_US)
+            if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                val format = codec.outputFormat
+                pcm.float = format.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
+                    format.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+                continue
+            }
+            if (outIndex < 0) {
+                // A decoder that stops answering is given up on.
+                if (!fed && ++idle > 500) return
+                continue
+            }
+            idle = 0
+            val buffer = codec.getOutputBuffer(outIndex)
+            val done = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+            if (buffer != null && info.size > 0 && info.presentationTimeUs >= fromUs) {
+                val meter = pcm.meter ?: codec.outputFormat.let { f ->
+                    pcm.float = f.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
+                        f.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+                    LoudnessMeter(f.getInteger(MediaFormat.KEY_SAMPLE_RATE), f.getInteger(MediaFormat.KEY_CHANNEL_COUNT))
+                }.also { pcm.meter = it }
+                buffer.position(info.offset)
+                buffer.limit(info.offset + info.size)
+                val ordered = buffer.order(ByteOrder.nativeOrder())
+                if (pcm.float) {
+                    val n = info.size / 4
+                    if (pcm.floats.size < n) pcm.floats = FloatArray(n)
+                    ordered.asFloatBuffer().get(pcm.floats, 0, n)
+                    meter.add(pcm.floats, n)
+                } else {
+                    val n = info.size / 2
+                    if (pcm.shorts.size < n) pcm.shorts = ShortArray(n)
+                    ordered.asShortBuffer().get(pcm.shorts, 0, n)
+                    meter.add(pcm.shorts, n)
+                }
+            }
+            codec.releaseOutputBuffer(outIndex, false)
+            if (done) return
         }
     }
 }

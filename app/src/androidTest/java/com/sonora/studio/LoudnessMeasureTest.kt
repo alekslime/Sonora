@@ -18,12 +18,12 @@ class LoudnessMeasureTest {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val uris = ctx.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            arrayOf(MediaStore.Audio.Media._ID),
+            arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.MIME_TYPE),
             "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} BETWEEN 60000 AND 600000",
             null,
             null,
         )?.use { c ->
-            buildList { while (c.moveToNext() && size < 3) add(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, c.getLong(0)).toString()) }
+            buildList { while (c.moveToNext() && size < 3) { android.util.Log.i("LOUDNESS", "song ${c.getLong(1) / 1000}s ${c.getString(2)}"); add(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, c.getLong(0)).toString()) } }
         }.orEmpty()
         assumeTrue("no music readable on this phone", uris.isNotEmpty())
         for (uri in uris) {

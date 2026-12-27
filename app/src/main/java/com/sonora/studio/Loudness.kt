@@ -26,6 +26,19 @@ class LoudnessMeter(private val sampleRate: Int, private val channels: Int) {
     var peak = 0f
         private set
 
+    /**
+     * A jump in the audio (the next measured stretch of a song): filters
+     * start over and no block spans the jump.
+     */
+    fun restart() {
+        for (i in stages.indices) stages[i] = kWeighting(sampleRate)
+        channel = 0
+        frameEnergy = 0.0
+        subSum = 0.0
+        subFrames = 0
+        if (subBlocks.isNotEmpty() && !subBlocks.last().isNaN()) subBlocks += Double.NaN
+    }
+
     /** Interleaved samples scaled to -1..1. */
     fun add(samples: FloatArray, count: Int = samples.size) {
         for (i in 0 until count) push(samples[i])
@@ -55,15 +68,14 @@ class LoudnessMeter(private val sampleRate: Int, private val channels: Int) {
         }
     }
 
-    /** Seconds of audio measured so far. */
-    val seconds: Double get() = subBlocks.size / 10.0
 
     /** Gated loudness in LUFS, or null for silence or under 400 ms of audio. */
     fun integratedLufs(): Double? {
         if (subBlocks.size < 4) return null
-        val blocks = DoubleArray(subBlocks.size - 3) { i ->
+        // A block holding a jump (NaN) is no block.
+        val blocks = (0..subBlocks.size - 4).map { i ->
             (subBlocks[i] + subBlocks[i + 1] + subBlocks[i + 2] + subBlocks[i + 3]) / 4
-        }
+        }.filterNot { it.isNaN() }
         val audible = blocks.filter { lufs(it) > ABSOLUTE_GATE }
         if (audible.isEmpty()) return null
         val relative = lufs(audible.average()) - RELATIVE_GATE_LU
@@ -124,6 +136,22 @@ data class MeasuredLoudness(val lufs: Double, val peak: Float)
 object Loudness {
     /** ReplayGain 2 reference level. */
     const val REFERENCE_LUFS = -18.0
+
+    /** Each measured stretch of a long song. */
+    const val WINDOW_US = 10_000_000L
+    private val WINDOW_AT = listOf(0.2, 0.4, 0.6, 0.8)
+
+    /**
+     * Where to measure a song of [durationUs]: whole when short or of
+     * unknown length (up to [maxUs]), else four 10 s stretches spread
+     * through it, a quarter of the decoding for nearly the same answer.
+     */
+    fun windows(durationUs: Long, maxUs: Long): List<LongRange> =
+        if (durationUs <= WINDOW_US * WINDOW_AT.size * 5 / 4) {
+            listOf(0L..(if (durationUs > 0) durationUs else maxUs))
+        } else {
+            WINDOW_AT.map { at -> (durationUs * at).toLong().let { it..(it + WINDOW_US) } }
+        }
 
     fun gainDb(lufs: Double): Float = (REFERENCE_LUFS - lufs).toFloat()
 

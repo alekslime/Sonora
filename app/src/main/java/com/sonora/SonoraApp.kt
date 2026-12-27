@@ -991,7 +991,11 @@ fun SonoraApp() {
                         if (recap == null) {
                             LaunchedEffect(Unit) { yearOpen = false }
                         } else {
-                            com.sonora.home.YearScreen(recap = recap, onClose = { yearOpen = false })
+                            com.sonora.home.YearScreen(
+                                recap = recap,
+                                onClose = { yearOpen = false },
+                                onShare = { scope.launch { runCatching { com.sonora.home.YearCard.share(appContext, recap) } } },
+                            )
                         }
                     }
                     val driving = session

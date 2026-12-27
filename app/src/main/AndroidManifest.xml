@@ -75,6 +75,15 @@
         <receiver
             android:name=".widget.WidgetActions"
             android:exported="false" />
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
         <!-- Covers for the car's browser; readers are checked in code. -->
         <provider
             android:name=".auto.AutoArtProvider"

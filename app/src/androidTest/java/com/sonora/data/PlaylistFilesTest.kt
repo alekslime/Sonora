@@ -26,10 +26,16 @@ class PlaylistFilesTest {
         assertEquals(3, written)
         val text = file.readText()
         assertTrue(text, text.startsWith("#EXTM3U") && text.contains("/storage/"))
-        PlaylistsStore.replace(emptyList())
-        val back = PlaylistFiles.import(ctx, Uri.fromFile(file), albums)!!
-        assertEquals(keys, back.playlist.keys)
-        assertEquals("roundtrip", back.playlist.name)
-        file.delete()
+        // The store may be saving to the app's real data: put it back after.
+        val before = PlaylistsStore.lists
+        try {
+            PlaylistsStore.replace(emptyList())
+            val back = PlaylistFiles.import(ctx, Uri.fromFile(file), albums)!!
+            assertEquals(keys, back.playlist.keys)
+            assertEquals("roundtrip", back.playlist.name)
+        } finally {
+            PlaylistsStore.replace(before)
+            file.delete()
+        }
     }
 }

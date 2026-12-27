@@ -136,6 +136,7 @@ fun HomeScreen(
     onOpenAlbum: (Album) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenArtist: (String) -> Unit = {},
+    onOpenYear: () -> Unit = {},
 ) {
     val likedKeys = LikedStore.liked
     val liked = remember(likedKeys, albums) { LikedStore.resolve(likedKeys, albums) }
@@ -301,7 +302,7 @@ fun HomeScreen(
         if (totalPlays > 0) {
             item(key = "stats") {
                 Spacer(Modifier.height(24.dp))
-                StatsCard(albums = albums, modifier = Modifier.padding(horizontal = PageInset))
+                StatsCard(albums = albums, onOpenYear = onOpenYear, modifier = Modifier.padding(horizontal = PageInset))
             }
         }
         if (session == null && snapshotAlbum == null && liked.isEmpty() && recent.isEmpty()) {
@@ -466,7 +467,7 @@ private fun ContinueCard(
 }
 
 @Composable
-private fun StatsCard(albums: List<Album>, modifier: Modifier = Modifier) {
+private fun StatsCard(albums: List<Album>, onOpenYear: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val stats = ListeningStats.summary()
@@ -550,6 +551,18 @@ private fun StatsCard(albums: List<Album>, modifier: Modifier = Modifier) {
                 color = colors.ivoryDim,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (stats.totalPlays > 0) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Your ${java.time.LocalDate.now().year} in music  →",
+                style = type.labelCaps.copy(fontSize = 12.sp),
+                color = colors.accent,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onOpenYear)
+                    .padding(vertical = 6.dp),
             )
         }
     }

@@ -378,6 +378,7 @@ fun SonoraApp() {
         var liquidOpen by rememberSaveable { mutableStateOf(false) }
         var studioOpen by rememberSaveable { mutableStateOf(false) }
         var drivingOpen by rememberSaveable { mutableStateOf(false) }
+        var yearOpen by rememberSaveable { mutableStateOf(false) }
         var settingsOpen by rememberSaveable { mutableStateOf(false) }
         var sleepOpen by rememberSaveable { mutableStateOf(false) }
         // Seeded from the orchestrator: backing out of the app finishes
@@ -741,6 +742,7 @@ fun SonoraApp() {
                                 onOpenAlbum = { push(Destination.Detail(it.id)) },
                                 onOpenSettings = { settingsOpen = true },
                                 onOpenArtist = { push(Destination.ArtistPage(it)) },
+                                onOpenYear = { yearOpen = true },
                             )
                             Destination.Browse -> BrowseScreen(
                                 albums = libraryAlbums,
@@ -983,6 +985,14 @@ fun SonoraApp() {
                             album = shellArt,
                             accent = shellAccent,
                         )
+                    }
+                    if (yearOpen) {
+                        val recap = remember(libraryAlbums) { com.sonora.home.currentRecap(libraryAlbums) }
+                        if (recap == null) {
+                            LaunchedEffect(Unit) { yearOpen = false }
+                        } else {
+                            com.sonora.home.YearScreen(recap = recap, onClose = { yearOpen = false })
+                        }
                     }
                     val driving = session
                     if (drivingOpen && driving != null) {

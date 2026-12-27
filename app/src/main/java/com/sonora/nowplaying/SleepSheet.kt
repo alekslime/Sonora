@@ -103,7 +103,7 @@ fun SleepSheet(
                     scope.launch { SonoraPrefs.saveSleepFade(context, SleepTimer.fadeOut) }
                 },
                 trailing = {
-                    GlassSwitch(SleepTimer.fadeOut) {
+                    GlassSwitch(SleepTimer.fadeOut, label = tr(R.string.fade_out)) {
                         SleepTimer.fadeOut = it
                         scope.launch { SonoraPrefs.saveSleepFade(context, it) }
                     }

@@ -572,11 +572,13 @@ fun SheetDivider(inset: Dp = 64.dp) {
 
 /** Switch in the glass palette: solid content thumb on a soft track. */
 @Composable
-fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+fun GlassSwitch(checked: Boolean, label: String? = null, onCheckedChange: (Boolean) -> Unit) {
     val colors = LocalSonoraColors.current
     androidx.compose.material3.Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
+        // The switch is its own TalkBack stop, so it needs the row's name.
+        modifier = if (label != null) Modifier.semantics { contentDescription = label } else Modifier,
         colors = androidx.compose.material3.SwitchDefaults.colors(
             checkedThumbColor = Color.White,
             checkedTrackColor = colors.accent,

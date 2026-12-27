@@ -156,7 +156,7 @@ private fun EqualizerSection() {
             icon = Icons.Filled.Equalizer,
             title = tr(R.string.equalizer),
             subtitle = if (config.eqEnabled) config.presetName else tr(R.string.off),
-            trailing = { GlassSwitch(config.eqEnabled) { AudioStudioStore.setEqEnabled(it) } },
+            trailing = { GlassSwitch(config.eqEnabled, label = tr(R.string.equalizer)) { AudioStudioStore.setEqEnabled(it) } },
         )
         SheetDivider(inset = 16.dp)
         Column(CardPad) {
@@ -211,7 +211,7 @@ private fun LevelSection() {
             icon = Icons.AutoMirrored.Filled.VolumeUp,
             title = tr(R.string.extra_boost),
             subtitle = tr(R.string.extra_boost_hint, AudioStudioConfig.MAX_BOOST_DB.toInt()),
-            trailing = { GlassSwitch(config.extraBoost) { AudioStudioStore.setExtraBoost(it) } },
+            trailing = { GlassSwitch(config.extraBoost, label = tr(R.string.extra_boost)) { AudioStudioStore.setExtraBoost(it) } },
         )
         SheetDivider(inset = 16.dp)
         SheetRow(
@@ -237,14 +237,14 @@ private fun PlaybackSection() {
             icon = Icons.Filled.AllInclusive,
             title = tr(R.string.gapless),
             subtitle = tr(R.string.gapless_hint),
-            trailing = { GlassSwitch(config.gapless) { AudioStudioStore.setGapless(it) } },
+            trailing = { GlassSwitch(config.gapless, label = tr(R.string.gapless)) { AudioStudioStore.setGapless(it) } },
         )
         SheetDivider()
         SheetRow(
             icon = Icons.Filled.Waves,
             title = tr(R.string.crossfade),
             subtitle = tr(R.string.crossfade_hint),
-            trailing = { GlassSwitch(config.crossfadeEnabled) { AudioStudioStore.setCrossfadeEnabled(it) } },
+            trailing = { GlassSwitch(config.crossfadeEnabled, label = tr(R.string.crossfade)) { AudioStudioStore.setCrossfadeEnabled(it) } },
         )
         if (config.crossfadeEnabled) {
             Row(
@@ -303,7 +303,7 @@ private fun GestureSection() {
             icon = Icons.Filled.TouchApp,
             title = tr(R.string.three_finger),
             subtitle = tr(R.string.three_finger_studio_hint),
-            trailing = { GlassSwitch(config.enabled) { GestureConfigStore.setEnabled(it) } },
+            trailing = { GlassSwitch(config.enabled, label = tr(R.string.three_finger)) { GestureConfigStore.setEnabled(it) } },
         )
         if (config.enabled) {
             SheetDivider()
@@ -326,14 +326,14 @@ private fun GestureSection() {
             icon = Icons.Filled.Vibration,
             title = tr(R.string.haptics),
             subtitle = tr(R.string.gesture_haptics_hint),
-            trailing = { GlassSwitch(config.haptics) { GestureConfigStore.setHaptics(it) } },
+            trailing = { GlassSwitch(config.haptics, label = tr(R.string.haptics)) { GestureConfigStore.setHaptics(it) } },
         )
         SheetDivider()
         SheetRow(
             icon = Icons.Filled.Animation,
             title = tr(R.string.reduced_motion),
             subtitle = tr(R.string.reduced_motion_hint),
-            trailing = { GlassSwitch(config.reducedMotion) { GestureConfigStore.setReducedMotion(it) } },
+            trailing = { GlassSwitch(config.reducedMotion, label = tr(R.string.reduced_motion)) { GestureConfigStore.setReducedMotion(it) } },
         )
     }
 }

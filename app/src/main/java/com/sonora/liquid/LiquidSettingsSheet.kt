@@ -105,7 +105,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
                 color = colors.ivory,
                 modifier = Modifier.weight(1f),
             )
-            GlassSwitch(config.autoCycle) { LiquidConfigStore.setAutoCycle(it) }
+            GlassSwitch(config.autoCycle, label = tr(R.string.auto_cycle)) { LiquidConfigStore.setAutoCycle(it) }
         }
         Spacer(Modifier.height(16.dp))
         Text(tr(R.string.preset), style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)

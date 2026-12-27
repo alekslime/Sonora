@@ -173,7 +173,7 @@ fun SettingsSheet(
                     subtitle = tr(R.string.reduce_motion_hint),
                     onClick = { GestureConfigStore.setReducedMotion(!gestures.reducedMotion) },
                     trailing = {
-                        GlassSwitch(gestures.reducedMotion) { GestureConfigStore.setReducedMotion(it) }
+                        GlassSwitch(gestures.reducedMotion, label = tr(R.string.reduce_motion)) { GestureConfigStore.setReducedMotion(it) }
                     },
                 )
                 SheetDivider()
@@ -182,7 +182,7 @@ fun SettingsSheet(
                     title = tr(R.string.haptics),
                     subtitle = tr(R.string.haptics_hint),
                     onClick = { GestureConfigStore.setHaptics(!gestures.haptics) },
-                    trailing = { GlassSwitch(gestures.haptics) { GestureConfigStore.setHaptics(it) } },
+                    trailing = { GlassSwitch(gestures.haptics, label = tr(R.string.haptics)) { GestureConfigStore.setHaptics(it) } },
                 )
             }
             Spacer(Modifier.height(18.dp))
@@ -219,7 +219,7 @@ fun SettingsSheet(
                     title = tr(R.string.three_finger),
                     subtitle = tr(R.string.three_finger_hint),
                     onClick = { GestureConfigStore.setEnabled(!gestures.enabled) },
-                    trailing = { GlassSwitch(gestures.enabled) { GestureConfigStore.setEnabled(it) } },
+                    trailing = { GlassSwitch(gestures.enabled, label = tr(R.string.three_finger)) { GestureConfigStore.setEnabled(it) } },
                 )
             }
             CarSettingsGroup(onOpenDriving = {

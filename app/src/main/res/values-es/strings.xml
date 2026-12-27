@@ -238,6 +238,20 @@
     <string name="lyrics_none_hint">La letra aparece aquí cuando va incluida en el archivo o cuando eliges una carpeta de archivos .lrc en Ajustes.</string>
     <string name="lyrics_play_from">Reproducir desde esta línea</string>
     <string name="lyrics_instrumental">Instrumental</string>
+    <string name="lyrics_looking">Buscando la letra…</string>
+    <string name="lyrics_not_found">No se encontró la letra</string>
+    <string name="lyrics_not_found_hint">Spindle buscó en el archivo y en internet y no encontró nada para esta canción. Volverá a buscar en dos semanas.</string>
+    <string name="lyrics_offline">Ahora no se puede buscar la letra</string>
+    <string name="lyrics_offline_hint">No hay conexión. Spindle volverá a buscar cuando vuelvas a estar en línea.</string>
+    <string name="lyrics_instrumental_hint">Esta canción no tiene letra.</string>
+    <string name="lyrics_off_hint">El archivo no tiene. Activa «Buscar letras en internet» en Ajustes o elige una carpeta de archivos .lrc.</string>
+    <string name="lyrics_online">Buscar letras en internet</string>
+    <string name="lyrics_online_hint">Busca las canciones en LRCLIB en segundo plano y guarda las letras en el teléfono. Solo envía artista, título, álbum y duración.</string>
+    <plurals name="lyrics_online_count">
+        <item quantity="one">Letra guardada de %d canción</item>
+        <item quantity="many">Letras guardadas de %d canciones</item>
+        <item quantity="other">Letras guardadas de %d canciones</item>
+    </plurals>
     <string name="open_player">Abrir reproductor</string>
     <string name="now_playing_open">Reproduciendo: %1$s. Abrir reproductor</string>
     <string name="pause">Pausa</string>

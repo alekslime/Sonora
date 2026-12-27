@@ -228,6 +228,19 @@
     <string name="lyrics_none_hint">Songtexte erscheinen hier, wenn sie in der Datei stecken oder wenn du in den Einstellungen einen Ordner mit .lrc-Dateien wählst.</string>
     <string name="lyrics_play_from">Ab dieser Zeile abspielen</string>
     <string name="lyrics_instrumental">Instrumental</string>
+    <string name="lyrics_looking">Songtext wird gesucht…</string>
+    <string name="lyrics_not_found">Kein Songtext gefunden</string>
+    <string name="lyrics_not_found_hint">Spindle hat in der Datei und online gesucht und für diesen Song nichts gefunden. In zwei Wochen wird erneut gesucht.</string>
+    <string name="lyrics_offline">Songtext kann gerade nicht gesucht werden</string>
+    <string name="lyrics_offline_hint">Keine Verbindung. Spindle sucht erneut, sobald du wieder online bist.</string>
+    <string name="lyrics_instrumental_hint">Dieser Song hat keinen Text.</string>
+    <string name="lyrics_off_hint">Die Datei enthält keinen. Schalte „Songtexte online suchen“ in den Einstellungen ein oder wähle einen Ordner mit .lrc-Dateien.</string>
+    <string name="lyrics_online">Songtexte online suchen</string>
+    <string name="lyrics_online_hint">Sucht Songs im Hintergrund auf LRCLIB und speichert die Texte auf dem Handy. Sendet nur Künstler, Titel, Album und Länge.</string>
+    <plurals name="lyrics_online_count">
+        <item quantity="one">Songtext für %d Song gespeichert</item>
+        <item quantity="other">Songtexte für %d Songs gespeichert</item>
+    </plurals>
     <string name="open_player">Player öffnen</string>
     <string name="now_playing_open">Läuft gerade: %1$s. Player öffnen</string>
     <string name="pause">Pause</string>

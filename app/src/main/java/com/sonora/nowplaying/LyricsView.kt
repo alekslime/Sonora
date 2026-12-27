@@ -98,13 +98,18 @@ fun LyricsView(
     val context = LocalContext.current
     val track = album.tracks.getOrNull(trackIndex) ?: return
     BackHandler(onBack = onDismiss)
-    // first = finished looking, second = what was found.
-    val result by produceState(false to null as Lyrics?, album.id, trackIndex, LyricsStore.folderUri) {
-        value = false to null
-        value = true to LyricsStore.load(context, album, trackIndex)
+    // Null while looking. A new song starts over; a background save or a
+    // setting change looks again without blanking what is shown.
+    var result by remember(album.id, trackIndex) { mutableStateOf<LyricsResult?>(null) }
+    LaunchedEffect(album.id, trackIndex, LyricsStore.folderUri, LyricsOnline.enabled, LyricsOnline.revision) {
+        result = LyricsStore.load(context, album, trackIndex)
+        // No connection: try again now and then while the page is open.
+        while (result == LyricsResult.Offline) {
+            delay(30_000L)
+            result = LyricsStore.load(context, album, trackIndex)
+        }
     }
-    val lyrics = result.second
-    val loaded = result.first
+    val lyrics = (result as? LyricsResult.Found)?.lyrics
     Box(
         modifier
             .fillMaxSize()
@@ -131,7 +136,11 @@ fun LyricsView(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        listOfNotNull(artist, lyrics?.let { if (it.synced) null else tr(R.string.lyrics_not_synced) }).joinToString(" · "),
+                        listOfNotNull(
+                            artist,
+                            lyrics?.let { if (it.synced) null else tr(R.string.lyrics_not_synced) },
+                            lyrics?.takeIf { it.source == "online" }?.let { "LRCLIB" },
+                        ).joinToString(" · "),
                         style = type.caption,
                         color = Color.White.copy(alpha = 0.65f),
                         maxLines = 1,
@@ -147,14 +156,16 @@ fun LyricsView(
             when {
                 current != null && current.synced -> SyncedLines(current, positionMs, isPlaying, onSeek, Modifier.weight(1f))
                 current != null -> PlainLines(current, Modifier.weight(1f))
-                loaded -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    EmptyState(
-                        icon = Icons.Filled.FormatQuote,
-                        title = tr(R.string.lyrics_none),
-                        message = tr(R.string.lyrics_none_hint),
-                    )
+                else -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    val (title, message) = when (result) {
+                        null -> tr(R.string.lyrics_looking) to ""
+                        LyricsResult.Instrumental -> tr(R.string.lyrics_instrumental) to tr(R.string.lyrics_instrumental_hint)
+                        LyricsResult.Offline -> tr(R.string.lyrics_offline) to tr(R.string.lyrics_offline_hint)
+                        LyricsResult.Off -> tr(R.string.lyrics_none) to tr(R.string.lyrics_off_hint)
+                        else -> tr(R.string.lyrics_not_found) to tr(R.string.lyrics_not_found_hint)
+                    }
+                    EmptyState(icon = Icons.Filled.FormatQuote, title = title, message = message)
                 }
-                else -> Spacer(Modifier.weight(1f))
             }
         }
     }

@@ -230,6 +230,19 @@
     <string name="lyrics_none_hint">Lyrics show up here when they are embedded in the file, or when you choose a folder of .lrc files in Settings.</string>
     <string name="lyrics_play_from">Play from this line</string>
     <string name="lyrics_instrumental">Instrumental</string>
+    <string name="lyrics_looking">Looking for lyrics…</string>
+    <string name="lyrics_not_found">No lyrics found</string>
+    <string name="lyrics_not_found_hint">Spindle looked in the file and online and found nothing for this song. It will look again in two weeks.</string>
+    <string name="lyrics_offline">Can\'t look for lyrics right now</string>
+    <string name="lyrics_offline_hint">There\'s no connection. Spindle will look again when you\'re back online.</string>
+    <string name="lyrics_instrumental_hint">This song has no words.</string>
+    <string name="lyrics_off_hint">There are none in the file. Turn on “Find lyrics online” in Settings, or choose a folder of .lrc files.</string>
+    <string name="lyrics_online">Find lyrics online</string>
+    <string name="lyrics_online_hint">Looks songs up on LRCLIB in the background and keeps the lyrics on the phone. Sends only artist, title, album and length.</string>
+    <plurals name="lyrics_online_count">
+        <item quantity="one">Lyrics saved for %d song</item>
+        <item quantity="other">Lyrics saved for %d songs</item>
+    </plurals>
     <string name="open_player">Open player</string>
     <string name="now_playing_open">Now playing: %1$s. Open player</string>
     <string name="pause">Pause</string>

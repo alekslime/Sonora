@@ -228,6 +228,19 @@
     <string name="lyrics_none_hint">Teksti shfaqet këtu kur është brenda skedarit, ose kur zgjedh një dosje me skedarë .lrc te Cilësimet.</string>
     <string name="lyrics_play_from">Luaj nga ky rresht</string>
     <string name="lyrics_instrumental">Instrumentale</string>
+    <string name="lyrics_looking">Po kërkohen tekstet…</string>
+    <string name="lyrics_not_found">Nuk u gjet tekst</string>
+    <string name="lyrics_not_found_hint">Spindle kërkoi në skedar dhe në internet dhe nuk gjeti asgjë për këtë këngë. Do të kërkojë sërish pas dy javësh.</string>
+    <string name="lyrics_offline">Tekstet nuk mund të kërkohen tani</string>
+    <string name="lyrics_offline_hint">Nuk ka lidhje. Spindle do të kërkojë sërish kur të jesh përsëri në linjë.</string>
+    <string name="lyrics_instrumental_hint">Kjo këngë nuk ka fjalë.</string>
+    <string name="lyrics_off_hint">Skedari nuk ka. Aktivizo “Kërko tekste në internet” te Cilësimet ose zgjidh një dosje me skedarë .lrc.</string>
+    <string name="lyrics_online">Kërko tekste në internet</string>
+    <string name="lyrics_online_hint">Kërkon këngët në LRCLIB në sfond dhe i ruan tekstet në telefon. Dërgon vetëm artistin, titullin, albumin dhe kohëzgjatjen.</string>
+    <plurals name="lyrics_online_count">
+        <item quantity="one">Tekst i ruajtur për %d këngë</item>
+        <item quantity="other">Tekste të ruajtura për %d këngë</item>
+    </plurals>
     <string name="open_player">Hap luajtësin</string>
     <string name="now_playing_open">Po luhet: %1$s. Hap luajtësin</string>
     <string name="pause">Pauzë</string>

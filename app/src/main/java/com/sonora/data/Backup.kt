@@ -37,10 +37,12 @@ data class BackupData(
  */
 object BackupCodec {
 
-    const val FORMAT = "sonora-backup"
+    const val FORMAT = "spindle-backup"
+    /** Backups written before the app was renamed. */
+    private const val OLD_FORMAT = "sonora-backup"
     const val VERSION = 1
 
-    fun fileName(date: String): String = "sonora-backup-$date.json"
+    fun fileName(date: String): String = "spindle-backup-$date.json"
 
     fun encode(data: BackupData): String {
         val root = JSONObject()
@@ -95,7 +97,7 @@ object BackupCodec {
     /** Null when the text is not a SONORA backup this version can read. */
     fun decode(raw: String): BackupData? = try {
         val root = JSONObject(raw)
-        if (root.optString("format") != FORMAT || root.optInt("version", 0) !in 1..VERSION) {
+        if (root.optString("format") !in setOf(FORMAT, OLD_FORMAT) || root.optInt("version", 0) !in 1..VERSION) {
             null
         } else {
             val prints = mutableMapOf<String, TrackPrint>()

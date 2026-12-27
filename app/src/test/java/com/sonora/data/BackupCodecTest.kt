@@ -60,4 +60,10 @@ class BackupCodecTest {
     @Test fun unknownSongKeepsItsKey() {
         assertEquals("old", BackupCodec.remap(mapOf("old" to schism), mapOf("k1" to stinkfist))["old"])
     }
+
+    @Test
+    fun readsBackupsFromBeforeTheRename() {
+        assertEquals(1, BackupCodec.decode("""{"format":"sonora-backup","version":1}""")?.let { 1 })
+        assertEquals(1, BackupCodec.decode("""{"format":"spindle-backup","version":1}""")?.let { 1 })
+    }
 }

@@ -8,11 +8,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.sonora"
+        applicationId = "app.spindle.player"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.5.0-m27"
+        versionCode = 10
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

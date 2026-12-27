@@ -113,7 +113,7 @@ fun buildQueueAlbum(spec: QueueSpec, entries: List<LikedEntry>): Album {
         title = spec.title,
         artist = spec.subtitle,
         year = 0,
-        label = "SONORA",
+        label = "Spindle",
         tracks = entries.mapIndexed { i, entry ->
             val track = entry.album.tracks[entry.trackIndex]
             Track(

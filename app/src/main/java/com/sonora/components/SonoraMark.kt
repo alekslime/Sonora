@@ -62,7 +62,7 @@ fun SonoraMark(
     Canvas(
         modifier
             .size(size)
-            .semantics { contentDescription = "SONORA" },
+            .semantics { contentDescription = "Spindle" },
     ) {
         val u = this.size.minDimension / 72f
         val tile = androidx.compose.ui.graphics.Path().apply {

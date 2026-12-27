@@ -119,7 +119,7 @@ fun SettingsSheet(
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && albums != null) scope.launch {
             runCatching { BackupManager.restore(context, uri, albums) }
-                .onSuccess { say(if (it == null) "That file is not a SONORA backup" else "Restored ${counts(it)}") }
+                .onSuccess { say(if (it == null) "That file is not a Spindle backup" else "Restored ${counts(it)}") }
                 .onFailure { say("Could not read the backup") }
         }
     }
@@ -283,7 +283,7 @@ fun SettingsSheet(
                         if (crashCount > 0) {
                             val send = Intent(Intent.ACTION_SEND)
                                 .setType("text/plain")
-                                .putExtra(Intent.EXTRA_SUBJECT, "SONORA crash reports")
+                                .putExtra(Intent.EXTRA_SUBJECT, "Spindle crash reports")
                                 .putExtra(Intent.EXTRA_TEXT, CrashLog.shareText(context))
                             context.startActivity(Intent.createChooser(send, "Share crash reports"))
                         }
@@ -310,7 +310,7 @@ fun SettingsSheet(
             }
             Spacer(Modifier.height(22.dp))
             Text(
-                "SONORA $version · offline, no accounts, no tracking",
+                "Spindle $version · offline, no accounts, no tracking",
                 style = type.caption,
                 color = colors.ivoryFaint,
                 textAlign = TextAlign.Center,

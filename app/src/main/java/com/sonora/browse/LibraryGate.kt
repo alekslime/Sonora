@@ -52,7 +52,7 @@ fun LibraryGateScreen(
     modifier: Modifier = Modifier,
 ) {
     GateScaffold(
-        kicker = "Welcome to SONORA",
+        kicker = "Welcome to Spindle",
         title = "Hear your own records",
         body = "Plays the music already on this phone. Allow audio access and it builds your library in seconds.",
         primaryLabel = "Allow access",

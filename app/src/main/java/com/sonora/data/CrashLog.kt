@@ -63,7 +63,7 @@ object CrashLog {
     fun format(time: String, app: String, device: String, android: String, thread: String, error: Throwable): String {
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString().trimEnd()
         return buildString {
-            appendLine("SONORA crash report")
+            appendLine("Spindle crash report")
             appendLine("Time:    $time")
             appendLine("App:     $app")
             appendLine("Device:  $device")

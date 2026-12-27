@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- SONORA is offline-first: deliberately no INTERNET or network permissions. -->
+    <!-- Spindle is offline-first: deliberately no INTERNET or network permissions. -->
     <!-- Local music library access: granular audio permission on 33+, legacy read below. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission

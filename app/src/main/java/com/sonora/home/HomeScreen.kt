@@ -549,7 +549,34 @@ private fun StatsCard(albums: List<Album>, onOpenYear: () -> Unit, modifier: Mod
                 }
             }
         }
-        if (topTrack != null) {
+        val index = LibraryIndex.of(albums)
+        val topSongs = ListeningStats.topByTime(3).mapNotNull { (key, ms) ->
+            index.entryFor(key)?.let { it.album.tracks[it.trackIndex].title to ms }
+        }
+        if (topSongs.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Text(tr(R.string.top_songs), style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
+            Spacer(Modifier.height(6.dp))
+            topSongs.forEachIndexed { i, (title, ms) ->
+                Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${i + 1}",
+                        style = type.caption.copy(fontWeight = FontWeight.Bold),
+                        color = colors.accent,
+                        modifier = Modifier.width(20.dp),
+                    )
+                    Text(
+                        title,
+                        style = type.body,
+                        color = colors.ivory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(ListeningStats.formatListen(ms), style = type.caption, color = colors.ivoryDim)
+                }
+            }
+        } else if (topTrack != null) {
             Spacer(Modifier.height(10.dp))
             Text(
                 tr(R.string.most_played_x, topTrack.album.tracks[topTrack.trackIndex].title),

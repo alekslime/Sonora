@@ -49,6 +49,7 @@ import com.sonora.nowplaying.PlusSheet
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
 import com.sonora.R
 
 /**
@@ -200,6 +201,21 @@ private fun SongMenuHeader(entry: LikedEntry) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            // How much this song has really been heard ([ListenTracker]).
+            val key = com.sonora.nowplaying.LikedStore.keyFor(entry.album, entry.trackIndex)
+            val plays = com.sonora.nowplaying.ListeningStats.trackPlays[key] ?: 0
+            val heard = com.sonora.nowplaying.ListeningStats.trackMs[key] ?: 0L
+            if (plays > 0 || heard > 0L) {
+                Text(
+                    listOfNotNull(
+                        trCount(R.plurals.plays, plays).takeIf { plays > 0 },
+                        com.sonora.nowplaying.ListeningStats.formatListen(heard).takeIf { heard > 0L },
+                    ).joinToString(" · "),
+                    style = type.caption,
+                    color = colors.ivoryFaint,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

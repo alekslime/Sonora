@@ -17,7 +17,7 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class PlaylistFilesTest {
     @Test
-    fun roundTrip() = runBlocking {
+    fun roundTrip(): Unit = runBlocking {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val albums = MediaLibrary.scanLibrary(ctx.contentResolver)
         val keys = LibraryIndex.of(albums).entries.take(3).map { LikedStore.keyFor(it.album, it.trackIndex) }

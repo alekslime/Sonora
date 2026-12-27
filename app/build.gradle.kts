@@ -94,4 +94,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit.ext)
+    // Older Espresso reflects on InputManager.getInstance, which newer Android removed.
+    androidTestImplementation(libs.androidx.test.espresso)
 }

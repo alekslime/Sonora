@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.sonora"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.spindle.player"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 10
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

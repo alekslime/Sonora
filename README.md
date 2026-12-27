@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="art/readme/banner.gif" alt="SONORA: the app icon assembles itself, a black record with an orange label spinning into place on a bone tile, beside the SONORA wordmark">
+<img src="art/readme/banner.gif" alt="Spindle: the app icon assembles itself, a black record with an orange label spinning into place on a bone tile, beside the SPINDLE wordmark">
 
 <br><br>
 
@@ -14,13 +14,13 @@
 
 <br>
 
-<img src="art/readme/hero.jpg" alt="SONORA on a phone: Home continuing TOOL's Schism, the Lateralus album page with its record sliding out of the sleeve, and Now Playing on Schism">
+<img src="art/readme/hero.jpg" alt="Spindle on a phone: Home continuing TOOL's Schism, the Lateralus album page with its record sliding out of the sleeve, and Now Playing on Schism">
 
 </div>
 
 <br>
 
-SONORA plays the music already on your phone and dresses it like a record. The palette comes from the app icon: warm black, bone paper, and one label orange that marks only what is playing. Glass panels blur the cover behind them. Album pages read like the back of a sleeve, with the record sliding out of the cover and the songs split into side A and side B. The whole interface moves on springs, so it follows your thumb instead of snapping between states.
+Spindle plays the music already on your phone and dresses it like a record. The palette comes from the app icon: warm black, bone paper, and one label orange that marks only what is playing. Glass panels blur the cover behind them. Album pages read like the back of a sleeve, with the record sliding out of the cover and the songs split into side A and side B. The whole interface moves on springs, so it follows your thumb instead of snapping between states.
 
 <br>
 
@@ -160,8 +160,15 @@ Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
 - M27 — First impressions and late nights: a liquid-glass app icon (glass lens over violet, magenta and ember light, themed-icon layer), an animated splash that melts into the app, a glass welcome screen, designed empty states and a library loading screen; karaoke lyrics from .lrc files in a chosen folder or tags embedded in MP3, FLAC, Ogg/Opus and M4A files (tap a line to jump there); sleep timer adds end of song and a fade-out. (done)
 - M28 — Your data: backup and restore of likes, playlists, history, stats and settings with songs matched again by their tags; on-device crash reports shared from Settings; release builds signed with a key kept outside the repo. (done)
 - M29 — Pressing 02: a new icon (a black record with an orange label sliding off a bone tile) with a splash that spins it into place; the icon's palette and Barlow type across the app; record sleeves on Home, album and playlist pages; albums listed by side (A1, B1); a turning record on the playing song in every list; orange play button. (done)
+- M30 — Ready to publish: renamed Spindle (app ID `app.spindle.player`), version 1.0.0, backups from the SONORA days still restore. (done)
 
 </details>
+
+<br>
+
+## Licence
+
+All rights reserved. The code is here to read; using, copying or redistributing any of it needs written permission. Feedback is welcome in the issues. See [LICENSE](LICENSE).
 
 <br>
 

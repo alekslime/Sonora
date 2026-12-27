@@ -505,7 +505,6 @@
     <string name="smart_s_title">Titulli</string>
     <string name="smart_s_artist">Artisti</string>
     <string name="smart_s_year">Viti, më të rejat në fillim</string>
-    <string name="smart_playlists">Lista inteligjente</string>
     <string name="new_smart_playlist">Listë e re inteligjente</string>
     <string name="edit_smart_playlist">Ndrysho listën inteligjente</string>
     <string name="smart_hint">Mbushet vetë sipas rregullave të tua</string>

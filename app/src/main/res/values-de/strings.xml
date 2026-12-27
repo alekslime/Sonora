@@ -505,7 +505,6 @@
     <string name="smart_s_title">Titel</string>
     <string name="smart_s_artist">Künstler</string>
     <string name="smart_s_year">Jahr, neueste zuerst</string>
-    <string name="smart_playlists">Intelligente Playlists</string>
     <string name="new_smart_playlist">Neue intelligente Playlist</string>
     <string name="edit_smart_playlist">Intelligente Playlist bearbeiten</string>
     <string name="smart_hint">Füllt sich selbst nach deinen Regeln</string>

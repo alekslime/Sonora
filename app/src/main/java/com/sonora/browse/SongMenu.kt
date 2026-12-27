@@ -14,7 +14,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -133,6 +138,21 @@ fun SongMenuSheet(
             if (extra != null) {
                 extra()
                 Spacer(Modifier.height(12.dp))
+            }
+            if (entry.album.isReal && entry.album.tracks[entry.trackIndex].uri != null) {
+                var editing by rememberSaveable { mutableStateOf(false) }
+                SheetGroup {
+                    SheetRow(
+                        icon = Icons.Filled.Edit,
+                        title = "Edit details",
+                        subtitle = "Fix the title, artist or album",
+                        onClick = { editing = true },
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                if (editing) {
+                    TagEditDialog(entry, onDismiss = { editing = false; onDismiss() })
+                }
             }
             PlusSheet(
                 trackKey = key,

@@ -45,12 +45,18 @@ object PlaybackOrchestrator {
     ) {
         require(album.isReal) { "Orchestrator plays real albums; demo stays local" }
         val appContext = context.applicationContext
-        // Plain start: every call originates in the foreground UI, and the
-        // session manager foregrounds the service itself on playback.
-        appContext.startService(
-            Intent(appContext, SonoraPlaybackService::class.java)
-                .setAction(SonoraPlaybackService.ACTION_START),
-        )
+        // Plain start: the session manager foregrounds the service itself
+        // on playback.
+        // From the car the service is already running (the car is bound to
+        // it) and the app counts as in the background, where a plain start
+        // is refused; nothing is lost by skipping it.
+        try {
+            appContext.startService(
+                Intent(appContext, SonoraPlaybackService::class.java)
+                    .setAction(SonoraPlaybackService.ACTION_START),
+            )
+        } catch (_: IllegalStateException) {
+        }
         val engine = ServiceEngine.get(appContext)
         val fresh = NowPlayingState(album, startIndex).apply {
             restore(startIndex, positionMs, playing, shuffle, RepeatMode.OFF)

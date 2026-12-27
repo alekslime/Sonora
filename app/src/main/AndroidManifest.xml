@@ -34,11 +34,23 @@
         <service
             android:name=".playback.SonoraPlaybackService"
             android:foregroundServiceType="mediaPlayback"
-            android:exported="false">
+            android:exported="true">
+            <!-- Exported for Android Auto and other media browsers; the
+                 session only gives Spindle's own commands to Spindle. -->
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+        <!-- Covers for the car's browser; readers are checked in code. -->
+        <provider
+            android:name=".auto.AutoArtProvider"
+            android:authorities="${applicationId}.art"
+            android:exported="true" />
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
     </application>
 
 </manifest>

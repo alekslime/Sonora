@@ -186,6 +186,24 @@ object AutoTree {
         return null
     }
 
+    /** Typed search in the car: matching artists, then albums, then songs. */
+    fun searchRows(query: String, src: AutoSource, limit: Int = 60): List<AutoNode> {
+        val q = norm(query)
+        if (q.isEmpty()) return emptyList()
+        val albums = src.albums.filter { it.isReal }
+        val artists = LibraryLists.artists(albums).filter { norm(it.name).contains(q) }.map { a ->
+            AutoNode(artistId(a.name), a.name, plural(a.songCount, "song"), browsable = true, playable = true, artAlbum = a.albums.firstOrNull())
+        }
+        val albumRows = albumRows(albums.filter { norm(it.title).contains(q) || norm(it.artist).contains(q) })
+        val songs = albums.flatMap { album ->
+            album.tracks.mapIndexedNotNull { i, t ->
+                if (!norm(t.title).contains(q)) return@mapIndexedNotNull null
+                AutoNode(trackId(albumId(album), i), t.title, t.artist ?: album.artist, playable = true, artAlbum = album)
+            }
+        }
+        return (artists + albumRows + songs).take(limit)
+    }
+
     private fun norm(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), "").replace(Regex("\\s+"), " ").trim()
 
     private fun albumRows(albums: List<Album>) = albums.filter { it.isReal }.map {

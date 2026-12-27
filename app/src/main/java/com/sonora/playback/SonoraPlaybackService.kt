@@ -20,11 +20,21 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionResult
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
+import com.sonora.auto.AutoBrowser
+import com.sonora.auto.AutoPlay
+import com.sonora.auto.AutoSource
+import com.sonora.auto.AutoTree
 import com.sonora.MainActivity
 import com.sonora.R
 import com.sonora.data.Album
@@ -54,7 +64,7 @@ import kotlinx.coroutines.withContext
  * [NowPlayingState]: the service executes cue/queue commands and reports
  * engine truth through [PlaybackHub].
  */
-class SonoraPlaybackService : MediaSessionService() {
+class SonoraPlaybackService : MediaLibraryService() {
 
     companion object {
         const val ACTION_START = "sonora.action.START"
@@ -65,7 +75,8 @@ class SonoraPlaybackService : MediaSessionService() {
         private const val ART_CACHE_CAP = 8
     }
 
-    private lateinit var session: MediaSession
+    private lateinit var session: MediaLibrarySession
+    private val auto by lazy { AutoBrowser(this) }
     private lateinit var front: ExoPlayer
     private lateinit var back: ExoPlayer
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -108,9 +119,8 @@ class SonoraPlaybackService : MediaSessionService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, front)
+        session = MediaLibrarySession.Builder(this, front, sessionCallback)
             .setId("sonora")
-            .setCallback(sessionCallback)
             .setSessionActivity(contentIntent)
             .build()
         val provider = DefaultMediaNotificationProvider(this)
@@ -163,7 +173,7 @@ class SonoraPlaybackService : MediaSessionService() {
             }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
@@ -258,7 +268,7 @@ class SonoraPlaybackService : MediaSessionService() {
 
     // --- Session callbacks --------------------------------------------------
 
-    private val sessionCallback = object : MediaSession.Callback {
+    private val sessionCallback = object : MediaLibrarySession.Callback {
         override fun onConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -270,13 +280,19 @@ class SonoraPlaybackService : MediaSessionService() {
                 .add(Player.COMMAND_SEEK_TO_PREVIOUS)
                 .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
                 .build()
-            val sessionCommands = SessionCommands.EMPTY
+            // Browsing for everyone (the car); Spindle's own queue and
+            // studio commands only for Spindle itself.
+            val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                 .buildUpon()
-                .add(SessionCommand(PlaybackCommands.CUE, Bundle.EMPTY))
-                .add(SessionCommand(PlaybackCommands.QUEUE, Bundle.EMPTY))
-                .add(SessionCommand(PlaybackCommands.QUEUE_EDIT, Bundle.EMPTY))
-                .add(SessionCommand(PlaybackCommands.STUDIO, Bundle.EMPTY))
-                .add(SessionCommand(PlaybackCommands.REPEAT_ONE, Bundle.EMPTY))
+                .apply {
+                    if (controller.packageName == packageName) {
+                        add(SessionCommand(PlaybackCommands.CUE, Bundle.EMPTY))
+                        add(SessionCommand(PlaybackCommands.QUEUE, Bundle.EMPTY))
+                        add(SessionCommand(PlaybackCommands.QUEUE_EDIT, Bundle.EMPTY))
+                        add(SessionCommand(PlaybackCommands.STUDIO, Bundle.EMPTY))
+                        add(SessionCommand(PlaybackCommands.REPEAT_ONE, Bundle.EMPTY))
+                    }
+                }
                 .build()
             return MediaSession.ConnectionResult.accept(sessionCommands, playerCommands)
         }
@@ -337,6 +353,137 @@ class SonoraPlaybackService : MediaSessionService() {
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
+
+        // --- Android Auto: browse, search, play --------------------------
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> =
+            Futures.immediateFuture(LibraryResult.ofItem(auto.rootItem(), auto.rootParams()))
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = browse { src ->
+            val all = AutoTree.children(parentId, src)
+            val from = (page.toLong() * pageSize).coerceAtMost(all.size.toLong()).toInt()
+            val to = (from.toLong() + pageSize).coerceAtMost(all.size.toLong()).toInt()
+            LibraryResult.ofItemList(all.subList(from, to).map(auto::item), params)
+        }
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> = browse { src ->
+            val parentGuess = AutoTree.root().map { it.id } + AutoTree.ALBUMS
+            val node = parentGuess.asSequence().flatMap { AutoTree.children(it, src) }.firstOrNull { it.id == mediaId }
+            if (node == null) LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE) else LibraryResult.ofItem(auto.item(node), null)
+        }
+
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<Void>> = browse { src ->
+            session.notifySearchResultChanged(browser, query, searchRows(query, src).size, params)
+            LibraryResult.ofVoid()
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = browse { src ->
+            val all = searchRows(query, src)
+            val from = (page.toLong() * pageSize).coerceAtMost(all.size.toLong()).toInt()
+            val to = (from.toLong() + pageSize).coerceAtMost(all.size.toLong()).toInt()
+            LibraryResult.ofItemList(all.subList(from, to).map(auto::item), params)
+        }
+
+        /**
+         * A pick or a voice request from the car. Spindle plays it through
+         * its own queue (the same one the phone screen drives), so the
+         * items are never handed to the player directly: the failed
+         * future tells Media3 there is nothing more to do.
+         */
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val item = mediaItems.getOrNull(startIndex.coerceAtLeast(0)) ?: mediaItems.firstOrNull()
+            if (item != null) {
+                val query = item.requestMetadata.searchQuery
+                scope.launch {
+                    val src = auto.source()
+                    val play = if (query != null) AutoTree.search(query, src) else AutoTree.resolve(item.mediaId, src)
+                    play?.let(::startFromCar)
+                }
+            }
+            return Futures.immediateFailedFuture(UnsupportedOperationException("Played through Spindle's queue"))
+        }
+
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> =
+            Futures.immediateFailedFuture(UnsupportedOperationException("Played through Spindle's queue"))
+
+        /** Play pressed in the car with nothing loaded: carry on from last time. */
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            scope.launch { resumeLast() }
+            return Futures.immediateFailedFuture(UnsupportedOperationException("Resumed through Spindle's queue"))
+        }
+    }
+
+    private fun <T : Any> browse(block: (AutoSource) -> LibraryResult<T>): ListenableFuture<LibraryResult<T>> {
+        val future = SettableFuture.create<LibraryResult<T>>()
+        scope.launch {
+            future.set(
+                try {
+                    block(auto.source())
+                } catch (_: Exception) {
+                    LibraryResult.ofError<T>(LibraryResult.RESULT_ERROR_UNKNOWN)
+                },
+            )
+        }
+        return future
+    }
+
+    /** Text search in the car: the best match first, then songs whose title or artist fits. */
+    private fun searchRows(query: String, src: AutoSource) = AutoTree.searchRows(query, src)
+
+    private fun startFromCar(play: AutoPlay) {
+        val album = play.album.takeIf { it.isReal } ?: return
+        val index = if (play.shuffle) album.tracks.indices.random() else play.index
+        PlaybackOrchestrator.startAlbum(this, album, index, shuffle = play.shuffle)
+    }
+
+    private suspend fun resumeLast() {
+        ensureStudio()
+        val snapshot = SonoraPrefs.loadSnapshot(applicationContext) ?: return
+        val album = snapshot.toAlbum()?.takeIf { it.isReal } ?: return
+        PlaybackOrchestrator.startAlbum(
+            this, album, snapshot.trackIndex, snapshot.positionMs,
+            playing = true, shuffle = snapshot.shuffle,
+        )
     }
 
     // --- Commands -----------------------------------------------------------

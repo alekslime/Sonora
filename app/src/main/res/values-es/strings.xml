@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">La canción que suena, con reproducir y saltar</string>
+    <string name="widget_idle_subtitle">Toca reproducir para seguir</string>
+    <string name="widget_play">Reproducir</string>
+    <string name="widget_pause">Pausa</string>
+    <string name="widget_previous">Anterior</string>
+    <string name="widget_next">Siguiente</string>
+    <string name="settings_language">Idioma</string>
+</resources>

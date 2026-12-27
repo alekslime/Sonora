@@ -14,6 +14,9 @@ android {
         versionCode = 10
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Only the languages Spindle is translated into; libraries'
+        // other translations would make the app claim languages it lacks.
+        resourceConfigurations += listOf("en", "de", "es", "sq")
     }
 
     // Release key from ~/.gradle/gradle.properties (sonora.storeFile and

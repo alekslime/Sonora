@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Animation
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -154,6 +155,14 @@ fun SettingsSheet(
                         onSelect = { ThemeStore.replace(it) },
                     )
                 }
+                SheetDivider(inset = 0.dp)
+                SheetRow(
+                    icon = Icons.Filled.Language,
+                    title = com.sonora.i18n.s(com.sonora.R.string.settings_language),
+                    subtitle = com.sonora.i18n.Strings.currentLanguageName(),
+                    onClick = { com.sonora.i18n.Strings.openLanguageSettings(context) },
+                    trailing = { Chevron() },
+                )
                 SheetDivider(inset = 0.dp)
                 SheetRow(
                     icon = Icons.Filled.Animation,

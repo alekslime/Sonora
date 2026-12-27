@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Kënga që po luhet, me luaj dhe kapërce</string>
+    <string name="widget_idle_subtitle">Prek luaj për të vazhduar</string>
+    <string name="widget_play">Luaj</string>
+    <string name="widget_pause">Pauzë</string>
+    <string name="widget_previous">E mëparshmja</string>
+    <string name="widget_next">Tjetra</string>
+    <string name="settings_language">Gjuha</string>
+</resources>

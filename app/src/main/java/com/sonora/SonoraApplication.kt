@@ -7,6 +7,7 @@ import com.sonora.data.CrashLog
 class SonoraApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        com.sonora.i18n.Strings.init(this)
         CrashLog.install(this)
         com.sonora.widget.WidgetUpdater.watch(this)
     }

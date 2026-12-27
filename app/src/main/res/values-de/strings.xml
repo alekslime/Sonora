@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Der laufende Song, mit Wiedergabe und Überspringen</string>
+    <string name="widget_idle_subtitle">Tippe auf Wiedergabe, um weiterzuhören</string>
+    <string name="widget_play">Wiedergabe</string>
+    <string name="widget_pause">Pause</string>
+    <string name="widget_previous">Zurück</string>
+    <string name="widget_next">Weiter</string>
+    <string name="settings_language">Sprache</string>
+</resources>

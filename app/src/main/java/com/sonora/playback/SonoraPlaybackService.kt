@@ -9,6 +9,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.annotation.OptIn
@@ -661,6 +662,8 @@ class SonoraPlaybackService : MediaLibraryService() {
             ),
             crossfadeSecs = args.getInt(PlaybackCommands.EXTRA_XFADE_SECS, studio.crossfadeSecs)
                 .coerceIn(AudioStudioConfig.MIN_CROSSFADE_SECS, AudioStudioConfig.MAX_CROSSFADE_SECS),
+            speed = AudioStudioConfig.clampSpeed(args.getFloat(PlaybackCommands.EXTRA_SPEED, studio.speed)),
+            pitchSemitones = AudioStudioConfig.clampPitch(args.getInt(PlaybackCommands.EXTRA_PITCH, studio.pitchSemitones)),
         )
         applyStudioToPlayers()
         frontUri?.let { uri -> resolveReplayGain(uri) { rgFront = it; applyVolumes() } }
@@ -879,6 +882,10 @@ class SonoraPlaybackService : MediaLibraryService() {
     private fun applyStudioToPlayers() {
         effectsFront.apply(studio)
         effectsBack.apply(studio)
+        // Both players, so a crossfade's incoming song keeps the same speed.
+        val params = PlaybackParameters(studio.speed, studio.pitchFactor)
+        if (front.playbackParameters != params) front.playbackParameters = params
+        if (back.playbackParameters != params) back.playbackParameters = params
     }
 
     private fun applyVolumes() {

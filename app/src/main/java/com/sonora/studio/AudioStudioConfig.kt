@@ -30,7 +30,14 @@ data class AudioStudioConfig(
     val gapless: Boolean = true,
     val crossfadeEnabled: Boolean = false,
     val crossfadeSecs: Int = 4,
+    /** Playback speed, 1 = as recorded. */
+    val speed: Float = 1f,
+    /** Pitch shift in semitones, independent of [speed]. */
+    val pitchSemitones: Int = 0,
 ) {
+    /** The pitch as a frequency ratio, for the player. */
+    val pitchFactor: Float get() = Math.pow(2.0, pitchSemitones / 12.0).toFloat()
+
     init {
         require(bands.size == BAND_COUNT) { "EQ needs 10 bands" }
     }
@@ -43,6 +50,23 @@ data class AudioStudioConfig(
         const val MAX_BOOST_DB = 30f
         const val MIN_CROSSFADE_SECS = 1
         const val MAX_CROSSFADE_SECS = 12
+        const val MIN_SPEED = 0.5f
+        const val MAX_SPEED = 2f
+        const val MAX_PITCH = 6
+        /** Speeds offered as one-tap choices. */
+        val SPEEDS = listOf(0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f)
+
+        fun clampSpeed(speed: Float): Float =
+            if (speed.isNaN()) 1f else (Math.round(speed.coerceIn(MIN_SPEED, MAX_SPEED) * 100f) / 100f)
+
+        fun clampPitch(semitones: Int): Int = semitones.coerceIn(-MAX_PITCH, MAX_PITCH)
+
+        /** "1×", "1.25×", "0.9×". */
+        fun speedLabel(speed: Float): String {
+            val s = clampSpeed(speed)
+            val text = if (s == s.toInt().toFloat()) "${s.toInt()}" else "%.2f".format(java.util.Locale.ROOT, s).trimEnd('0')
+            return "$text×"
+        }
 
         /** Center frequencies in Hz, low to high. */
         val BAND_HZ = listOf(32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)

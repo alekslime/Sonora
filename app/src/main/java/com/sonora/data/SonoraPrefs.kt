@@ -33,6 +33,8 @@ object SonoraPrefs {
     private val GAPLESS = booleanPreferencesKey("gapless")
     private val XFADE_ENABLED = booleanPreferencesKey("xfade_enabled")
     private val XFADE_SECS = intPreferencesKey("xfade_secs")
+    private val SPEED = floatPreferencesKey("speed")
+    private val PITCH = intPreferencesKey("pitch_semitones")
 
     private val GEST_ENABLED = booleanPreferencesKey("gest_enabled")
     private val GEST_HOLD_MS = longPreferencesKey("gest_hold_ms")
@@ -64,6 +66,8 @@ object SonoraPrefs {
             crossfadeEnabled = prefs[XFADE_ENABLED] ?: defaults.crossfadeEnabled,
             crossfadeSecs = (prefs[XFADE_SECS] ?: defaults.crossfadeSecs)
                 .coerceIn(AudioStudioConfig.MIN_CROSSFADE_SECS, AudioStudioConfig.MAX_CROSSFADE_SECS),
+            speed = AudioStudioConfig.clampSpeed(prefs[SPEED] ?: defaults.speed),
+            pitchSemitones = AudioStudioConfig.clampPitch(prefs[PITCH] ?: defaults.pitchSemitones),
         )
     }
 
@@ -78,6 +82,8 @@ object SonoraPrefs {
             prefs[GAPLESS] = config.gapless
             prefs[XFADE_ENABLED] = config.crossfadeEnabled
             prefs[XFADE_SECS] = config.crossfadeSecs
+            prefs[SPEED] = config.speed
+            prefs[PITCH] = config.pitchSemitones
         }
     }
 

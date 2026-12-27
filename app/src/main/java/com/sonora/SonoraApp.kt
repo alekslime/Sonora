@@ -141,6 +141,7 @@ import com.sonora.theme.SonoraTheme
 import com.sonora.theme.ThemeStore
 import kotlinx.coroutines.launch
 import kotlin.random.Random
+import com.sonora.i18n.tr
 
 private sealed interface Destination {
     data object Home : Destination
@@ -581,7 +582,7 @@ fun SonoraApp() {
         }
         LaunchedEffect(Unit) {
             PlaybackHub.skippedTrack.collect { title ->
-                Toast.makeText(appContext, "Skipped unplayable file: $title", Toast.LENGTH_SHORT).show()
+                Toast.makeText(appContext, tr(R.string.skipped_unplayable, title), Toast.LENGTH_SHORT).show()
             }
         }
         // System back, with the Android 14 predictive gesture: the page
@@ -1009,7 +1010,7 @@ fun SonoraApp() {
                                 if (session != null) {
                                     drivingOpen = true
                                 } else {
-                                    android.widget.Toast.makeText(appContext, "Play something first", android.widget.Toast.LENGTH_SHORT).show()
+                                    android.widget.Toast.makeText(appContext, tr(R.string.play_something_first), android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             },
                             albums = if (isDemo) null else libraryAlbums,
@@ -1022,7 +1023,7 @@ fun SonoraApp() {
                         val format by PlaybackHub.format.collectAsState()
                         AudioStudioScreen(
                             onClose = { studioOpen = false },
-                            sourceLabel = if (isDemo) "Demo library" else "On-device library",
+                            sourceLabel = if (isDemo) tr(R.string.demo_library) else tr(R.string.on_device_library),
                             formatLine = format?.displayLine,
                             album = shellArt,
                             accent = shellAccent,

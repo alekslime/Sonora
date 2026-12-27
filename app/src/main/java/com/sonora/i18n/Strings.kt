@@ -48,9 +48,9 @@ object Strings {
 }
 
 /** A translated string, with format arguments if it has any. */
-fun s(@StringRes id: Int, vararg args: Any): String =
+fun tr(@StringRes id: Int, vararg args: Any): String =
     if (args.isEmpty()) Strings.context().getString(id) else Strings.context().getString(id, *args)
 
 /** A translated count: "1 song", "4 songs", in each language's own plural rules. */
-fun p(@PluralsRes id: Int, count: Int, vararg args: Any): String =
+fun trCount(@PluralsRes id: Int, count: Int, vararg args: Any): String =
     Strings.context().resources.getQuantityString(id, count, *(listOf<Any>(count) + args.toList()).toTypedArray())

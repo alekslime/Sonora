@@ -74,6 +74,9 @@ import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.NowPlayingState
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /**
  * Liked tab: every hearted song across the library, resolved against
@@ -123,17 +126,16 @@ fun LikedScreen(
             .statusBarsPadding(),
     ) {
         ScreenHeader(
-            title = "Liked songs",
+            title = tr(R.string.liked_songs),
             subtitle = when (all.size) {
-                0 -> "Nothing yet"
-                1 -> "1 song"
-                else -> "${all.size} songs"
+                0 -> tr(R.string.nothing_yet)
+                else -> trCount(R.plurals.songs, all.size)
             },
             actions = {
                 if (all.isNotEmpty()) {
                     HeaderIconButton(
                         icon = if (grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
-                        description = if (grid) "Show as list" else "Show as grid",
+                        description = if (grid) tr(R.string.show_as_list) else tr(R.string.show_as_grid),
                         onClick = { grid = !grid },
                     )
                     PlayShuffleButtons(
@@ -148,9 +150,9 @@ fun LikedScreen(
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 EmptyState(
                     icon = Icons.Filled.FavoriteBorder,
-                    title = "No liked songs yet",
-                    message = "Tap the heart in the player, or swipe a song in your library, to keep it here.",
-                    actionLabel = if (onOpenLibrary != null) "Browse library" else null,
+                    title = tr(R.string.liked_empty),
+                    message = tr(R.string.liked_empty_hint),
+                    actionLabel = if (onOpenLibrary != null) tr(R.string.browse_library) else null,
                     onAction = onOpenLibrary,
                 )
             }
@@ -159,11 +161,11 @@ fun LikedScreen(
         SearchField(
             value = query,
             onValueChange = { query = it },
-            placeholder = "Search liked songs",
+            placeholder = tr(R.string.search_liked),
             modifier = Modifier.padding(horizontal = PageInset, vertical = 4.dp),
         )
         if (entries.isEmpty()) {
-            EmptyState(icon = Icons.Filled.SearchOff, title = "No matches", message = "Nothing matches \"$query\".")
+            EmptyState(icon = Icons.Filled.SearchOff, title = tr(R.string.no_matches), message = tr(R.string.nothing_matches, query))
             return
         }
         Spacer(Modifier.height(8.dp))
@@ -236,8 +238,8 @@ private fun LikedTile(entry: LikedEntry, nowPlaying: Boolean, onPlay: () -> Unit
                 interactionSource = press.interaction,
                 indication = LocalIndication.current,
                 role = Role.Button,
-                onClickLabel = "Play ${track.title}",
-                onLongClickLabel = "More options for ${track.title}",
+                onClickLabel = tr(R.string.play_x, track.title),
+                onLongClickLabel = tr(R.string.more_options_for, track.title),
                 onLongClick = { tick(); onMore() },
             ) { tick(); onPlay() },
     ) {

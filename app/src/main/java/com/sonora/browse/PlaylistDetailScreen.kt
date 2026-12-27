@@ -101,6 +101,9 @@ import com.sonora.nowplaying.PlaylistsStore
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.field
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /**
  * Playlist page: a cover mosaic from its first songs, name, optional
@@ -136,7 +139,7 @@ fun PlaylistDetailScreen(
     val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
         if (uri != null) exportScope.launch {
             val message = runCatching { PlaylistFiles.export(context, uri, playlist, albums) }
-                .fold({ "Saved ${if (it == 1) "1 song" else "$it songs"} to a playlist file" }, { "Could not save the playlist file" })
+                .fold({ tr(R.string.playlist_file_saved, trCount(R.plurals.songs, it)) }, { tr(R.string.playlist_file_failed) })
             android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
         }
     }
@@ -182,7 +185,7 @@ fun PlaylistDetailScreen(
                     )
                     val duration = songs.sumOf { it.album.tracks[it.trackIndex].durationMs }
                     Text(
-                        "Playlist · " + (if (songs.size == 1) "1 song" else "${songs.size} songs") +
+                        tr(R.string.playlist) + " · " + trCount(R.plurals.songs, songs.size) +
                             if (songs.isNotEmpty()) " · ${com.sonora.detail.humanDuration(duration)}" else "",
                         style = type.caption,
                         color = com.sonora.detail.PageInk.copy(alpha = 0.6f),
@@ -195,10 +198,10 @@ fun PlaylistDetailScreen(
                     ArtPageActions(
                         onPlay = { onPlayAll(songs) },
                         leadingIcon = Icons.Filled.Shuffle,
-                        leadingDescription = "Shuffle playlist",
+                        leadingDescription = tr(R.string.shuffle_playlist),
                         onLeading = { onShuffle(songs) },
                         trailingIcon = Icons.Filled.Edit,
-                        trailingDescription = "Edit description",
+                        trailingDescription = tr(R.string.edit_description),
                         onTrailing = { editing = true },
                         horizontalArrangement = Arrangement.Start,
                         gap = 12.dp,
@@ -214,7 +217,7 @@ fun PlaylistDetailScreen(
                         color = com.sonora.detail.PageInk.copy(alpha = 0.75f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(role = Role.Button, onClickLabel = "Edit description") { tick(); editing = true }
+                            .clickable(role = Role.Button, onClickLabel = tr(R.string.edit_description)) { tick(); editing = true }
                             .padding(horizontal = 24.dp, vertical = 10.dp),
                     )
                 }
@@ -223,8 +226,8 @@ fun PlaylistDetailScreen(
                 item(key = "empty") {
                     EmptyState(
                         icon = Icons.AutoMirrored.Filled.QueueMusic,
-                        title = "This playlist is empty",
-                        message = "Add songs from any song's ⋯ menu, or from ⋯ in the player.",
+                        title = tr(R.string.playlist_empty),
+                        message = tr(R.string.playlist_empty_hint),
                     )
                 }
             } else {
@@ -258,7 +261,7 @@ fun PlaylistDetailScreen(
         ArtPageBackButton(onBack)
         GlassCircleButton(
             onClick = { confirmDelete = true },
-            description = "Delete playlist",
+            description = tr(R.string.delete_playlist),
             size = 44.dp,
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -271,7 +274,7 @@ fun PlaylistDetailScreen(
             // .m3u for other players and computers.
             GlassCircleButton(
                 onClick = { exportFile.launch(M3u.fileNameFor(playlist.name)) },
-                description = "Save as a playlist file",
+                description = tr(R.string.save_playlist_file),
                 size = 44.dp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -292,7 +295,7 @@ fun PlaylistDetailScreen(
                         SheetGroup {
                             SheetRow(
                                 icon = Icons.Filled.RemoveCircleOutline,
-                                title = "Remove from ${playlist.name}",
+                                title = tr(R.string.remove_from_x, playlist.name),
                                 onClick = {
                                     menuFor = null
                                     onRemove(key)
@@ -309,22 +312,22 @@ fun PlaylistDetailScreen(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             containerColor = colors.charcoal,
-            title = { Text("Delete \"${playlist.name}\"?", style = type.title, color = colors.ivory) },
+            title = { Text(tr(R.string.delete_playlist_q, playlist.name), style = type.title, color = colors.ivory) },
             text = {
                 Text(
-                    "The playlist goes away; the songs stay in your library.",
+                    tr(R.string.delete_playlist_body),
                     style = type.body,
                     color = colors.ivoryDim,
                 )
             },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; onDelete() }) {
-                    Text("Delete", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.coral)
+                    Text(tr(R.string.delete), style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.coral)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }) {
-                    Text("Cancel", style = type.body, color = colors.ivoryDim)
+                    Text(tr(R.string.cancel), style = type.body, color = colors.ivoryDim)
                 }
             },
         )
@@ -334,12 +337,12 @@ fun PlaylistDetailScreen(
         AlertDialog(
             onDismissRequest = { editing = false },
             containerColor = colors.charcoal,
-            title = { Text("Description", style = type.title, color = colors.ivory) },
+            title = { Text(tr(R.string.description), style = type.title, color = colors.ivory) },
             text = {
                 TextField(
                     value = draft,
                     onValueChange = { draft = it },
-                    placeholder = { Text("What's this playlist for?", style = type.body) },
+                    placeholder = { Text(tr(R.string.description_hint), style = type.body) },
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = colors.field,
                         unfocusedContainerColor = colors.field,
@@ -356,12 +359,12 @@ fun PlaylistDetailScreen(
                     PlaylistsStore.setDescription(playlist.id, draft)
                     editing = false
                 }) {
-                    Text("Save", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
+                    Text(tr(R.string.save), style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { editing = false }) {
-                    Text("Cancel", style = type.body, color = colors.ivoryDim)
+                    Text(tr(R.string.cancel), style = type.body, color = colors.ivoryDim)
                 }
             },
         )

@@ -59,6 +59,8 @@ import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.content
 import com.sonora.theme.contentInverse
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /**
  * Shared building blocks so every screen speaks the same layout
@@ -178,10 +180,10 @@ fun SearchField(
                 Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = "Clear search") { onValueChange("") },
+                    .clickable(role = Role.Button, onClickLabel = tr(R.string.clear_search)) { onValueChange("") },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Close, contentDescription = "Clear search", tint = colors.ivoryDim, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Close, contentDescription = tr(R.string.clear_search), tint = colors.ivoryDim, modifier = Modifier.size(18.dp))
             }
         } else {
             Spacer(Modifier.width(14.dp))
@@ -233,8 +235,8 @@ fun <T> SortMenu(
             .heightIn(min = 36.dp)
             .clip(CircleShape)
             .background(glassFill())
-            .clickable(role = Role.Button, onClickLabel = "Change sort order") { tick(); open = true }
-            .semantics { contentDescription = "Sorted by ${label(selected)}. Change sort order" }
+            .clickable(role = Role.Button, onClickLabel = tr(R.string.change_sort)) { tick(); open = true }
+            .semantics { contentDescription = tr(R.string.sorted_by, label(selected)) }
             .padding(start = 12.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -250,7 +252,7 @@ fun <T> SortMenu(
     if (open) {
         GlassSheet(onDismiss = { open = false }) {
             Text(
-                "Sort by",
+                tr(R.string.sort_by),
                 style = type.headline,
                 color = colors.ivory,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
@@ -304,7 +306,7 @@ fun PlayShuffleButtons(
     val colors = LocalSonoraColors.current
     val tick = rememberTapTick()
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlassCircleButton(onClick = { if (enabled) onShuffle() }, description = "Shuffle", size = 44.dp) {
+        GlassCircleButton(onClick = { if (enabled) onShuffle() }, description = tr(R.string.shuffle), size = 44.dp) {
             Icon(Icons.Filled.Shuffle, contentDescription = null, tint = colors.content, modifier = Modifier.size(20.dp))
         }
         Box(
@@ -312,8 +314,8 @@ fun PlayShuffleButtons(
                 .size(48.dp)
                 .clip(CircleShape)
                 .background(colors.content.copy(alpha = if (enabled) 1f else 0.4f))
-                .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Play") { tick(); onPlay() }
-                .semantics { contentDescription = "Play" },
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = tr(R.string.play)) { tick(); onPlay() }
+                .semantics { contentDescription = tr(R.string.play) },
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.contentInverse, modifier = Modifier.size(26.dp))

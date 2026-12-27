@@ -39,6 +39,8 @@ import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.rememberMotionEnabled
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /**
  * First launch: a welcome on the drifting glass canvas, what SONORA is
@@ -54,16 +56,16 @@ fun LibraryGateScreen(
     deniedForGood: Boolean = false,
 ) {
     GateScaffold(
-        kicker = "Welcome to Spindle",
-        title = "Hear your own records",
+        kicker = tr(R.string.gate_kicker),
+        title = tr(R.string.gate_title),
         body = if (deniedForGood) {
-            "Android won't ask again. Open Spindle's settings, tap Permissions, and allow Music and audio."
+            tr(R.string.gate_denied_body)
         } else {
-            "Plays the music already on this phone. Allow audio access and it builds your library in seconds."
+            tr(R.string.gate_body)
         },
-        primaryLabel = if (deniedForGood) "Open settings" else "Allow access",
+        primaryLabel = if (deniedForGood) tr(R.string.open_settings) else tr(R.string.allow_access),
         onPrimary = onAllowAccess,
-        secondaryLabel = "Try the demo first",
+        secondaryLabel = tr(R.string.try_demo_first),
         onSecondary = onTryDemo,
         modifier = modifier,
         features = true,
@@ -78,12 +80,12 @@ fun EmptyLibraryScreen(
     modifier: Modifier = Modifier,
 ) {
     GateScaffold(
-        kicker = "No music found",
-        title = "Your library is empty",
-        body = "No playable audio turned up on this device. Copy some music onto the phone, then rescan, or explore the demo meanwhile.",
-        primaryLabel = "Rescan",
+        kicker = tr(R.string.no_music_found),
+        title = tr(R.string.library_empty_title),
+        body = tr(R.string.library_empty_body),
+        primaryLabel = tr(R.string.rescan),
         onPrimary = onRescan,
-        secondaryLabel = "Try the demo",
+        secondaryLabel = tr(R.string.try_demo),
         onSecondary = onTryDemo,
         modifier = modifier,
         breathing = false,
@@ -103,7 +105,7 @@ fun LibraryLoadingScreen(modifier: Modifier = Modifier) {
         ) {
             SonoraMark(size = 96.dp)
             Spacer(Modifier.height(20.dp))
-            Text("Reading your library", style = type.body, color = colors.ivoryDim)
+            Text(tr(R.string.reading_library), style = type.body, color = colors.ivoryDim)
         }
     }
 }
@@ -171,20 +173,20 @@ private fun GateScaffold(
                     SheetGroup(Modifier.rise(2)) {
                         SheetRow(
                             icon = Icons.Filled.CloudOff,
-                            title = "Offline, always",
-                            subtitle = "No accounts, no tracking. Your music never leaves the phone.",
+                            title = tr(R.string.gate_offline),
+                            subtitle = tr(R.string.gate_offline_body),
                         )
                         SheetDivider()
                         SheetRow(
                             icon = Icons.Filled.AutoAwesome,
-                            title = "Liquid visualizer",
-                            subtitle = "Hold three fingers anywhere to turn a song into light.",
+                            title = tr(R.string.liquid_visualizer),
+                            subtitle = tr(R.string.gate_liquid_body),
                         )
                         SheetDivider()
                         SheetRow(
                             icon = Icons.Filled.Tune,
-                            title = "Audio Studio",
-                            subtitle = "Ten-band EQ, crossfade, gapless and volume levelling.",
+                            title = tr(R.string.audio_studio),
+                            subtitle = tr(R.string.gate_studio_body),
                         )
                     }
                 }

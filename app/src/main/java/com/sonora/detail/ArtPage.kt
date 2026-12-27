@@ -74,6 +74,8 @@ import com.sonora.data.Album
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.SonoraColors
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /** Text on art pages: bone, the icon's paper, rather than pure white. */
 val PageInk = Color(0xFFF2ECE2)
@@ -256,7 +258,7 @@ fun BoxScope.ArtPageTopBar(listState: LazyListState, title: String, accent: Colo
 fun BoxScope.ArtPageBackButton(onBack: () -> Unit) {
     GlassCircleButton(
         onClick = onBack,
-        description = "Back",
+        description = tr(R.string.back),
         size = 44.dp,
         modifier = Modifier
             .align(Alignment.TopStart)
@@ -304,14 +306,14 @@ fun ArtPageActions(
                 .width(152.dp)
                 .clip(CircleShape)
                 .background(PageInk)
-                .clickable(role = Role.Button, onClickLabel = "Play") { tick(); onPlay() }
-                .semantics { contentDescription = "Play" },
+                .clickable(role = Role.Button, onClickLabel = tr(R.string.play)) { tick(); onPlay() }
+                .semantics { contentDescription = tr(R.string.play) },
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = PageInkDeep, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Play", style = type.title.copy(fontSize = 17.sp), color = PageInkDeep)
+            Text(tr(R.string.play), style = type.title.copy(fontSize = 17.sp), color = PageInkDeep)
         }
         Spacer(Modifier.width(gap))
         GlassCircleButton(onClick = onTrailing, description = trailingDescription, size = 48.dp) {
@@ -351,9 +353,9 @@ fun ArtTrackRow(
                 interactionSource = null,
                 indication = EdgeRowGlassPress,
                 role = Role.Button,
-                onClickLabel = "Play $title",
+                onClickLabel = tr(R.string.play_x, title),
             ) { tick(); onPlay() }
-            .then(if (nowPlaying) Modifier.semantics { stateDescription = "Now playing" } else Modifier)
+            .then(if (nowPlaying) Modifier.semantics { stateDescription = tr(R.string.now_playing) } else Modifier)
             .padding(start = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -410,8 +412,8 @@ fun ArtTrackRow(
                 Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = "More for $title") { tick(); onMore() }
-                    .semantics { contentDescription = "More options for $title" },
+                    .clickable(role = Role.Button, onClickLabel = tr(R.string.more_for, title)) { tick(); onMore() }
+                    .semantics { contentDescription = tr(R.string.more_options_for, title) },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Filled.MoreHoriz, contentDescription = null, tint = PageInk.copy(alpha = 0.75f), modifier = Modifier.size(22.dp))
@@ -475,6 +477,6 @@ private fun PlayingRecord(spinning: Boolean) {
     com.sonora.components.SpinningRecord(
         20.dp,
         spinning = spinning,
-        modifier = Modifier.semantics { contentDescription = "Now playing" },
+        modifier = Modifier.semantics { contentDescription = tr(R.string.now_playing) },
     )
 }

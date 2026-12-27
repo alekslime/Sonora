@@ -48,6 +48,8 @@ import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.PlusSheet
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /**
  * The ⋯ menu behind every song row: the song on top, Play next and Add
@@ -83,22 +85,22 @@ fun SongMenuSheet(
                 SheetGroup {
                     SheetRow(
                         icon = Icons.AutoMirrored.Filled.PlaylistPlay,
-                        title = "Play next",
-                        subtitle = "After the current song",
+                        title = tr(R.string.play_next),
+                        subtitle = tr(R.string.after_current_song),
                         onClick = {
                             live.playNext(queueTrack(entry.album, entry.trackIndex))
-                            Toast.makeText(context, "Playing next", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, tr(R.string.playing_next), Toast.LENGTH_SHORT).show()
                             onDismiss()
                         },
                     )
                     SheetDivider()
                     SheetRow(
                         icon = Icons.AutoMirrored.Filled.QueueMusic,
-                        title = "Add to queue",
-                        subtitle = if (live.upNext > 0) "After ${live.upNext} queued" else "After the current song",
+                        title = tr(R.string.add_to_queue),
+                        subtitle = if (live.upNext > 0) tr(R.string.after_n_queued, live.upNext) else tr(R.string.after_current_song),
                         onClick = {
                             live.addToQueue(queueTrack(entry.album, entry.trackIndex))
-                            Toast.makeText(context, "Added to queue", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, tr(R.string.added_to_queue), Toast.LENGTH_SHORT).show()
                             onDismiss()
                         },
                     )
@@ -110,7 +112,7 @@ fun SongMenuSheet(
                     if (onOpenAlbum != null) {
                         SheetRow(
                             icon = Icons.Filled.Album,
-                            title = "Go to album",
+                            title = tr(R.string.go_to_album),
                             subtitle = entry.album.title,
                             onClick = {
                                 onDismiss()
@@ -124,7 +126,7 @@ fun SongMenuSheet(
                         // page that always exists for this song.
                         SheetRow(
                             icon = Icons.Filled.Person,
-                            title = "Go to artist",
+                            title = tr(R.string.go_to_artist),
                             subtitle = albumArtist,
                             onClick = {
                                 onDismiss()
@@ -144,8 +146,8 @@ fun SongMenuSheet(
                 SheetGroup {
                     SheetRow(
                         icon = Icons.Filled.Edit,
-                        title = "Edit details",
-                        subtitle = "Fix the title, artist or album",
+                        title = tr(R.string.edit_details),
+                        subtitle = tr(R.string.edit_details_hint),
                         onClick = { editing = true },
                     )
                 }

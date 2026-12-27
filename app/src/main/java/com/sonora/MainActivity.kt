@@ -12,6 +12,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.sonora.auto.VoicePlay
 import kotlinx.coroutines.launch
+import com.sonora.i18n.tr
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,8 +62,8 @@ class MainActivity : ComponentActivity() {
         val request = VoicePlay.request(query, intent.extras)
         lifecycleScope.launch {
             if (!VoicePlay.play(this@MainActivity, request)) {
-                val what = query?.takeIf { it.isNotBlank() }?.let { "\"$it\"" } ?: "any music"
-                Toast.makeText(this@MainActivity, "Spindle couldn't find $what", Toast.LENGTH_SHORT).show()
+                val what = query?.takeIf { it.isNotBlank() }?.let { "\u201C$it\u201D" } ?: tr(R.string.voice_any_music)
+                Toast.makeText(this@MainActivity, tr(R.string.voice_not_found, what), Toast.LENGTH_SHORT).show()
             }
         }
     }

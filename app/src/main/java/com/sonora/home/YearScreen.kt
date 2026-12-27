@@ -45,6 +45,9 @@ import com.sonora.nowplaying.YearRecapBuilder
 import com.sonora.theme.LocalSonoraTypography
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 private val Night = Color(0xFF141414)
 private val Raised = Color(0xFF1F1C1A)
@@ -77,7 +80,7 @@ fun YearScreen(recap: YearRecap, onClose: () -> Unit, onShare: (() -> Unit)? = n
                 .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
             Spacer(Modifier.height(48.dp))
-            Label(if (recap.soFar) "Your ${recap.year} so far" else "Your ${recap.year}")
+            Label(if (recap.soFar) tr(R.string.year_so_far, recap.year) else tr(R.string.year_title, recap.year))
             Spacer(Modifier.height(10.dp))
             val hours = recap.ms / 3_600_000L
             Text(
@@ -86,21 +89,21 @@ fun YearScreen(recap: YearRecap, onClose: () -> Unit, onShare: (() -> Unit)? = n
                 color = Ink,
             )
             Text(
-                (if (hours >= 1) "hours of music" else "minutes of music"),
+                (if (hours >= 1) trCount(R.plurals.hours_of_music, hours.toInt()) else trCount(R.plurals.minutes_of_music, (recap.ms / 60_000L).toInt())),
                 style = type.headline,
                 color = Ink,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "${recap.plays} plays on ${recap.daysListened} ${if (recap.daysListened == 1) "day" else "days"}",
+                tr(R.string.plays_on_days, trCount(R.plurals.plays, recap.plays), trCount(R.plurals.days, recap.daysListened)),
                 style = type.body,
                 color = InkDim,
             )
 
             recap.topArtists.firstOrNull()?.let { top ->
-                Section("Most played artist")
+                Section(tr(R.string.most_played_artist))
                 Text(top.name, style = type.display.copy(fontSize = 40.sp, lineHeight = 44.sp), color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("${top.plays} plays", style = type.body, color = InkDim)
+                Text(trCount(R.plurals.plays, top.plays), style = type.body, color = InkDim)
                 if (recap.topArtists.size > 1) {
                     Spacer(Modifier.height(12.dp))
                     recap.topArtists.drop(1).forEachIndexed { i, a -> Ranked(i + 2, a.name, "${a.plays}") }
@@ -108,7 +111,7 @@ fun YearScreen(recap: YearRecap, onClose: () -> Unit, onShare: (() -> Unit)? = n
             }
 
             if (recap.topSongs.isNotEmpty()) {
-                Section("Top songs")
+                Section(tr(R.string.top_songs))
                 recap.topSongs.forEachIndexed { i, song ->
                     val track = song.entry.album.tracks[song.entry.trackIndex]
                     CoverRow(i + 1, song.entry.album, track.title, track.artist ?: song.entry.album.artist, "${song.plays}")
@@ -116,7 +119,7 @@ fun YearScreen(recap: YearRecap, onClose: () -> Unit, onShare: (() -> Unit)? = n
             }
 
             recap.topAlbum?.let { (album, plays) ->
-                Section("Album of the year")
+                Section(tr(R.string.album_of_the_year))
                 val art = rememberAlbumArtwork(album, ArtSize.CARD)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CoverArt(art = art, fallbackLetter = "", modifier = Modifier.size(112.dp).clip(RoundedCornerShape(10.dp)))
@@ -124,20 +127,20 @@ fun YearScreen(recap: YearRecap, onClose: () -> Unit, onShare: (() -> Unit)? = n
                     Column {
                         Text(album.title, style = type.headline, color = Ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Text(album.artist, style = type.body, color = InkDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("$plays plays", style = type.caption, color = InkDim)
+                        Text(trCount(R.plurals.plays, plays), style = type.caption, color = InkDim)
                     }
                 }
             }
 
-            Section("Habits")
+            Section(tr(R.string.habits))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Tile(Modifier.weight(1f), "${recap.longestStreak}", if (recap.longestStreak == 1) "day in a row" else "days in a row")
+                Tile(Modifier.weight(1f), "${recap.longestStreak}", trCount(R.plurals.days_in_a_row, recap.longestStreak))
                 recap.busiestDay?.let { (day, plays) ->
-                    Tile(Modifier.weight(1f), "$plays", "plays on " + day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault())))
+                    Tile(Modifier.weight(1f), "$plays", tr(R.string.plays_on_date, day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))))
                 }
             }
             Spacer(Modifier.height(28.dp))
-            Text("Counted on this phone. Nothing leaves it.", style = type.caption, color = InkDim)
+            Text(tr(R.string.year_footer), style = type.caption, color = InkDim)
             Spacer(Modifier.height(24.dp))
         }
         Row(
@@ -145,11 +148,11 @@ fun YearScreen(recap: YearRecap, onClose: () -> Unit, onShare: (() -> Unit)? = n
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (onShare != null) {
-                GlassCircleButton(onClick = onShare, description = "Share your year", size = 44.dp) {
+                GlassCircleButton(onClick = onShare, description = tr(R.string.share_your_year), size = 44.dp) {
                     Icon(Icons.Filled.Share, contentDescription = null, tint = Ink, modifier = Modifier.size(20.dp))
                 }
             }
-            GlassCircleButton(onClick = onClose, description = "Close", size = 44.dp) {
+            GlassCircleButton(onClick = onClose, description = tr(R.string.close), size = 44.dp) {
                 Icon(Icons.Filled.Close, contentDescription = null, tint = Ink, modifier = Modifier.size(22.dp))
             }
         }

@@ -37,6 +37,8 @@ import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.SonoraShapes
 import com.sonora.theme.field
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /**
  * Fix a song's title, artist and album inside Spindle. The file is left
@@ -103,12 +105,12 @@ fun TagEditDialog(entry: LikedEntry, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.charcoal,
-        title = { Text("Edit details", style = type.title, color = colors.ivory) },
+        title = { Text(tr(R.string.edit_details), style = type.title, color = colors.ivory) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                LabeledField("Title", title) { title = it }
-                LabeledField("Artist", artist) { artist = it }
-                LabeledField("Album", albumName) { albumName = it }
+                LabeledField(tr(R.string.title), title) { title = it }
+                LabeledField(tr(R.string.artist), artist) { artist = it }
+                LabeledField(tr(R.string.album), albumName) { albumName = it }
                 if (album.tracks.size > 1) {
                     Row(
                         Modifier
@@ -122,7 +124,7 @@ fun TagEditDialog(entry: LikedEntry, onDismiss: () -> Unit) {
                             colors = CheckboxDefaults.colors(checkedColor = colors.accent, uncheckedColor = colors.ivoryFaint),
                         )
                         Text(
-                            "Use this artist and album for all ${album.tracks.size} songs",
+                            tr(R.string.edit_whole_album, album.tracks.size),
                             style = type.caption,
                             color = colors.ivoryDim,
                         )
@@ -130,7 +132,7 @@ fun TagEditDialog(entry: LikedEntry, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Spindle keeps these changes itself. Your files stay as they are.",
+                    tr(R.string.edit_details_note),
                     style = type.caption,
                     color = colors.ivoryFaint,
                 )
@@ -139,25 +141,25 @@ fun TagEditDialog(entry: LikedEntry, onDismiss: () -> Unit) {
                         TextButton(onClick = {
                             tidy.title?.let { title = it }
                             tidy.artist?.let { artist = it }
-                        }) { Text("Tidy up", style = type.body, color = colors.accent) }
+                        }) { Text(tr(R.string.tidy_up), style = type.body, color = colors.accent) }
                     }
                     if (existing != null) {
                         TextButton(onClick = {
                             TagEditStore.set(uri, TagEdit())
                             onDismiss()
-                        }) { Text("Undo my edits", style = type.body, color = colors.ivoryDim) }
+                        }) { Text(tr(R.string.undo_edits), style = type.body, color = colors.ivoryDim) }
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = ::save, enabled = title.isNotBlank()) {
-                Text("Save", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
+                Text(tr(R.string.save), style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", style = type.body, color = colors.ivoryDim)
+                Text(tr(R.string.cancel), style = type.body, color = colors.ivoryDim)
             }
         },
     )

@@ -49,6 +49,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.selected
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /**
  * Liquid glass slider: a frosted groove, an accent fill and a white
@@ -241,8 +243,8 @@ fun GlassEqualizer(
                             .weight(1f)
                             .height(170.dp)
                             .semantics {
-                                contentDescription = "${labels[index]} hertz"
-                                stateDescription = "%+.0f decibels".format(db)
+                                contentDescription = tr(R.string.hertz_x, labels[index])
+                                stateDescription = tr(R.string.decibels_format).format(db)
                                 progressBarRangeInfo = ProgressBarRangeInfo(db, minDb..maxDb)
                                 if (enabled) {
                                     setProgress { change(index, it.coerceIn(minDb, maxDb)); true }

@@ -107,11 +107,17 @@ import com.sonora.theme.content
 import com.sonora.theme.contentInverse
 import com.sonora.theme.wash
 import java.time.LocalTime
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
-enum class HomeTab(val label: String, val icon: ImageVector, val iconIdle: ImageVector) {
-    HOME("Home", Icons.Filled.Home, Icons.Outlined.Home),
-    LIBRARY("Library", Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic),
-    LIKED("Liked", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
+enum class HomeTab(private val labelRes: Int, val icon: ImageVector, val iconIdle: ImageVector) {
+    HOME(R.string.tab_home, Icons.Filled.Home, Icons.Outlined.Home),
+    LIBRARY(R.string.library, Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic),
+    LIKED(R.string.tab_liked, Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
+    ;
+
+    val label: String get() = tr(labelRes)
 }
 
 private val CardShape = RoundedCornerShape(24.dp)
@@ -173,10 +179,10 @@ fun HomeScreen(
         item(key = "header") {
             ScreenHeader(
                 title = greeting(),
-                subtitle = if (demo) "Exploring the demo library" else "${albums.size} albums on this device",
+                subtitle = if (demo) tr(R.string.exploring_demo) else tr(R.string.albums_on_device, trCount(R.plurals.albums, albums.size)),
                 // Search lives in the floating bar; only Settings up here.
                 actions = {
-                    HeaderIconButton(Icons.Filled.Settings, "Settings", onOpenSettings)
+                    HeaderIconButton(Icons.Filled.Settings, tr(R.string.settings), onOpenSettings)
                 },
             )
         }
@@ -221,7 +227,7 @@ fun HomeScreen(
         if (recent.isNotEmpty()) {
             item(key = "recent") {
                 Spacer(Modifier.height(16.dp))
-                SectionTitle("Recently played")
+                SectionTitle(tr(R.string.recently_played))
                 Spacer(Modifier.height(8.dp))
                 GlassCard(Modifier.padding(horizontal = PageInset)) {
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
@@ -244,7 +250,7 @@ fun HomeScreen(
         if (liked.isNotEmpty()) {
             item(key = "liked") {
                 Spacer(Modifier.height(24.dp))
-                SectionTitle("Liked songs", action = "See all", onAction = onOpenLiked)
+                SectionTitle(tr(R.string.liked_songs), action = tr(R.string.see_all), onAction = onOpenLiked)
                 Spacer(Modifier.height(8.dp))
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = PageInset),
@@ -264,7 +270,7 @@ fun HomeScreen(
         if (shelf.isNotEmpty()) {
             item(key = "recently-added") {
                 Spacer(Modifier.height(24.dp))
-                SectionTitle("Recently added", action = "Library", onAction = onOpenLibrary)
+                SectionTitle(tr(R.string.recently_added), action = tr(R.string.library), onAction = onOpenLibrary)
                 Spacer(Modifier.height(8.dp))
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = PageInset),
@@ -281,7 +287,7 @@ fun HomeScreen(
         if (artists.size > 1) {
             item(key = "artists") {
                 Spacer(Modifier.height(24.dp))
-                SectionTitle("Artists")
+                SectionTitle(tr(R.string.artists))
                 Spacer(Modifier.height(10.dp))
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = PageInset),
@@ -309,9 +315,9 @@ fun HomeScreen(
             item(key = "empty") {
                 EmptyState(
                     icon = Icons.Filled.LibraryMusic,
-                    title = "Nothing played yet",
-                    message = "Play something from your library and your recent music gathers here.",
-                    actionLabel = "Open library",
+                    title = tr(R.string.nothing_played),
+                    message = tr(R.string.nothing_played_hint),
+                    actionLabel = tr(R.string.open_library),
                     onAction = onOpenLibrary,
                 )
             }
@@ -320,10 +326,10 @@ fun HomeScreen(
 }
 
 private fun greeting(): String = when (LocalTime.now().hour) {
-    in 5..11 -> "Good morning"
-    in 12..17 -> "Good afternoon"
-    in 18..22 -> "Good evening"
-    else -> "Late night"
+    in 5..11 -> tr(R.string.greet_morning)
+    in 12..17 -> tr(R.string.greet_afternoon)
+    in 18..22 -> tr(R.string.greet_evening)
+    else -> tr(R.string.greet_night)
 }
 
 private fun snapshotAlbumOf(snapshot: PlaybackSnapshot?, albums: List<Album>): Album? {
@@ -350,19 +356,19 @@ private fun DemoBanner(onExitDemo: () -> Unit, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "These are sample records with simulated playback.",
+            tr(R.string.demo_note),
             style = type.caption,
             color = colors.ivory,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            "Use my music",
+            tr(R.string.use_my_music),
             style = type.caption.copy(fontWeight = FontWeight.Bold),
             color = colors.accent,
             modifier = Modifier
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClickLabel = "Use my music library", onClick = onExitDemo)
+                .clickable(role = Role.Button, onClickLabel = tr(R.string.use_my_music_library), onClick = onExitDemo)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         )
     }
@@ -393,7 +399,7 @@ private fun ContinueCard(
             .clip(CardShape)
             .background(com.sonora.components.glassFill(accent))
             .border(1.dp, colors.content.copy(alpha = if (colors.isLight) 0.10f else 0.14f), CardShape)
-            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Open the player", onClick = { tick(); onResume() })
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = tr(R.string.open_the_player), onClick = { tick(); onResume() })
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -403,7 +409,7 @@ private fun ContinueCard(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (playing) "NOW SPINNING" else "CONTINUE LISTENING",
+                    if (playing) tr(R.string.now_spinning) else tr(R.string.continue_listening),
                     style = type.labelCaps.copy(fontSize = 10.sp, letterSpacing = 1.4.sp),
                     color = colors.accent,
                     maxLines = 1,
@@ -481,13 +487,13 @@ private fun StatsCard(albums: List<Album>, onOpenYear: () -> Unit, modifier: Mod
             .background(glassFill())
             .padding(18.dp),
     ) {
-        Text("Your listening", style = type.title.copy(fontWeight = FontWeight.Bold), color = colors.ivory)
+        Text(tr(R.string.your_listening), style = type.title.copy(fontWeight = FontWeight.Bold), color = colors.ivory)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Text(ListeningStats.formatDuration(stats.totalMs), style = type.display, color = colors.ivory)
                 Text(
-                    if (stats.totalPlays == 1) "1 play" else "${stats.totalPlays} plays",
+                    trCount(R.plurals.plays, stats.totalPlays),
                     style = type.caption,
                     color = colors.ivoryDim,
                 )
@@ -499,7 +505,7 @@ private fun StatsCard(albums: List<Album>, onOpenYear: () -> Unit, modifier: Mod
         if (series.any { it > 0 }) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("7 days" to false, "6 weeks" to true).forEach { (label, value) ->
+                listOf(tr(R.string.seven_days) to false, tr(R.string.six_weeks) to true).forEach { (label, value) ->
                     val active = weekly == value
                     Text(
                         label,
@@ -517,7 +523,7 @@ private fun StatsCard(albums: List<Album>, onOpenYear: () -> Unit, modifier: Mod
         }
         if (stats.topArtists.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
-            Text("Top artists", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
+            Text(tr(R.string.top_artists), style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
             Spacer(Modifier.height(6.dp))
             stats.topArtists.forEachIndexed { i, artist ->
                 Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -536,7 +542,7 @@ private fun StatsCard(albums: List<Album>, onOpenYear: () -> Unit, modifier: Mod
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        if (artist.plays == 1) "1 play" else "${artist.plays} plays",
+                        trCount(R.plurals.plays, artist.plays),
                         style = type.caption,
                         color = colors.ivoryDim,
                     )
@@ -546,7 +552,7 @@ private fun StatsCard(albums: List<Album>, onOpenYear: () -> Unit, modifier: Mod
         if (topTrack != null) {
             Spacer(Modifier.height(10.dp))
             Text(
-                "Most played: ${topTrack.album.tracks[topTrack.trackIndex].title}",
+                tr(R.string.most_played_x, topTrack.album.tracks[topTrack.trackIndex].title),
                 style = type.caption,
                 color = colors.ivoryDim,
                 maxLines = 1,
@@ -556,7 +562,7 @@ private fun StatsCard(albums: List<Album>, onOpenYear: () -> Unit, modifier: Mod
         if (stats.totalPlays > 0) {
             Spacer(Modifier.height(12.dp))
             Text(
-                "Your ${java.time.LocalDate.now().year} in music  →",
+                tr(R.string.your_year_in_music, java.time.LocalDate.now().year) + "  →",
                 style = type.labelCaps.copy(fontSize = 12.sp),
                 color = colors.accent,
                 modifier = Modifier
@@ -575,7 +581,7 @@ private fun Sparkline(values: List<Int>, bars: Boolean, color: Color) {
     Canvas(
         Modifier
             .size(width = 112.dp, height = 40.dp)
-            .semantics { contentDescription = "Plays trend: ${values.joinToString()}" },
+            .semantics { contentDescription = tr(R.string.plays_trend, values.joinToString()) },
     ) {
         val n = values.size
         if (n == 0) return@Canvas
@@ -620,7 +626,7 @@ private fun LikedCard(entry: LikedEntry, onPlay: () -> Unit) {
             .pressScale(press)
             .width(128.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Play ${track.title}", onClick = { tick(); onPlay() }),
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = tr(R.string.play_x, track.title), onClick = { tick(); onPlay() }),
     ) {
         CoverArt(
             art = art,
@@ -715,7 +721,7 @@ private fun PickTile(
 @Composable
 private fun AlbumPick(album: Album, onOpen: () -> Unit, modifier: Modifier) {
     val art = rememberAlbumArtwork(album, ArtSize.THUMB)
-    PickTile(album.title, "Open ${album.title}", onOpen, modifier) {
+    PickTile(album.title, tr(R.string.open_x, album.title), onOpen, modifier) {
         CoverArt(art = art, fallbackLetter = "", modifier = Modifier.fillMaxSize())
     }
 }
@@ -723,7 +729,7 @@ private fun AlbumPick(album: Album, onOpen: () -> Unit, modifier: Modifier) {
 @Composable
 private fun LikedPick(count: Int, onOpen: () -> Unit, modifier: Modifier) {
     val colors = LocalSonoraColors.current
-    PickTile("Liked songs", "Open liked songs, ${if (count == 1) "1 song" else "$count songs"}", onOpen, modifier) {
+    PickTile(tr(R.string.liked_songs), tr(R.string.open_liked_n, trCount(R.plurals.songs, count)), onOpen, modifier) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -748,7 +754,7 @@ private fun ArtistBubble(name: String, album: Album, onOpen: () -> Unit) {
             .pressScale(press)
             .width(96.dp)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Open $name") { tick(); onOpen() },
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = tr(R.string.open_x, name)) { tick(); onOpen() },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CoverArt(

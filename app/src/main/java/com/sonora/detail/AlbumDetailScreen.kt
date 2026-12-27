@@ -72,6 +72,9 @@ import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.NowPlayingState
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /**
  * Album page on its own cover: the art runs edge to edge from the top
@@ -149,7 +152,7 @@ fun AlbumDetailScreen(
                             .clip(RoundedCornerShape(8.dp))
                             .then(
                                 if (canOpenArtist) {
-                                    Modifier.clickable(role = Role.Button, onClickLabel = "Open ${album.artist}") {
+                                    Modifier.clickable(role = Role.Button, onClickLabel = tr(R.string.open_x, album.artist)) {
                                         onOpenArtist?.invoke(album.artist)
                                     }
                                 } else {
@@ -173,10 +176,10 @@ fun AlbumDetailScreen(
                 ArtPageActions(
                     onPlay = { onPlayAlbum(false) },
                     leadingIcon = Icons.Filled.Shuffle,
-                    leadingDescription = "Shuffle album",
+                    leadingDescription = tr(R.string.shuffle_album),
                     onLeading = { onPlayAlbum(true) },
                     trailingIcon = if (allLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    trailingDescription = if (allLiked) "Unlike every song" else "Like every song",
+                    trailingDescription = if (allLiked) tr(R.string.unlike_all) else tr(R.string.like_all),
                     onTrailing = {
                         val target = !allLiked
                         keys.forEach { if (LikedStore.isLiked(it) != target) LikedStore.toggle(it) }
@@ -212,7 +215,7 @@ fun AlbumDetailScreen(
                 Text(
                     listOfNotNull(
                         album.label.takeIf { it.isNotBlank() && it != "Local files" },
-                        "${if (album.tracks.size == 1) "1 song" else "${album.tracks.size} songs"}, ${humanDuration(album.totalDurationMs)}",
+                        "${trCount(R.plurals.songs, album.tracks.size)}, ${humanDuration(album.totalDurationMs)}",
                     ).joinToString(" · "),
                     style = type.caption,
                     color = PageInk.copy(alpha = 0.55f),
@@ -244,7 +247,7 @@ private fun SideHeader(side: String) {
             .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("SIDE $side", style = type.labelCaps, color = com.sonora.components.RecordColors.Label)
+        Text(tr(R.string.side_x, side), style = type.labelCaps, color = com.sonora.components.RecordColors.Label)
         Spacer(Modifier.width(12.dp))
         Box(
             Modifier
@@ -258,15 +261,15 @@ private fun SideHeader(side: String) {
 /** "6 songs · 14 min" / "1 song · 3 min" / "12 songs · 1 hr 5 min". */
 internal fun summaryLine(album: Album): String {
     val count = album.tracks.size
-    val songs = if (count == 1) "1 song" else "$count songs"
+    val songs = trCount(R.plurals.songs, count)
     return "$songs · ${humanDuration(album.totalDurationMs)}"
 }
 
 internal fun humanDuration(ms: Long): String {
     val minutes = ((ms + 30_000L) / 60_000L).coerceAtLeast(if (ms > 0) 1L else 0L)
-    if (minutes < 60) return "$minutes min"
+    if (minutes < 60) return tr(R.string.duration_min, minutes)
     val h = minutes / 60
     val m = minutes % 60
-    return if (m == 0L) "$h hr" else "$h hr $m min"
+    return if (m == 0L) tr(R.string.duration_hr, h) else tr(R.string.duration_hr_min, h, m)
 }
 

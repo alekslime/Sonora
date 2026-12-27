@@ -55,6 +55,8 @@ import com.sonora.components.rememberTapTick
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.content
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /** Expanded tab capsule and search circle height. */
 val TabBarHeight = 62.dp
@@ -225,7 +227,7 @@ private fun TabRow(
                     .clip(CircleShape)
                     .clickable(enabled = enabled, role = Role.Tab, onClickLabel = tab.label) { tick(); onSelect(tab) }
                     .semantics {
-                        contentDescription = "${tab.label} tab"
+                        contentDescription = tr(R.string.tab_x, tab.label)
                         this.selected = active
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -270,8 +272,8 @@ private fun CurrentTabButton(
         modifier
             .fillMaxSize()
             .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Show tabs") { tick(); onClick() }
-            .semantics { contentDescription = "${tab.label} tab. Show tabs" },
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = tr(R.string.show_tabs)) { tick(); onClick() }
+            .semantics { contentDescription = tr(R.string.tab_x_show, tab.label) },
         contentAlignment = Alignment.Center,
     ) {
         Icon(tab.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(24.dp))
@@ -288,8 +290,8 @@ private fun SearchCircle(onClick: () -> Unit) {
             .pressScale(press)
             .liquidGlass(CircleShape)
             .fillMaxSize()
-            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Search") { tick(); onClick() }
-            .semantics { contentDescription = "Search library" },
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = tr(R.string.search)) { tick(); onClick() }
+            .semantics { contentDescription = tr(R.string.search_library) },
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Filled.Search, contentDescription = null, tint = colors.content, modifier = Modifier.size(26.dp))

@@ -123,13 +123,20 @@ import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.SonoraShapes
 import com.sonora.theme.content
 import com.sonora.theme.field
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
-private enum class LibraryPane(val label: String) {
-    TRACKS("Songs"),
-    ALBUMS("Albums"),
-    ARTISTS("Artists"),
-    PLAYLISTS("Playlists"),
-    FOLDERS("Folders"),
+private enum class LibraryPane(private val labelRes: Int) {
+    TRACKS(R.string.songs),
+    ALBUMS(R.string.albums),
+    ARTISTS(R.string.artists),
+    PLAYLISTS(R.string.playlists),
+    FOLDERS(R.string.folders),
+    ;
+
+    // Read on use, not stored: the language can change while the app runs.
+    val label: String get() = tr(labelRes)
 }
 
 private val TileShape = RoundedCornerShape(18.dp)
@@ -182,15 +189,15 @@ fun BrowseScreen(
         if (uri != null) importScope.launch {
             val result = runCatching { PlaylistFiles.import(context, uri, albums) }.getOrNull()
             val message = if (result == null) {
-                "None of the songs in that file are on this phone"
+                tr(R.string.playlist_import_none)
             } else {
-                "Added ${result.matched} of ${result.lines} songs as \"${result.playlist.name}\""
+                tr(R.string.playlist_import_added, result.matched, result.lines, result.playlist.name)
             }
             android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
             result?.let { onOpenPlaylist(it.playlist.id) }
         }
     }
-    // While a query is typed the tabs gain "Top" (null): grouped results
+    // While a query is typed the tabs gain tr(R.string.search_top) (null): grouped results
     // across the library. Picking a tab narrows to that pane.
     var searchPane by rememberSaveable { mutableStateOf<LibraryPane?>(null) }
     val searching = query.isNotBlank()
@@ -248,11 +255,11 @@ fun BrowseScreen(
     ) {
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(
-                title = "Library",
+                title = tr(R.string.library),
                 subtitle = if (demo) {
-                    "Demo library · ${albums.size} albums"
+                    tr(R.string.demo_library) + " · " + trCount(R.plurals.albums, albums.size)
                 } else {
-                    "${albums.size} albums · $songCount songs"
+                    trCount(R.plurals.albums, albums.size) + " · " + trCount(R.plurals.songs, songCount)
                 },
                 actions = {
                     if (demo && onExitDemo != null) {
@@ -261,7 +268,7 @@ fun BrowseScreen(
                     if (onOpenSettings != null) {
                         HeaderIconButton(
                             icon = Icons.Filled.Settings,
-                            description = "Settings",
+                            description = tr(R.string.settings),
                             onClick = onOpenSettings,
                         )
                     }
@@ -270,7 +277,7 @@ fun BrowseScreen(
             SearchField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = "Search songs, albums, artists",
+                placeholder = tr(R.string.search_library_hint),
                 modifier = Modifier.padding(horizontal = PageInset, vertical = 4.dp),
                 focusRequester = searchFocus,
             )
@@ -280,7 +287,7 @@ fun BrowseScreen(
                     // Folders have no search results; six tabs would not fit either.
                     entries = listOf<LibraryPane?>(null) + LibraryPane.entries.filter { it != LibraryPane.FOLDERS },
                     selected = searchPane,
-                    label = { it?.label ?: "Top" },
+                    label = { it?.label ?: tr(R.string.search_top) },
                     onSelect = { picked ->
                         searchPane = picked
                         if (picked != null) pane = picked
@@ -334,7 +341,7 @@ fun BrowseScreen(
                             },
                         )
                         LibraryPane.TRACKS -> {
-                            PaneToolbar(count = countLabel(visibleSongs.size, "song", "songs")) {
+                            PaneToolbar(count = countLabel(visibleSongs.size, R.plurals.songs)) {
                                 SortMenu(SongSort.entries, songSort, { it.label }, { songSort = it })
                                 if (visibleSongs.isNotEmpty()) {
                                     PlayShuffleButtons(
@@ -344,7 +351,7 @@ fun BrowseScreen(
                                 }
                             }
                             if (visibleSongs.isEmpty()) {
-                                NoMatches(query, "Songs you add to the phone show up here.")
+                                NoMatches(query, tr(R.string.songs_empty))
                             } else {
                                 Box(Modifier.weight(1f).fillMaxWidth()) {
                                     LazyColumn(
@@ -379,17 +386,17 @@ fun BrowseScreen(
                             }
                         }
                         LibraryPane.ALBUMS -> {
-                            PaneToolbar(count = countLabel(visibleAlbums.size, "album", "albums")) {
+                            PaneToolbar(count = countLabel(visibleAlbums.size, R.plurals.albums)) {
                                 SortMenu(AlbumSort.entries, sort, { it.label }, { sort = it })
                                 HeaderIconButton(
                                     icon = if (grid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
-                                    description = if (grid) "Show as list" else "Show as grid",
+                                    description = if (grid) tr(R.string.show_as_list) else tr(R.string.show_as_grid),
                                     onClick = { grid = !grid },
                                     tint = colors.ivoryDim,
                                 )
                             }
                             if (visibleAlbums.isEmpty()) {
-                                NoMatches(query, "No albums yet.")
+                                NoMatches(query, tr(R.string.albums_empty))
                             } else if (grid) {
                                 Box(Modifier.fillMaxSize()) {
                                 LazyVerticalGrid(
@@ -430,11 +437,11 @@ fun BrowseScreen(
                             }
                         }
                         LibraryPane.ARTISTS -> {
-                            PaneToolbar(count = countLabel(visibleArtists.size, "artist", "artists")) {
+                            PaneToolbar(count = countLabel(visibleArtists.size, R.plurals.artists)) {
                                 SortMenu(ArtistSort.entries, artistSort, { it.label }, { artistSort = it })
                             }
                             if (visibleArtists.isEmpty()) {
-                                NoMatches(query, "No artists yet.")
+                                NoMatches(query, tr(R.string.artists_empty))
                             } else {
                                 Box(Modifier.weight(1f).fillMaxWidth()) {
                                     LazyColumn(
@@ -446,8 +453,8 @@ fun BrowseScreen(
                                             Box(Modifier.animateItem()) {
                                                 ArtistRow(
                                                     name = artist.name,
-                                                    subtitle = countLabel(artist.songCount, "song", "songs") + " · " +
-                                                        countLabel(artist.albums.size, "album", "albums"),
+                                                    subtitle = countLabel(artist.songCount, R.plurals.songs) + " · " +
+                                                        countLabel(artist.albums.size, R.plurals.albums),
                                                     album = artist.albums.first(),
                                                     onOpen = { onOpenArtist(artist.name) },
                                                 )
@@ -469,7 +476,7 @@ fun BrowseScreen(
                             onMore = { menuFor = it },
                         )
                         LibraryPane.PLAYLISTS -> {
-                            PaneToolbar(count = countLabel(playlists.size, "playlist", "playlists")) {}
+                            PaneToolbar(count = countLabel(playlists.size, R.plurals.playlists)) {}
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
@@ -479,7 +486,7 @@ fun BrowseScreen(
                                 }
                                 if (!demo) {
                                     item(key = "import") {
-                                        ActionRow(Icons.Filled.FileOpen, "Import a playlist file") {
+                                        ActionRow(Icons.Filled.FileOpen, tr(R.string.playlist_import)) {
                                             importPlaylist.launch(M3U_TYPES)
                                         }
                                     }
@@ -488,11 +495,11 @@ fun BrowseScreen(
                                     item(key = "empty") {
                                         EmptyState(
                                             icon = Icons.AutoMirrored.Filled.QueueMusic,
-                                            title = if (query.isBlank()) "No playlists yet" else "No matches",
+                                            title = if (query.isBlank()) tr(R.string.playlists_empty) else tr(R.string.no_matches),
                                             message = if (query.isBlank()) {
-                                                "Make a playlist, then add songs from any song's ⋯ menu."
+                                                tr(R.string.playlists_empty_hint)
                                             } else {
-                                                "No playlists match \"$query\"."
+                                                tr(R.string.playlists_no_match, query)
                                             },
                                         )
                                     }
@@ -529,7 +536,7 @@ fun BrowseScreen(
     }
 }
 
-private fun countLabel(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
+private fun countLabel(n: Int, @androidx.annotation.PluralsRes id: Int) = trCount(id, n)
 
 /**
  * Match rank for search: whole-text prefix first, then a word that
@@ -546,7 +553,7 @@ private fun matchRank(text: String, query: String): Int {
 }
 
 /**
- * "Top" search results: a few of the best songs, albums, artists and
+ * tr(R.string.search_top) search results: a few of the best songs, albums, artists and
  * playlists for the query, each section with See all into its pane.
  */
 @Composable
@@ -583,7 +590,7 @@ private fun GroupedResults(
                 Spacer(Modifier.height(12.dp))
                 SectionTitle(
                     title,
-                    action = if (total > shownCount) "See all $total" else null,
+                    action = if (total > shownCount) tr(R.string.see_all_n, total) else null,
                     onAction = { onSeeAll(pane) },
                 )
                 Spacer(Modifier.height(2.dp))
@@ -592,13 +599,13 @@ private fun GroupedResults(
         val rowPad = Modifier.padding(horizontal = PageInset)
         if (topArtists.isNotEmpty()) {
             val shownArtists = topArtists.take(3)
-            header("artists", "Artists", topArtists.size, shownArtists.size, LibraryPane.ARTISTS)
+            header("artists", tr(R.string.artists), topArtists.size, shownArtists.size, LibraryPane.ARTISTS)
             items(shownArtists, key = { "a-${it.name}" }) { artist ->
                 Box(Modifier.animateItem()) {
                     Box(rowPad) {
                         ArtistRow(
                             name = artist.name,
-                            subtitle = countLabel(artist.songCount, "song", "songs"),
+                            subtitle = countLabel(artist.songCount, R.plurals.songs),
                             album = artist.albums.first(),
                             onOpen = { onOpenArtist(artist.name) },
                         )
@@ -608,7 +615,7 @@ private fun GroupedResults(
         }
         if (topSongs.isNotEmpty()) {
             val shownSongs = topSongs.take(5)
-            header("songs", "Songs", topSongs.size, shownSongs.size, LibraryPane.TRACKS)
+            header("songs", tr(R.string.songs), topSongs.size, shownSongs.size, LibraryPane.TRACKS)
             items(shownSongs, key = { "s-${it.album.id}#${it.trackIndex}" }) { entry ->
                 Box(Modifier.animateItem()) {
                     val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
@@ -626,7 +633,7 @@ private fun GroupedResults(
         }
         if (topAlbums.isNotEmpty()) {
             val shownAlbums = topAlbums.take(4)
-            header("albums", "Albums", topAlbums.size, shownAlbums.size, LibraryPane.ALBUMS)
+            header("albums", tr(R.string.albums), topAlbums.size, shownAlbums.size, LibraryPane.ALBUMS)
             items(shownAlbums, key = { "al-${it.id}" }) { album ->
                 Box(Modifier.animateItem()) {
                     Box(rowPad) { AlbumRow(album = album, onOpen = { onOpenAlbum(album) }) }
@@ -635,7 +642,7 @@ private fun GroupedResults(
         }
         if (playlists.isNotEmpty()) {
             val shownLists = playlists.take(3)
-            header("playlists", "Playlists", playlists.size, shownLists.size, LibraryPane.PLAYLISTS)
+            header("playlists", tr(R.string.playlists), playlists.size, shownLists.size, LibraryPane.PLAYLISTS)
             items(shownLists, key = { "p-${it.id}" }) { playlist ->
                 Box(Modifier.animateItem()) {
                     Box(rowPad) {
@@ -652,13 +659,13 @@ private fun DemoExitChip(onExitDemo: () -> Unit) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     Text(
-        "Use my music",
+        tr(R.string.use_my_music),
         style = type.caption.copy(fontWeight = FontWeight.SemiBold),
         color = colors.ivory,
         modifier = Modifier
             .clip(CircleShape)
             .background(colors.content.copy(alpha = 0.10f))
-            .clickable(role = Role.Button, onClickLabel = "Use my music library", onClick = onExitDemo)
+            .clickable(role = Role.Button, onClickLabel = tr(R.string.use_my_music_library), onClick = onExitDemo)
             .padding(horizontal = 14.dp, vertical = 9.dp),
     )
 }
@@ -690,18 +697,18 @@ private fun PaneToolbar(count: String, controls: @Composable () -> Unit) {
 @Composable
 private fun NoMatches(query: String, emptyMessage: String) {
     if (query.isBlank()) {
-        EmptyState(icon = Icons.Filled.LibraryMusic, title = "Nothing here yet", message = emptyMessage)
+        EmptyState(icon = Icons.Filled.LibraryMusic, title = tr(R.string.nothing_here_yet), message = emptyMessage)
     } else {
         EmptyState(
             icon = Icons.Filled.SearchOff,
-            title = "No matches",
-            message = "Nothing matches \"$query\". Try fewer letters, or another spelling.",
+            title = tr(R.string.no_matches),
+            message = tr(R.string.search_no_match, query),
         )
     }
 }
 
 @Composable
-private fun NewPlaylistRow(onClick: () -> Unit) = ActionRow(Icons.Filled.Add, "New playlist", onClick)
+private fun NewPlaylistRow(onClick: () -> Unit) = ActionRow(Icons.Filled.Add, tr(R.string.new_playlist), onClick)
 
 @Composable
 private fun ActionRow(icon: ImageVector, label: String, onClick: () -> Unit) {
@@ -742,7 +749,7 @@ private fun PlaylistRow(playlist: Playlist, albums: List<Album>, onOpen: () -> U
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = "Open ${playlist.name}", onClick = onOpen)
+            .clickable(role = Role.Button, onClickLabel = tr(R.string.open_x, playlist.name), onClick = onOpen)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -770,7 +777,7 @@ private fun PlaylistRow(playlist: Playlist, albums: List<Album>, onOpen: () -> U
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                countLabel(playlist.keys.size, "song", "songs"),
+                countLabel(playlist.keys.size, R.plurals.songs),
                 style = type.caption,
                 color = colors.ivoryDim,
             )
@@ -786,12 +793,12 @@ private fun NewPlaylistDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.charcoal,
-        title = { Text("New playlist", style = type.title, color = colors.ivory) },
+        title = { Text(tr(R.string.new_playlist), style = type.title, color = colors.ivory) },
         text = {
             TextField(
                 value = draft,
                 onValueChange = { draft = it },
-                placeholder = { Text("Playlist name", style = type.body) },
+                placeholder = { Text(tr(R.string.playlist_name), style = type.body) },
                 singleLine = true,
                 shape = SonoraShapes.small,
                 colors = TextFieldDefaults.colors(
@@ -807,12 +814,12 @@ private fun NewPlaylistDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(draft) }, enabled = draft.isNotBlank()) {
-                Text("Create", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
+                Text(tr(R.string.create), style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", style = type.body, color = colors.ivoryDim)
+                Text(tr(R.string.cancel), style = type.body, color = colors.ivoryDim)
             }
         },
     )
@@ -828,7 +835,7 @@ private fun ArtistRow(name: String, subtitle: String, album: Album, onOpen: () -
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = "Open $name", onClick = onOpen)
+            .clickable(role = Role.Button, onClickLabel = tr(R.string.open_x, name), onClick = onOpen)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -857,7 +864,7 @@ private fun AlbumRow(album: Album, onOpen: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 72.dp)
             .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = "Open ${album.title}", onClick = onOpen)
+            .clickable(role = Role.Button, onClickLabel = tr(R.string.open_x, album.title), onClick = onOpen)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -894,7 +901,7 @@ fun AlbumTile(album: Album, onOpen: () -> Unit, modifier: Modifier = Modifier) {
         modifier
             .pressScale(press)
             .clip(TileShape)
-            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Open ${album.title}") { tick(); onOpen() },
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = tr(R.string.open_x, album.title)) { tick(); onOpen() },
     ) {
         CoverArt(
             art = art,
@@ -950,7 +957,7 @@ private fun ColumnScope.FoldersPane(
     val spec = QueueSpecs.folder(node.path, node.name, node.totalSongs)
 
     PaneToolbar(
-        count = if (atTop) countLabel(node.children.size, "folder", "folders") else countLabel(node.totalSongs, "song", "songs"),
+        count = if (atTop) countLabel(node.children.size, R.plurals.folders) else countLabel(node.totalSongs, R.plurals.songs),
     ) {
         if (!atTop && node.totalSongs > 0) {
             PlayShuffleButtons(
@@ -962,8 +969,8 @@ private fun ColumnScope.FoldersPane(
     if (tree.children.isEmpty()) {
         EmptyState(
             icon = Icons.Filled.Folder,
-            title = "No folders",
-            message = "Folders show up here once your music has been scanned.",
+            title = tr(R.string.folders_empty),
+            message = tr(R.string.folders_empty_hint),
         )
         return
     }
@@ -978,7 +985,7 @@ private fun ColumnScope.FoldersPane(
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
                         .clip(TileShape)
-                        .clickable(role = Role.Button, onClickLabel = "Up one folder") { up() }
+                        .clickable(role = Role.Button, onClickLabel = tr(R.string.folder_up)) { up() }
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1020,7 +1027,7 @@ private fun FolderRow(folder: FolderNode, onOpen: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = "Open ${folder.name}", onClick = onOpen)
+            .clickable(role = Role.Button, onClickLabel = tr(R.string.open_x, folder.name), onClick = onOpen)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1040,9 +1047,9 @@ private fun FolderRow(folder: FolderNode, onOpen: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             val inside = buildList {
-                add(countLabel(folder.totalSongs, "song", "songs"))
-                if (folder.children.isNotEmpty()) add(countLabel(folder.children.size, "folder", "folders"))
-                if (folder.within.isNotEmpty()) add("in " + folder.within)
+                add(countLabel(folder.totalSongs, R.plurals.songs))
+                if (folder.children.isNotEmpty()) add(countLabel(folder.children.size, R.plurals.folders))
+                if (folder.within.isNotEmpty()) add(tr(R.string.folder_within, folder.within))
             }.joinToString(" · ")
             Text(inside, style = type.caption, color = colors.ivoryDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

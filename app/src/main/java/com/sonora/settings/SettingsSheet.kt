@@ -158,7 +158,7 @@ fun SettingsSheet(
                 SheetDivider(inset = 0.dp)
                 SheetRow(
                     icon = Icons.Filled.Language,
-                    title = com.sonora.i18n.s(com.sonora.R.string.settings_language),
+                    title = com.sonora.i18n.tr(com.sonora.R.string.settings_language),
                     subtitle = com.sonora.i18n.Strings.currentLanguageName(),
                     onClick = { com.sonora.i18n.Strings.openLanguageSettings(context) },
                     trailing = { Chevron() },

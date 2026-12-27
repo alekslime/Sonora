@@ -26,6 +26,8 @@ import com.sonora.nowplaying.YearRecap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
 
 /**
  * The year as one picture to share (1080 x 1350, the 4:5 most apps like):
@@ -72,26 +74,26 @@ object YearCard {
         }
 
         var y = PAD + 40f
-        text((if (recap.soFar) "YOUR ${recap.year} SO FAR" else "YOUR ${recap.year}"), PAD, y, paint(semi, 34f, ORANGE, 0.12f), 520f)
+        text((if (recap.soFar) tr(R.string.year_so_far, recap.year) else tr(R.string.year_title, recap.year)).uppercase(), PAD, y, paint(semi, 34f, ORANGE, 0.12f), 520f)
         val hours = recap.ms / 3_600_000L
         y += 250f
         text(if (hours >= 1) "$hours" else "${recap.ms / 60_000L}", PAD, y, paint(bold, 260f, INK), 560f)
         y += 72f
-        text(if (hours >= 1) "hours of music" else "minutes of music", PAD, y, paint(bold, 58f, INK))
+        text(if (hours >= 1) trCount(R.plurals.hours_of_music, hours.toInt()) else trCount(R.plurals.minutes_of_music, (recap.ms / 60_000L).toInt()), PAD, y, paint(bold, 58f, INK))
         y += 54f
-        text("${recap.plays} plays on ${recap.daysListened} ${if (recap.daysListened == 1) "day" else "days"}", PAD, y, paint(medium, 36f, DIM))
+        text(tr(R.string.plays_on_days, trCount(R.plurals.plays, recap.plays), trCount(R.plurals.days, recap.daysListened)), PAD, y, paint(medium, 36f, DIM))
 
         recap.topArtists.firstOrNull()?.let { a ->
             y += 120f
-            text("MOST PLAYED ARTIST", PAD, y, paint(semi, 28f, ORANGE, 0.12f))
+            text(tr(R.string.most_played_artist).uppercase(), PAD, y, paint(semi, 28f, ORANGE, 0.12f))
             y += 92f
             text(a.name, PAD, y, paint(bold, 88f, INK))
             y += 48f
-            text("${a.plays} plays", PAD, y, paint(medium, 34f, DIM))
+            text(trCount(R.plurals.plays, a.plays), PAD, y, paint(medium, 34f, DIM))
         }
         if (recap.topSongs.isNotEmpty()) {
             y += 100f
-            text("TOP SONGS", PAD, y, paint(semi, 28f, ORANGE, 0.12f))
+            text(tr(R.string.top_songs).uppercase(), PAD, y, paint(semi, 28f, ORANGE, 0.12f))
             recap.topSongs.take(3).forEachIndexed { i, s ->
                 y += 72f
                 val t = s.entry.album.tracks[s.entry.trackIndex]
@@ -121,6 +123,6 @@ object YearCard {
             .setType("image/png")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        context.startActivity(Intent.createChooser(send, "Share your year").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(send, tr(R.string.share_your_year)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

@@ -47,6 +47,8 @@ import com.sonora.data.toMinSec
 import com.sonora.nowplaying.LikedEntry
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
+import com.sonora.i18n.tr
+import com.sonora.R
 
 private val ThumbShape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
 
@@ -132,11 +134,11 @@ fun TrackRowLayout(
                 interactionSource = null,
                 indication = RowGlassPress,
                 role = Role.Button,
-                onClickLabel = "Play $title",
-                onLongClickLabel = if (onLongClick != null) "More options for $title" else null,
+                onClickLabel = tr(R.string.play_x, title),
+                onLongClickLabel = if (onLongClick != null) tr(R.string.more_options_for, title) else null,
                 onLongClick = onLongClick?.let { { tick(); it() } },
             ) { tick(); onClick() }
-            .then(if (nowPlaying) Modifier.semantics { stateDescription = "Now playing" } else Modifier)
+            .then(if (nowPlaying) Modifier.semantics { stateDescription = tr(R.string.now_playing) } else Modifier)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -175,8 +177,8 @@ fun SongMoreButton(title: String, onClick: () -> Unit) {
         Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = "More for $title") { tick(); onClick() }
-            .semantics { contentDescription = "More options for $title" },
+            .clickable(role = Role.Button, onClickLabel = tr(R.string.more_for, title)) { tick(); onClick() }
+            .semantics { contentDescription = tr(R.string.more_options_for, title) },
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Filled.MoreHoriz, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(22.dp))

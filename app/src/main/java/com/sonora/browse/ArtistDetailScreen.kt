@@ -78,6 +78,9 @@ import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.NowPlayingState
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /**
  * Artist page in the glass music style: their cover edge to edge with
@@ -114,7 +117,7 @@ fun ArtistDetailScreen(
             item(key = "hero") {
                 ArtPageHero(
                     art = art,
-                    description = "Artwork for ${entry.name}",
+                    description = tr(R.string.artwork_for, entry.name),
                     modifier = Modifier.heroSize(0.95f),
                     fadeFrom = 0.6f,
                     listState = listState,
@@ -128,8 +131,8 @@ fun ArtistDetailScreen(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                (if (entry.songCount == 1) "1 song" else "${entry.songCount} songs") + " · " +
-                                    if (entry.albums.size == 1) "1 album" else "${entry.albums.size} albums",
+                                trCount(R.plurals.songs, entry.songCount) + " · " +
+                                    trCount(R.plurals.albums, entry.albums.size),
                                 style = type.caption.copy(fontWeight = FontWeight.SemiBold),
                                 color = com.sonora.detail.PageInk.copy(alpha = 0.75f),
                             )
@@ -148,11 +151,11 @@ fun ArtistDetailScreen(
                                 .size(52.dp)
                                 .clip(CircleShape)
                                 .background(com.sonora.components.RecordColors.Label)
-                                .clickable(role = Role.Button, onClickLabel = "Play ${entry.name}") {
+                                .clickable(role = Role.Button, onClickLabel = tr(R.string.play_x, entry.name)) {
                                     tick()
                                     onPlayAll(songs)
                                 }
-                                .semantics { contentDescription = "Play ${entry.name}" },
+                                .semantics { contentDescription = tr(R.string.play_x, entry.name) },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = com.sonora.components.RecordColors.Ink, modifier = Modifier.size(30.dp))
@@ -162,7 +165,7 @@ fun ArtistDetailScreen(
             }
             item(key = "songs-title") {
                 Spacer(Modifier.height(10.dp))
-                ArtSectionTitle("Songs")
+                ArtSectionTitle(tr(R.string.songs))
             }
             itemsIndexed(songs, key = { _, song -> LikedStore.keyFor(song.album, song.trackIndex) }) { index, song ->
                 Box(Modifier.animateItem()) {
@@ -190,7 +193,7 @@ fun ArtistDetailScreen(
             if (onOpenAlbum != null) {
                 item(key = "albums") {
                     Spacer(Modifier.height(18.dp))
-                    ArtSectionTitle("Albums")
+                    ArtSectionTitle(tr(R.string.albums))
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -206,7 +209,7 @@ fun ArtistDetailScreen(
         ArtPageBackButton(onBack)
         GlassCircleButton(
             onClick = { onShuffle(songs) },
-            description = "Shuffle ${entry.name}",
+            description = tr(R.string.shuffle_x, entry.name),
             size = 44.dp,
             modifier = Modifier
                 .align(Alignment.TopEnd)

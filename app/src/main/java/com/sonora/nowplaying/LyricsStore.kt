@@ -19,8 +19,9 @@ import kotlinx.coroutines.withContext
  *  1. the lyrics folder the user picked (Settings): an .lrc file named
  *     like the audio file, "Artist - Title" or the title;
  *  2. lyrics embedded in the file's tags ([EmbeddedLyrics]);
- *  3. the demo album's sample.
- * Results are cached per track for the session.
+ *  3. LRCLIB, saved on the phone ([LyricsOnline]);
+ *  4. the demo album's sample.
+ * Local results are cached per track for the session.
  */
 object LyricsStore {
     /** Persisted document-tree URI of the lyrics folder, or null. */
@@ -68,10 +69,24 @@ object LyricsStore {
         synchronized(cache) { cache.clear() }
     }
 
-    /** Lyrics for one track, or null. Runs file work off the main thread. */
-    suspend fun load(context: Context, album: Album, trackIndex: Int): Lyrics? {
+    /** Lyrics for one track and, when there are none, why. Runs file and network work off the main thread. */
+    suspend fun load(context: Context, album: Album, trackIndex: Int): LyricsResult {
+        val track = album.tracks.getOrNull(trackIndex) ?: return LyricsResult.NotFound
+        if (album.id == "mock-00") return LyricsResult.Found(seedLyrics)
+        local(context, album, trackIndex)?.let { return LyricsResult.Found(it) }
+        if (track.uri == null) return LyricsResult.NotFound
+        return withContext(Dispatchers.IO) {
+            LyricsOnline.lookUp(context, track.artist ?: album.artist, track.title, album.title, track.durationMs)
+        }
+    }
+
+    /** True when the folder or the file's tags have lyrics for this track. */
+    suspend fun hasLocal(context: Context, album: Album, trackIndex: Int): Boolean =
+        local(context, album, trackIndex) != null
+
+    /** Lyrics from the folder or the tags, or null. */
+    private suspend fun local(context: Context, album: Album, trackIndex: Int): Lyrics? {
         val track = album.tracks.getOrNull(trackIndex) ?: return null
-        if (album.id == "mock-00") return seedLyrics
         val uriString = track.uri ?: return null
         val key = "$uriString|${folderUri.orEmpty()}"
         synchronized(cache) { if (cache.containsKey(key)) return cache[key] }

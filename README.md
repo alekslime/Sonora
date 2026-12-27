@@ -187,6 +187,7 @@ Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
 - M40 — Your year in music: per-year counters, a recap screen and a shareable card. (done)
 - M41 — Edit details: corrections laid over the scan, tidy-up suggestions, carried in backups. (done)
 - M42 — Speed and pitch on both players, and sleep at the end of the album. (done)
+- M43 — Release prep: targets Android 16, signed bundle, store graphics and listing, [privacy policy](PRIVACY.md). (done)
 
 </details>
 

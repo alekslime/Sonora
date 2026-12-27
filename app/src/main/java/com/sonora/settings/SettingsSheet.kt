@@ -208,6 +208,7 @@ fun SettingsSheet(
                     trailing = { GlassSwitch(gestures.enabled) { GestureConfigStore.setEnabled(it) } },
                 )
             }
+            CarSettingsGroup()
             if (onRescan != null) {
                 Spacer(Modifier.height(18.dp))
                 SheetGroup(title = "Library") {

@@ -43,7 +43,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             SonoraApp()
         }
-        if (savedInstanceState == null) handleVoice(intent)
+        if (savedInstanceState == null) {
+            handleVoice(intent)
+            com.sonora.settings.CarLink.listenToAll(this)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

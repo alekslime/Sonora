@@ -389,7 +389,13 @@ fun SonoraApp() {
             launch { com.sonora.nowplaying.SleepTimer.fadeOut = SonoraPrefs.loadSleepFade(appContext) }
             com.sonora.nowplaying.StoreBoot.ensure(appContext)
             snapshot = SonoraPrefs.loadSnapshot(appContext)
-            launch { snapshotFlow { AudioStudioStore.config }.collect { SonoraPrefs.saveStudio(appContext, it) } }
+            launch {
+                snapshotFlow { AudioStudioStore.config }.collect {
+                    SonoraPrefs.saveStudio(appContext, it)
+                    // A hand-made change belongs to the speaker or car playing now.
+                    com.sonora.studio.DeviceEq.edited(it)
+                }
+            }
             launch { snapshotFlow { GestureConfigStore.config }.collect { SonoraPrefs.saveGestures(appContext, it) } }
             launch { snapshotFlow { ThemeStore.mode }.collect { SonoraPrefs.saveTheme(appContext, it) } }
         }

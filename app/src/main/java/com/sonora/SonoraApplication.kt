@@ -10,5 +10,7 @@ class SonoraApplication : Application() {
         com.sonora.i18n.Strings.init(this)
         CrashLog.install(this)
         com.sonora.widget.WidgetUpdater.watch(this)
+        // EQ per speaker or car, switched as outputs come and go.
+        com.sonora.studio.DeviceEq.boot(this)
     }
 }

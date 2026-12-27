@@ -47,6 +47,7 @@ object SonoraPrefs {
     private val YEARS = stringPreferencesKey("stats_years")
     private val TRACK_MS = stringPreferencesKey("stats_track_ms")
     private val BOOKMARKS = stringPreferencesKey("bookmarks")
+    private val DEVICE_EQ = stringPreferencesKey("device_eq")
     private val TAG_EDITS = stringPreferencesKey("tag_edits")
     private val STATS = stringPreferencesKey("listening_stats")
     private val THEME = stringPreferencesKey("theme_mode")
@@ -179,6 +180,14 @@ object SonoraPrefs {
 
     suspend fun saveTagEdits(context: Context, edits: Map<String, TagEdit>) {
         context.sonoraDataStore.edit { prefs -> prefs[TAG_EDITS] = TagEdits.encode(edits) }
+    }
+
+    /** EQ per output device ([com.sonora.studio.DeviceEq]). Reads degrade to none. */
+    suspend fun loadDeviceEq(context: Context): com.sonora.studio.DeviceEqState =
+        com.sonora.studio.DeviceEqState.decode(context.sonoraDataStore.data.first()[DEVICE_EQ])
+
+    suspend fun saveDeviceEq(context: Context, state: com.sonora.studio.DeviceEqState) {
+        context.sonoraDataStore.edit { prefs -> prefs[DEVICE_EQ] = com.sonora.studio.DeviceEqState.encode(state) }
     }
 
     /** Bookmarks and favorite parts. Reads degrade to none. */

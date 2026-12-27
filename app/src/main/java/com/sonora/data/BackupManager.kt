@@ -39,7 +39,7 @@ object BackupManager {
      * that cannot move to another install).
      */
     private val NOT_SETTINGS = setOf(
-        "playback_snapshot", "liked_tracks", "play_history", "playlists", "listening_stats", "lyrics_dir",
+        "playback_snapshot", "liked_tracks", "play_history", "playlists", "listening_stats", "lyrics_dir", "stats_years",
     )
 
     fun suggestedName(): String =
@@ -51,7 +51,8 @@ object BackupManager {
         val history = PlayHistory.entries
         val playlists = PlaylistsStore.lists
         val stats = ListeningStats.encode()
-        val referenced = liked + history + playlists.flatMap { it.keys } + ListeningStats.trackPlays.keys
+        val referenced = liked + history + playlists.flatMap { it.keys } + ListeningStats.trackPlays.keys +
+            ListeningStats.years.values.flatMap { it.tracks.keys }
         val prefs = context.sonoraDataStore.data.first()
         val settings = prefs.asMap()
             .filterKeys { it.name !in NOT_SETTINGS }
@@ -65,6 +66,7 @@ object BackupManager {
             history = history,
             playlists = playlists,
             stats = stats,
+            years = ListeningStats.encodeYears(),
             settings = settings,
         )
         val text = BackupCodec.encode(data)
@@ -103,6 +105,18 @@ object BackupManager {
                 s.tracks.forEach { (k, n) -> tracks[map(k)] = (tracks[map(k)] ?: 0) + n }
                 ListeningStats.replace(s.plays, s.ms, s.artists, tracks, s.dayPlays)
             }
+        }
+        ListeningStats.decodeYears(data.years)?.let { incoming ->
+            // Per year, keep whichever side has listened more.
+            val merged = ListeningStats.years.toMutableMap()
+            incoming.forEach { (year, y) ->
+                if (y.plays > (merged[year]?.plays ?: 0)) {
+                    val tracks = HashMap<String, Int>()
+                    y.tracks.forEach { (k, n) -> tracks[map(k)] = (tracks[map(k)] ?: 0) + n }
+                    merged[year] = y.copy(tracks = tracks)
+                }
+            }
+            ListeningStats.replaceYears(merged)
         }
 
         if (data.settings.isNotEmpty()) {

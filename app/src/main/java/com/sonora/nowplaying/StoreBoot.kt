@@ -36,6 +36,7 @@ object StoreBoot {
             SonoraPrefs.loadStats(app)?.let {
                 ListeningStats.replace(it.plays, it.ms, it.artists, it.tracks, it.dayPlays)
             }
+            ListeningStats.replaceYears(SonoraPrefs.loadYears(app))
             loaded = true
             // Save on change; the first emission is what was just loaded.
             scope.launch { snapshotFlow { LikedStore.liked }.drop(1).collect { SonoraPrefs.saveLiked(app, it) } }

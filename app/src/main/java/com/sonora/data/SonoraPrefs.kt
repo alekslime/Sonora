@@ -42,6 +42,7 @@ object SonoraPrefs {
     private val LIKED = stringPreferencesKey("liked_tracks")
     private val HISTORY = stringPreferencesKey("play_history")
     private val PLAYLISTS = stringPreferencesKey("playlists")
+    private val YEARS = stringPreferencesKey("stats_years")
     private val STATS = stringPreferencesKey("listening_stats")
     private val THEME = stringPreferencesKey("theme_mode")
     private val LYRICS_DIR = stringPreferencesKey("lyrics_dir")
@@ -157,8 +158,13 @@ object SonoraPrefs {
     suspend fun saveStats(context: Context) {
         context.sonoraDataStore.edit { prefs ->
             prefs[STATS] = com.sonora.nowplaying.ListeningStats.encode()
+            prefs[YEARS] = com.sonora.nowplaying.ListeningStats.encodeYears()
         }
     }
+
+    /** Per-year counters for the year in music. Reads degrade to none. */
+    suspend fun loadYears(context: Context): Map<Int, com.sonora.nowplaying.YearCounts> =
+        com.sonora.nowplaying.ListeningStats.decodeYears(context.sonoraDataStore.data.first()[YEARS]).orEmpty()
 
     /** M27 folder of .lrc files (a persisted document-tree URI), or null. */
     suspend fun loadLyricsDir(context: Context): String? =

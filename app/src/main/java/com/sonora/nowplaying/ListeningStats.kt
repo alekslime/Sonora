@@ -16,6 +16,14 @@ data class StatsSummary(
     val topTrackKey: String?,
 )
 
+/** One calendar year's counters, for the year in music. */
+data class YearCounts(
+    val plays: Int = 0,
+    val ms: Long = 0L,
+    val artists: Map<String, Int> = emptyMap(),
+    val tracks: Map<String, Int> = emptyMap(),
+)
+
 /** Decoded store contents including the per-day play counts. */
 data class StatsData(
     val plays: Int,
@@ -35,6 +43,9 @@ object ListeningStats {
     const val MAX_ARTISTS = 100
     const val MAX_TRACKS = 300
     const val MAX_DAYS = 365
+    const val MAX_YEARS = 5
+    const val MAX_YEAR_ARTISTS = 60
+    const val MAX_YEAR_TRACKS = 120
 
     var totalPlays by mutableStateOf(0)
         private set
@@ -51,6 +62,14 @@ object ListeningStats {
     /** Plays per day ("YYYY-MM-DD"), capped for storage. */
     var dayPlays by mutableStateOf<Map<String, Int>>(emptyMap())
         private set
+
+    /** Counters per calendar year, newest [MAX_YEARS] kept. Started with the year in music. */
+    var years by mutableStateOf<Map<Int, YearCounts>>(emptyMap())
+        private set
+
+    fun replaceYears(counts: Map<Int, YearCounts>) {
+        years = counts.entries.sortedByDescending { it.key }.take(MAX_YEARS).associate { it.key to it.value }
+    }
 
     fun replace(
         plays: Int,
@@ -101,6 +120,7 @@ object ListeningStats {
         artistPlays = emptyMap()
         trackPlays = emptyMap()
         dayPlays = emptyMap()
+        years = emptyMap()
     }
 
     fun record(artist: String, key: String, durationMs: Long) {
@@ -110,6 +130,50 @@ object ListeningStats {
         dayPlays = cap(dayPlays + (today to (dayPlays[today] ?: 0) + 1), MAX_DAYS)
         artistPlays = cap(artistPlays + (artist to (artistPlays[artist] ?: 0) + 1), MAX_ARTISTS)
         trackPlays = cap(trackPlays + (key to (trackPlays[key] ?: 0) + 1), MAX_TRACKS)
+        val year = java.time.LocalDate.now().year
+        val y = years[year] ?: YearCounts()
+        replaceYears(
+            years + (
+                year to YearCounts(
+                    plays = y.plays + 1,
+                    ms = y.ms + durationMs.coerceAtLeast(0L),
+                    artists = cap(y.artists + (artist to (y.artists[artist] ?: 0) + 1), MAX_YEAR_ARTISTS),
+                    tracks = cap(y.tracks + (key to (y.tracks[key] ?: 0) + 1), MAX_YEAR_TRACKS),
+                )
+            ),
+        )
+    }
+
+    /** Year counters in their own store encoding (kept apart so older versions still read the rest). */
+    fun encodeYears(counts: Map<Int, YearCounts> = years): String = buildList {
+        counts.toSortedMap().forEach { (year, c) ->
+            add("y$FIELD$year$FIELD${c.plays}$FIELD${c.ms}")
+            c.artists.forEach { (name, n) -> add("ya$FIELD$year$FIELD${scrub(name)}$FIELD$n") }
+            c.tracks.forEach { (key, n) -> add("yt$FIELD$year$FIELD${scrub(key)}$FIELD$n") }
+        }
+    }.joinToString("\n")
+
+    /** Empty when blank; null when malformed. */
+    fun decodeYears(raw: String?): Map<Int, YearCounts>? {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return try {
+            val out = HashMap<Int, YearCounts>()
+            for (line in raw.split("\n")) {
+                if (line.isBlank()) continue
+                val f = line.split(FIELD)
+                val year = f.getOrNull(1)?.toInt() ?: return null
+                val cur = out[year] ?: YearCounts()
+                out[year] = when (f[0]) {
+                    "y" -> if (f.size == 4) cur.copy(plays = f[2].toInt(), ms = f[3].toLong()) else return null
+                    "ya" -> if (f.size == 4) cur.copy(artists = cur.artists + (f[2] to f[3].toInt())) else return null
+                    "yt" -> if (f.size == 4) cur.copy(tracks = cur.tracks + (f[2] to f[3].toInt())) else return null
+                    else -> return null
+                }
+            }
+            out
+        } catch (_: NumberFormatException) {
+            null
+        }
     }
 
     /** "YYYY-MM-DD" of the local current date. */

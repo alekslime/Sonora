@@ -27,6 +27,8 @@ data class BackupData(
     val playlists: List<Playlist>,
     /** [com.sonora.nowplaying.ListeningStats] in its own store encoding. */
     val stats: String?,
+    /** Per-year counters ([com.sonora.nowplaying.ListeningStats.encodeYears]); null in older backups. */
+    val years: String? = null,
     /** Plain settings (theme, Studio, gestures...): Boolean, Int, Long, Float or String. */
     val settings: Map<String, Any>,
 )
@@ -65,6 +67,7 @@ object BackupCodec {
             ),
         )
         data.stats?.let { root.put("stats", it) }
+        data.years?.takeIf { it.isNotEmpty() }?.let { root.put("years", it) }
         val settings = JSONObject()
         data.settings.toSortedMap().forEach { (key, value) ->
             val type = when (value) {
@@ -144,6 +147,7 @@ object BackupCodec {
                 history = strings(root.optJSONArray("history")),
                 playlists = playlists,
                 stats = if (root.has("stats")) root.getString("stats") else null,
+                years = if (root.has("years")) root.getString("years") else null,
                 settings = settings,
             )
         }

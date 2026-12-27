@@ -39,7 +39,7 @@ object BackupManager {
      * that cannot move to another install).
      */
     private val NOT_SETTINGS = setOf(
-        "playback_snapshot", "liked_tracks", "play_history", "playlists", "listening_stats", "lyrics_dir", "stats_years", "tag_edits",
+        "playback_snapshot", "liked_tracks", "play_history", "playlists", "listening_stats", "lyrics_dir", "stats_years", "stats_track_ms", "tag_edits",
     )
 
     fun suggestedName(): String =
@@ -52,7 +52,7 @@ object BackupManager {
         val playlists = PlaylistsStore.lists
         val stats = ListeningStats.encode()
         val referenced = liked + history + playlists.flatMap { it.keys } + ListeningStats.trackPlays.keys +
-            ListeningStats.years.values.flatMap { it.tracks.keys } + TagEditStore.edits.keys
+            ListeningStats.years.values.flatMap { it.tracks.keys } + ListeningStats.trackMs.keys + TagEditStore.edits.keys
         val prefs = context.sonoraDataStore.data.first()
         val settings = prefs.asMap()
             .filterKeys { it.name !in NOT_SETTINGS }
@@ -67,6 +67,7 @@ object BackupManager {
             playlists = playlists,
             stats = stats,
             years = ListeningStats.encodeYears(),
+            trackTime = ListeningStats.encodeTrackMs(),
             edits = TagEdits.encode(TagEditStore.edits),
             settings = settings,
         )
@@ -118,6 +119,15 @@ object BackupManager {
                 }
             }
             ListeningStats.replaceYears(merged)
+        }
+        ListeningStats.decodeTrackMs(data.trackTime)?.let { incoming ->
+            // Per song, keep whichever side has heard it longer.
+            val merged = ListeningStats.trackMs.toMutableMap()
+            incoming.forEach { (k, ms) ->
+                val key = map(k)
+                if (ms > (merged[key] ?: 0L)) merged[key] = ms
+            }
+            ListeningStats.replaceTrackMs(merged)
         }
         TagEdits.decode(data.edits).takeIf { it.isNotEmpty() }?.let { incoming ->
             // Edits made on this phone win over the backup's.

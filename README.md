@@ -79,7 +79,7 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 ## In the car
 
 - **Android Auto** shows Spindle on the car's screen with Recent, Albums, Artists and Playlists tabs. Liked songs come first under Playlists, every artist has a Shuffle row, and albums show as a grid of covers.
-- **Voice**: "play Lateralus on Spindle", "play Schism", "play Gojira", or just "play music on Spindle" to shuffle everything. It all works with no internet connection.
+- **Voice**, in the car or on the phone: "play Lateralus on Spindle", "play Schism by TOOL", "play Gojira", "play my liked songs", or just "play music on Spindle" to shuffle everything. Spindle uses the Assistant's hints to tell the album Lateralus from the song, and matching happens on the phone with no internet connection.
 - **Play with nothing loaded** picks up the last session where it stopped. The car drives the same queue as the phone, so skipping, likes and history stay in step.
 
 <br>
@@ -168,6 +168,7 @@ Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
 - M29 — Pressing 02: a new icon (a black record with an orange label sliding off a bone tile) with a splash that spins it into place; the icon's palette and Barlow type across the app; record sleeves on Home, album and playlist pages; albums listed by side (A1, B1); a turning record on the playing song in every list; orange play button. (done)
 - M30 — Ready to publish: renamed Spindle (app ID `app.spindle.player`), version 1.0.0, backups from the SONORA days still restore. (done)
 - M31 — Android Auto: browse, search and voice play from the car through the same queue as the phone. (done)
+- M32 — Voice play on the phone and in the car, using the Assistant's artist, album, song and playlist hints; plays from the car count toward history and stats. (done)
 
 </details>
 

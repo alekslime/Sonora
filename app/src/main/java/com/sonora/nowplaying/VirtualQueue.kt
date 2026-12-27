@@ -180,6 +180,7 @@ fun rebuildQueue(
             if (songs.isEmpty()) null
             else buildQueueAlbum(QueueSpecs.folder(path, node.name, songs.size), songs)
         }
+        id.startsWith("queue/parts/") -> FavoriteParts.rebuild(id, albums, FavoriteParts.title)
         id.startsWith("queue/artist/") -> {
             val name = unslugArtist(id.removePrefix("queue/artist/"))
             val entry = LibraryIndex.of(albums).artistByName[name] ?: return null

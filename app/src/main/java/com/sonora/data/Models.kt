@@ -23,7 +23,15 @@ data class Track(
     val folder: String? = null,
     /** The library album a queue track comes from, for album shuffle; null on album tracks. */
     val albumId: String? = null,
-)
+    /**
+     * A favorite part ([com.sonora.nowplaying.FavoriteParts]): play from
+     * [partStartMs] and move on at [partEndMs]. 0 end means the whole song.
+     */
+    val partStartMs: Long = 0L,
+    val partEndMs: Long = 0L,
+) {
+    val isPart: Boolean get() = partEndMs > partStartMs
+}
 
 /** An album in the library (mock for M1 demo, MediaStore-backed for M5). */
 data class Album(

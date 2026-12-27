@@ -63,8 +63,11 @@ object PlaybackOrchestrator {
         } catch (_: IllegalStateException) {
         }
         val engine = ServiceEngine.get(appContext)
+        // A favorite part starts at its own start, not at 0:00.
+        val firstPart = album.tracks.getOrNull(startIndex)?.takeIf { it.isPart }
+        val startAt = if (positionMs <= 0L && firstPart != null) firstPart.partStartMs else positionMs
         val fresh = NowPlayingState(album, startIndex).apply {
-            restore(startIndex, positionMs, playing, shuffle, RepeatMode.OFF)
+            restore(startIndex, startAt, playing, shuffle, RepeatMode.OFF)
             this.engine = engine
         }
         activate(fresh)
@@ -77,7 +80,7 @@ object PlaybackOrchestrator {
             // The caller's position, not fresh.positionMs: activate()
             // starts mirroring the hub, which reads 0 until the service
             // loads, so resuming always restarted the track.
-            positionMs = positionMs.coerceAtLeast(0L),
+            positionMs = startAt.coerceAtLeast(0L),
         )
         engine.sendRepeatOne(false)
         engine.sendStudio(AudioStudioStore.config)
@@ -103,6 +106,7 @@ object PlaybackOrchestrator {
                 PlaybackHub.positionMs.collect {
                     fresh.syncPlayback(it, PlaybackHub.isPlaying.value)
                     listens.tick()
+                    followPart(fresh, it)
                 }
             }
             launch {
@@ -114,7 +118,12 @@ object PlaybackOrchestrator {
             launch { PlaybackHub.audioSessionId.collect { fresh.audioSessionId = it } }
             launch { PlaybackHub.naturalTransitions.collect { fresh.syncTrack(it) } }
             launch { PlaybackHub.playlistEnded.collect { fresh.onPlaylistEnded() } }
-            launch { snapshotFlow { fresh.trackIndex }.collect { recordPlay(fresh) } }
+            launch {
+                snapshotFlow { fresh.trackIndex }.collect {
+                    recordPlay(fresh)
+                    enterPart(fresh)
+                }
+            }
         }
     }
 
@@ -127,6 +136,45 @@ object PlaybackOrchestrator {
         onListen = { _, key, ms -> ListeningStats.addListening(key, ms) },
         onPlay = { artist, key -> ListeningStats.recordPlay(artist, key) },
     )
+
+    // --- Favorite parts --------------------------------------------------------
+
+    /**
+     * True once the playing part has reported a position inside itself.
+     * Right after a song change the hub can still hold the previous song's
+     * position, which must not count as this part's end.
+     */
+    private var partArmed = false
+
+    /** A part track starts at its own start. */
+    private fun enterPart(live: NowPlayingState) {
+        partArmed = false
+        val track = live.track
+        if (!track.isPart) return
+        val position = PlaybackHub.positionMs.value
+        if (position !in (track.partStartMs - 1_500L)..(track.partStartMs + 1_500L)) {
+            live.seekTo(track.partStartMs)
+        }
+    }
+
+    /** At a part's end: the next part, or stop (rewound) after the last one. */
+    private fun followPart(live: NowPlayingState, position: Long) {
+        val track = live.track
+        if (!track.isPart) return
+        if (!partArmed) {
+            partArmed = position in (track.partStartMs - 1_500L) until track.partEndMs
+            return
+        }
+        if (position < track.partEndMs) return
+        partArmed = false
+        val last = live.trackIndex >= live.album.tracks.size - 1
+        if (!last || live.repeatMode == RepeatMode.ALL) {
+            live.next()
+        } else {
+            live.pause()
+            live.seekTo(track.partStartMs)
+        }
+    }
 
     /** History for every song that starts; stats once it is heard. */
     private fun recordPlay(live: NowPlayingState) {

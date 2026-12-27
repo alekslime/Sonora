@@ -226,8 +226,16 @@ private fun LevelSection() {
             selected = config.replayGain,
             label = { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
             onSelect = { AudioStudioStore.setReplayGain(it) },
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = if (config.replayGain == ReplayGainMode.OFF) 14.dp else 6.dp),
         )
+        if (config.replayGain != ReplayGainMode.OFF) {
+            Text(
+                trCount(R.plurals.loudness_measured, LoudnessScan.count),
+                style = LocalSonoraTypography.current.caption,
+                color = LocalSonoraColors.current.ivoryDim,
+                modifier = Modifier.padding(start = 24.dp, end = 16.dp, bottom = 14.dp),
+            )
+        }
     }
 }
 

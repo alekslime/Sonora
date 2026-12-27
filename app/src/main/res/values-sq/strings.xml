@@ -370,7 +370,7 @@
     <string name="extra_boost">Përforcim shtesë</string>
     <string name="extra_boost_hint">Paraamplifikator deri në +%1$d dB për stereo të qeta makine; një kufizues i mban të pastra pjesët e forta</string>
     <string name="normalization">Normalizimi i volumit</string>
-    <string name="normalization_hint">Lexon etiketat ReplayGain; skedarët pa etiketa luhen pa ndryshim</string>
+    <string name="normalization_hint">Barazon këngët e forta dhe të qeta. Këngët pa etiketa ReplayGain i mat vetë Spindle, kryesisht kur telefoni karikohet</string>
     <string name="gapless">Luajtje pa ndërprerje</string>
     <string name="gapless_hint">Pa boshllëqe midis këngëve të njëpasnjëshme të albumit</string>
     <string name="crossfade">Kalim i butë</string>
@@ -532,5 +532,9 @@
     <plurals name="smart_matches">
         <item quantity="one">Përputhet me %d këngë tani</item>
         <item quantity="other">Përputhet me %d këngë tani</item>
+    </plurals>
+    <plurals name="loudness_measured">
+        <item quantity="one">%d këngë e matur deri tani</item>
+        <item quantity="other">%d këngë të matura deri tani</item>
     </plurals>
 </resources>

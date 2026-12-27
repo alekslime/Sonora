@@ -372,7 +372,7 @@
     <string name="extra_boost">Extra boost</string>
     <string name="extra_boost_hint">Preamp up to +%1$d dB for quiet car stereos; a limiter keeps loud parts clean</string>
     <string name="normalization">Volume normalization</string>
-    <string name="normalization_hint">Reads ReplayGain tags; untagged files play untouched</string>
+    <string name="normalization_hint">Evens out loud and quiet songs. Songs without ReplayGain tags are measured by Spindle, mostly while the phone charges</string>
     <string name="gapless">Gapless playback</string>
     <string name="gapless_hint">No gaps between consecutive album tracks</string>
     <string name="crossfade">Crossfade</string>
@@ -534,5 +534,9 @@
     <plurals name="smart_matches">
         <item quantity="one">Matches %d song now</item>
         <item quantity="other">Matches %d songs now</item>
+    </plurals>
+    <plurals name="loudness_measured">
+        <item quantity="one">%d song measured so far</item>
+        <item quantity="other">%d songs measured so far</item>
     </plurals>
 </resources>

@@ -381,7 +381,7 @@
     <string name="extra_boost">Refuerzo extra</string>
     <string name="extra_boost_hint">Preamplificador hasta +%1$d dB para equipos de coche flojos; un limitador mantiene limpias las partes fuertes</string>
     <string name="normalization">Normalización de volumen</string>
-    <string name="normalization_hint">Lee las etiquetas ReplayGain; los archivos sin ellas suenan igual</string>
+    <string name="normalization_hint">Iguala las canciones fuertes y suaves. Spindle mide las que no tienen etiquetas ReplayGain, sobre todo mientras el móvil se carga</string>
     <string name="gapless">Reproducción sin pausas</string>
     <string name="gapless_hint">Sin silencios entre pistas seguidas de un álbum</string>
     <string name="crossfade">Fundido</string>
@@ -553,5 +553,10 @@
         <item quantity="one">Coincide con %d canción ahora</item>
         <item quantity="many">Coincide con %d canciones ahora</item>
         <item quantity="other">Coincide con %d canciones ahora</item>
+    </plurals>
+    <plurals name="loudness_measured">
+        <item quantity="one">%d canción medida hasta ahora</item>
+        <item quantity="many">%d canciones medidas hasta ahora</item>
+        <item quantity="other">%d canciones medidas hasta ahora</item>
     </plurals>
 </resources>

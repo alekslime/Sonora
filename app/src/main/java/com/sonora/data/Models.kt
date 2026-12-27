@@ -19,6 +19,8 @@ data class Track(
      * span albums); null elsewhere, where the album artist applies.
      */
     val artist: String? = null,
+    /** Folder the file sits in, like "Music/Metal/Tool"; null when unknown. */
+    val folder: String? = null,
 )
 
 /** An album in the library (mock for M1 demo, MediaStore-backed for M5). */

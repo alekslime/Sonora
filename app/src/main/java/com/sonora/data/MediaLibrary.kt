@@ -31,6 +31,8 @@ data class AudioRow(
     val uri: String,
     /** MediaStore DATE_ADDED, epoch seconds; 0 when missing. */
     val dateAdded: Long = 0L,
+    /** Folder relative to the storage root, like "Music/Metal"; null when unknown. */
+    val folder: String? = null,
 )
 
 /**
@@ -65,6 +67,7 @@ object MediaLibrary {
                             durationMs = row.durationMs.coerceAtLeast(0L),
                             uri = row.uri,
                             artist = row.artist.ifBlank { "Unknown artist" },
+                            folder = row.folder,
                         )
                     },
                     artSeed = albumId,
@@ -108,6 +111,9 @@ object MediaLibrary {
             MediaStore.Audio.Media.TRACK,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATE_ADDED,
+            // Where the file sits, for the Folders tab: RELATIVE_PATH from
+            // Android 10, the file path before.
+            if (Build.VERSION.SDK_INT >= 29) MediaStore.Audio.Media.RELATIVE_PATH else MediaStore.Audio.Media.DATA,
         )
         val rows = mutableListOf<AudioRow>()
         val cursor: Cursor = contentResolver.query(
@@ -127,6 +133,7 @@ object MediaLibrary {
             val trackCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
             val durationCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val addedCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+            val folderCol = it.getColumnIndex(projection.last())
             while (it.moveToNext()) {
                 val id = it.getLong(idCol)
                 rows += AudioRow(
@@ -140,6 +147,7 @@ object MediaLibrary {
                     durationMs = it.getLong(durationCol),
                     uri = ContentUris.withAppendedId(uri, id).toString(),
                     dateAdded = it.getLong(addedCol),
+                    folder = if (folderCol >= 0) FolderTree.normalize(it.getString(folderCol), fromFilePath = Build.VERSION.SDK_INT < 29) else null,
                 )
             }
         }

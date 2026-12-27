@@ -68,6 +68,10 @@ class SonoraPlaybackService : MediaLibraryService() {
 
     companion object {
         const val ACTION_START = "sonora.action.START"
+        private val MUSIC: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build()
         private const val POLL_MS = 100L
         private const val SNAPSHOT_TICKS = 100
         private const val ART_TIMEOUT_MS = 400L
@@ -108,8 +112,8 @@ class SonoraPlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
-        front = buildPlayer()
-        back = buildPlayer()
+        front = buildPlayer(holdsFocus = true)
+        back = buildPlayer(holdsFocus = false)
         front.addListener(playerListener(front))
         back.addListener(playerListener(back))
         VizFeed.active = taps[front]
@@ -138,7 +142,7 @@ class SonoraPlaybackService : MediaLibraryService() {
     }
 
     @OptIn(UnstableApi::class)
-    private fun buildPlayer(): ExoPlayer {
+    private fun buildPlayer(holdsFocus: Boolean): ExoPlayer {
         val tap = AudioTap()
         // The tap sits in the audio sink after gapless trimming, so it
         // sees exactly the samples that will be played.
@@ -154,13 +158,11 @@ class SonoraPlaybackService : MediaLibraryService() {
                 .build()
         }
         return ExoPlayer.Builder(this, renderers)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .build(),
-                true,
-            )
+            // Only the audible player holds audio focus. Android treats two
+            // focus holders in one app as rivals: the incoming crossfade
+            // track took focus from the outgoing one, which paused it, and
+            // the pause then stopped the incoming track as well.
+            .setAudioAttributes(MUSIC, holdsFocus)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
@@ -839,6 +841,10 @@ class SonoraPlaybackService : MediaLibraryService() {
         val repeatOne = outgoing.repeatMode == Player.REPEAT_MODE_ONE
         front = back
         back = outgoing
+        // Hand audio focus to the new audible player: release first so the
+        // two never hold it at once.
+        back.setAudioAttributes(MUSIC, false)
+        front.setAudioAttributes(MUSIC, true)
         val outgoingEffects = effectsFront
         effectsFront = effectsBack
         effectsBack = outgoingEffects

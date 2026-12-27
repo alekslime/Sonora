@@ -41,11 +41,13 @@ object StoreBoot {
             }
             ListeningStats.replaceYears(SonoraPrefs.loadYears(app))
             ListeningStats.replaceTrackMs(SonoraPrefs.loadTrackMs(app))
+            BookmarkStore.replace(SonoraPrefs.loadBookmarks(app))
             loaded = true
             // Save on change; the first emission is what was just loaded.
             scope.launch { snapshotFlow { LikedStore.liked }.drop(1).collect { SonoraPrefs.saveLiked(app, it) } }
             scope.launch { snapshotFlow { PlayHistory.entries }.drop(1).collect { SonoraPrefs.saveHistory(app, it) } }
             scope.launch { snapshotFlow { PlaylistsStore.lists }.drop(1).collect { SonoraPrefs.savePlaylists(app, it) } }
+            scope.launch { snapshotFlow { BookmarkStore.items }.drop(1).collect { SonoraPrefs.saveBookmarks(app, it) } }
             // Time arrives in slices of up to 15 s ([ListenTracker]), so this saves at most that often.
             scope.launch {
                 snapshotFlow { ListeningStats.totalPlays to ListeningStats.totalMs }.drop(1).collect { SonoraPrefs.saveStats(app) }

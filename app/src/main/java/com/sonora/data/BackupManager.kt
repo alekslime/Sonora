@@ -39,7 +39,7 @@ object BackupManager {
      * that cannot move to another install).
      */
     private val NOT_SETTINGS = setOf(
-        "playback_snapshot", "liked_tracks", "play_history", "playlists", "listening_stats", "lyrics_dir", "stats_years", "stats_track_ms", "tag_edits",
+        "playback_snapshot", "liked_tracks", "play_history", "playlists", "listening_stats", "lyrics_dir", "stats_years", "stats_track_ms", "bookmarks", "tag_edits",
     )
 
     fun suggestedName(): String =
@@ -52,7 +52,7 @@ object BackupManager {
         val playlists = PlaylistsStore.lists
         val stats = ListeningStats.encode()
         val referenced = liked + history + playlists.flatMap { it.keys } + ListeningStats.trackPlays.keys +
-            ListeningStats.years.values.flatMap { it.tracks.keys } + ListeningStats.trackMs.keys + TagEditStore.edits.keys
+            ListeningStats.years.values.flatMap { it.tracks.keys } + ListeningStats.trackMs.keys + com.sonora.nowplaying.BookmarkStore.items.map { it.key } + TagEditStore.edits.keys
         val prefs = context.sonoraDataStore.data.first()
         val settings = prefs.asMap()
             .filterKeys { it.name !in NOT_SETTINGS }
@@ -68,6 +68,7 @@ object BackupManager {
             stats = stats,
             years = ListeningStats.encodeYears(),
             trackTime = ListeningStats.encodeTrackMs(),
+            bookmarks = com.sonora.nowplaying.BookmarkStore.encode(),
             edits = TagEdits.encode(TagEditStore.edits),
             settings = settings,
         )
@@ -128,6 +129,12 @@ object BackupManager {
                 if (ms > (merged[key] ?: 0L)) merged[key] = ms
             }
             ListeningStats.replaceTrackMs(merged)
+        }
+        com.sonora.nowplaying.BookmarkStore.decode(data.bookmarks).takeIf { it.isNotEmpty() }?.let { incoming ->
+            // Same bookmark on both sides: this phone's copy wins.
+            val have = com.sonora.nowplaying.BookmarkStore.items
+            val ids = have.map { it.id }.toSet()
+            com.sonora.nowplaying.BookmarkStore.replace(have + incoming.filter { it.id !in ids }.map { it.copy(key = map(it.key)) })
         }
         TagEdits.decode(data.edits).takeIf { it.isNotEmpty() }?.let { incoming ->
             // Edits made on this phone win over the backup's.

@@ -31,6 +31,8 @@ data class BackupData(
     val years: String? = null,
     /** Real time heard per song ([com.sonora.nowplaying.ListeningStats.encodeTrackMs]); null in older backups. */
     val trackTime: String? = null,
+    /** Bookmarks and favorite parts ([com.sonora.nowplaying.BookmarkStore.encode]); null in older backups. */
+    val bookmarks: String? = null,
     /** Song detail edits by song key ([TagEdits.encode]); null in older backups. */
     val edits: String? = null,
     /** Plain settings (theme, Studio, gestures...): Boolean, Int, Long, Float or String. */
@@ -73,6 +75,7 @@ object BackupCodec {
         data.stats?.let { root.put("stats", it) }
         data.years?.takeIf { it.isNotEmpty() }?.let { root.put("years", it) }
         data.trackTime?.takeIf { it.isNotEmpty() }?.let { root.put("trackTime", it) }
+        data.bookmarks?.takeIf { it.isNotEmpty() }?.let { root.put("bookmarks", it) }
         data.edits?.takeIf { it.isNotEmpty() }?.let { root.put("edits", it) }
         val settings = JSONObject()
         data.settings.toSortedMap().forEach { (key, value) ->
@@ -155,6 +158,7 @@ object BackupCodec {
                 stats = if (root.has("stats")) root.getString("stats") else null,
                 years = if (root.has("years")) root.getString("years") else null,
                 trackTime = if (root.has("trackTime")) root.getString("trackTime") else null,
+                bookmarks = if (root.has("bookmarks")) root.getString("bookmarks") else null,
                 edits = if (root.has("edits")) root.getString("edits") else null,
                 settings = settings,
             )

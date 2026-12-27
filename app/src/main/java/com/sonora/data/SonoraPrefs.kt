@@ -46,6 +46,7 @@ object SonoraPrefs {
     private val PLAYLISTS = stringPreferencesKey("playlists")
     private val YEARS = stringPreferencesKey("stats_years")
     private val TRACK_MS = stringPreferencesKey("stats_track_ms")
+    private val BOOKMARKS = stringPreferencesKey("bookmarks")
     private val TAG_EDITS = stringPreferencesKey("tag_edits")
     private val STATS = stringPreferencesKey("listening_stats")
     private val THEME = stringPreferencesKey("theme_mode")
@@ -178,6 +179,14 @@ object SonoraPrefs {
 
     suspend fun saveTagEdits(context: Context, edits: Map<String, TagEdit>) {
         context.sonoraDataStore.edit { prefs -> prefs[TAG_EDITS] = TagEdits.encode(edits) }
+    }
+
+    /** Bookmarks and favorite parts. Reads degrade to none. */
+    suspend fun loadBookmarks(context: Context): List<com.sonora.nowplaying.Bookmark> =
+        com.sonora.nowplaying.BookmarkStore.decode(context.sonoraDataStore.data.first()[BOOKMARKS])
+
+    suspend fun saveBookmarks(context: Context, list: List<com.sonora.nowplaying.Bookmark>) {
+        context.sonoraDataStore.edit { prefs -> prefs[BOOKMARKS] = com.sonora.nowplaying.BookmarkStore.encode(list) }
     }
 
     /** Real time heard per song. Reads degrade to none. */

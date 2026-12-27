@@ -42,6 +42,39 @@ class WidgetRenderTest {
             }
             File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        // Biggest font setting: the buttons must still fit inside the widget.
+        val bigFont = ctx.createConfigurationContext(
+            android.content.res.Configuration(ctx.resources.configuration).apply { fontScale = 2f },
+        )
+        lateinit var big: Bitmap
+        var playBottom = 0
+        var nextRight = 0
+        instr.runOnMainSync {
+            val views = WidgetUpdater.views(ctx, "Forty Six & 2", album.artist, SleeveArt.draw(cover, true), true)
+            val view = views.apply(bigFont, FrameLayout(bigFont))
+            view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, w, h)
+            fun bottomOf(id: Int): Int {
+                var v: View = view.findViewById(id)
+                var y = v.bottom
+                while (v.parent !== view && v.parent is View) { v = v.parent as View; y += v.top }
+                return y
+            }
+            fun rightOf(id: Int): Int {
+                var v: View = view.findViewById(id)
+                var x = v.right
+                while (v.parent !== view && v.parent is View) { v = v.parent as View; x += v.left }
+                return x
+            }
+            playBottom = bottomOf(com.sonora.R.id.widget_play)
+            nextRight = rightOf(com.sonora.R.id.widget_next)
+            big = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(big))
+        }
+        File(dir, "big-font.png").outputStream().use { big.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue("play button cut off at 2x font: bottom $playBottom of $h", playBottom <= h)
+        assertTrue("next button cut off at 2x font: right $nextRight of $w", nextRight <= w)
+
         val idle = WidgetUpdater.views(ctx, null, null, null, false)
         assertTrue(idle.layoutId != 0)
     }

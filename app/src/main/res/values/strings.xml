@@ -476,4 +476,8 @@
         <item quantity="one">%d bookmark</item>
         <item quantity="other">%d bookmarks</item>
     </plurals>
+    <string name="eq_for_device">EQ just for %1$s</string>
+    <string name="eq_for_device_on">Its own EQ and preamp switch in whenever %1$s plays</string>
+    <string name="eq_for_device_others">Own EQ remembered for %1$s</string>
+    <string name="eq_for_device_hint">Give this output its own EQ and preamp, switched in whenever it plays</string>
 </resources>

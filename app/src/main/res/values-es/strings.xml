@@ -494,4 +494,8 @@
         <item quantity="many">%d marcadores</item>
         <item quantity="other">%d marcadores</item>
     </plurals>
+    <string name="eq_for_device">EQ solo para %1$s</string>
+    <string name="eq_for_device_on">Su propio EQ y preamplificador se activan cuando suena %1$s</string>
+    <string name="eq_for_device_others">EQ propio guardado para %1$s</string>
+    <string name="eq_for_device_hint">Dale a esta salida su propio EQ y preamplificador, que se activan cuando suena</string>
 </resources>

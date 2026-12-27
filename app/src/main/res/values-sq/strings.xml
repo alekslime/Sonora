@@ -474,4 +474,8 @@
         <item quantity="one">%d faqerojtës</item>
         <item quantity="other">%d faqerojtës</item>
     </plurals>
+    <string name="eq_for_device">EQ vetëm për %1$s</string>
+    <string name="eq_for_device_on">EQ dhe paraamplifikatori i vet ndizen sa herë luan %1$s</string>
+    <string name="eq_for_device_others">EQ i vet i ruajtur për %1$s</string>
+    <string name="eq_for_device_hint">Jepi kësaj daljeje EQ-në dhe paraamplifikatorin e vet, që ndizen sa herë luan</string>
 </resources>

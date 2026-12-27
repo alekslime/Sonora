@@ -474,4 +474,8 @@
         <item quantity="one">%d Lesezeichen</item>
         <item quantity="other">%d Lesezeichen</item>
     </plurals>
+    <string name="eq_for_device">EQ nur für %1$s</string>
+    <string name="eq_for_device_on">Eigener EQ und Vorverstärker, sobald %1$s spielt</string>
+    <string name="eq_for_device_others">Eigener EQ gespeichert für %1$s</string>
+    <string name="eq_for_device_hint">Gib dieser Ausgabe einen eigenen EQ und Vorverstärker, der sich einschaltet, wenn sie spielt</string>
 </resources>

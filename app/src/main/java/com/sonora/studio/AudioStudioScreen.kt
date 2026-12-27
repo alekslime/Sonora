@@ -158,6 +158,8 @@ private fun EqualizerSection() {
             subtitle = if (config.eqEnabled) config.presetName else tr(R.string.off),
             trailing = { GlassSwitch(config.eqEnabled, label = tr(R.string.equalizer)) { AudioStudioStore.setEqEnabled(it) } },
         )
+        SheetDivider()
+        DeviceEqRow()
         SheetDivider(inset = 16.dp)
         Column(CardPad) {
             GlassEqualizer(
@@ -346,5 +348,28 @@ private fun ValueText(text: String) {
         text,
         style = type.body.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
         color = colors.ivory,
+    )
+}
+
+/**
+ * "EQ just for <the car>": the playing output gets its own EQ and preamp,
+ * switched in whenever it plays; everything else shares the main one.
+ */
+@Composable
+private fun DeviceEqRow() {
+    val eq = DeviceEq.state
+    val device = eq.current ?: return
+    val own = eq.hasOwn(device)
+    val others = eq.names.filterKeys { it != device.id }.values.sorted()
+    SheetRow(
+        icon = Icons.Filled.Speaker,
+        title = tr(R.string.eq_for_device, device.name),
+        subtitle = when {
+            own -> tr(R.string.eq_for_device_on, device.name)
+            others.isNotEmpty() -> tr(R.string.eq_for_device_others, others.joinToString(", "))
+            else -> tr(R.string.eq_for_device_hint)
+        },
+        onClick = { DeviceEq.setOwn(!own) },
+        trailing = { GlassSwitch(own, label = tr(R.string.eq_for_device, device.name)) { DeviceEq.setOwn(it) } },
     )
 }

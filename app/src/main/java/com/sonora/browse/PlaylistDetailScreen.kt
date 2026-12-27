@@ -373,7 +373,7 @@ fun PlaylistDetailScreen(
 
 /** 2x2 cover mosaic of the first distinct albums; one cover if fewer. */
 @Composable
-private fun Mosaic(
+internal fun Mosaic(
     songs: List<LikedEntry>,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(16.dp),

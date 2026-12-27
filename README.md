@@ -62,7 +62,7 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 
 <img src="art/readme/row-library.jpg" alt="Library search showing TOOL's albums, the tool playlist with a record sliding out of its cover, and Home in the light theme">
 
-- **The library** has songs, albums, artists and playlists, with sorting and a fast scroller. Wherever the playing song shows up in a list, a record turns on its cover.
+- **The library** has songs, albums, artists, playlists and folders, with sorting and a fast scroller. Folders follow the phone's own folders, handy when tags are a mess, and play everything inside them as one queue. Wherever the playing song shows up in a list, a record turns on its cover.
 - **Playlists** keep your order, take a description and can be shuffled or played whole.
 - **The home-screen widget** shows the cover with the record slid out (further while it plays), the song, and play and skip buttons. With nothing loaded it shows the last session, and Play carries on from there.
 - **Back up and restore** puts likes, playlists, history, listening stats and settings in one file. Songs are matched again by their tags, so a backup still works after a rescan or on a new phone.
@@ -177,6 +177,7 @@ Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
 - M34 — Crossfade keeps playing: only the audible player holds audio focus, so calls and directions are handled and the fade is never cut. (done)
 - M35 — Driving mode: glanceable screen with huge controls and swipe-to-skip. (done)
 - M36 — Home-screen widget with the sliding record, live play state and resume. (done)
+- M37 — Folders tab: browse the phone's folders and play or shuffle a whole folder. (done)
 
 </details>
 

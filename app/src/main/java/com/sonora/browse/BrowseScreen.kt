@@ -1,5 +1,13 @@
 package com.sonora.browse
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.sonora.data.PlaylistFiles
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.Folder
@@ -126,6 +134,12 @@ private enum class LibraryPane(val label: String) {
 
 private val TileShape = RoundedCornerShape(18.dp)
 
+/** What the file picker offers for playlists; file managers label .m3u files in several ways. */
+private val M3U_TYPES = arrayOf(
+    "audio/x-mpegurl", "audio/mpegurl", "application/x-mpegurl", "application/vnd.apple.mpegurl",
+    "text/plain", "application/octet-stream",
+)
+
 /**
  * Library tab: search on top, then Songs / Albums / Artists /
  * Playlists. Each pane has one quiet toolbar line (count + sort) so
@@ -162,6 +176,20 @@ fun BrowseScreen(
     var pane by rememberSaveable { mutableStateOf(LibraryPane.TRACKS) }
     var naming by rememberSaveable { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<LikedEntry?>(null) }
+    val context = LocalContext.current
+    val importScope = rememberCoroutineScope()
+    val importPlaylist = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importScope.launch {
+            val result = runCatching { PlaylistFiles.import(context, uri, albums) }.getOrNull()
+            val message = if (result == null) {
+                "None of the songs in that file are on this phone"
+            } else {
+                "Added ${result.matched} of ${result.lines} songs as \"${result.playlist.name}\""
+            }
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+            result?.let { onOpenPlaylist(it.playlist.id) }
+        }
+    }
     // While a query is typed the tabs gain "Top" (null): grouped results
     // across the library. Picking a tab narrows to that pane.
     var searchPane by rememberSaveable { mutableStateOf<LibraryPane?>(null) }
@@ -449,6 +477,13 @@ fun BrowseScreen(
                                 item(key = "new") {
                                     NewPlaylistRow(onClick = { naming = true })
                                 }
+                                if (!demo) {
+                                    item(key = "import") {
+                                        ActionRow(Icons.Filled.FileOpen, "Import a playlist file") {
+                                            importPlaylist.launch(M3U_TYPES)
+                                        }
+                                    }
+                                }
                                 if (playlists.isEmpty()) {
                                     item(key = "empty") {
                                         EmptyState(
@@ -666,7 +701,10 @@ private fun NoMatches(query: String, emptyMessage: String) {
 }
 
 @Composable
-private fun NewPlaylistRow(onClick: () -> Unit) {
+private fun NewPlaylistRow(onClick: () -> Unit) = ActionRow(Icons.Filled.Add, "New playlist", onClick)
+
+@Composable
+private fun ActionRow(icon: ImageVector, label: String, onClick: () -> Unit) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     Row(
@@ -674,7 +712,7 @@ private fun NewPlaylistRow(onClick: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = "New playlist", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -685,10 +723,10 @@ private fun NewPlaylistRow(onClick: () -> Unit) {
                 .background(colors.content.copy(alpha = 0.08f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null, tint = colors.ivory, modifier = Modifier.size(24.dp))
+            Icon(icon, contentDescription = null, tint = colors.ivory, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(14.dp))
-        Text("New playlist", style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.ivory)
+        Text(label, style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.ivory)
     }
 }
 

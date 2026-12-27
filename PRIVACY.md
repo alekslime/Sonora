@@ -2,8 +2,9 @@
 
 *Last updated: 27 December 2026*
 
-Spindle is an offline music player. It has no account, no ads, no analytics
-and no internet permission, so it cannot send anything anywhere.
+Spindle is an offline music player. It has no account, no ads and no
+analytics. The only thing it does online is look up lyrics, and you can turn
+that off.
 
 ## What Spindle reads
 
@@ -24,11 +25,22 @@ If Spindle crashes, it writes a crash report to its private storage. The
 report holds the app version, the phone model, the Android version and the
 error. It never leaves the phone unless you share it yourself from Settings.
 
+## Lyrics lookup
+
+When "Find lyrics online" is on (it is unless you turn it off in Settings),
+Spindle asks LRCLIB (lrclib.net), a free public lyrics database, for the
+lyrics of songs in your library. For each song it sends the artist, title,
+album and length, and nothing else: no account, no identifier, no list of
+your library. It asks for the song you are playing and the next ones on any
+connection, and for the rest of your library slowly, on Wi-Fi only. As with
+any website, LRCLIB can see your IP address. The lyrics it finds are saved in
+Spindle's private storage. Turning the setting off stops all lookups.
+
 ## What leaves your phone
 
-Only what you send yourself, through Android's share sheet: a backup file, a
-playlist file, a shared song, a picture of your year or a crash report. Where
-it goes is up to you.
+The lyrics lookups above, and what you send yourself through Android's share
+sheet: a backup file, a playlist file, a shared song, a picture of your year
+or a crash report. Where those go is up to you.
 
 ## Android Auto, widgets and voice
 
@@ -40,7 +52,8 @@ itself.
 
 ## Children
 
-Spindle collects nothing from anyone, children included.
+Spindle collects nothing from anyone, children included. The lyrics lookup
+sends only song details, never anything about the person listening.
 
 ## Changes and contact
 

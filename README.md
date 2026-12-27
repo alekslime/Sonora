@@ -6,11 +6,11 @@
 
 **An offline music player for Android, pressed like a record.**
 
-<sub>Your files. Your covers. No accounts, no network, no tracking.</sub>
+<sub>Your files. Your covers. No accounts, no tracking. The only thing that goes online is a lyrics lookup you can turn off.</sub>
 
 <br>
 
-![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white) ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) ![Media3](https://img.shields.io/badge/Media3%20ExoPlayer-141414?style=flat-square) ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white) ![Offline](https://img.shields.io/badge/offline-always-E4572E?style=flat-square)
+![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white) ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white) ![Media3](https://img.shields.io/badge/Media3%20ExoPlayer-141414?style=flat-square) ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white) ![Offline](https://img.shields.io/badge/offline-first-E4572E?style=flat-square)
 
 <br>
 
@@ -48,7 +48,7 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 - **The visualizer** draws from the decoded audio itself, in sync with playback. It has several shows, including waves, radial bars, a scope and a particle storm; swipe to change.
 - **Shuffle** plays every song once before any repeats and keeps the same artist apart. Liked songs come up a little sooner, and Previous goes back to the song you actually heard. Shuffle by album plays whole albums in a random order; pick it from the shuffle toggle in the player's options.
 - **The live queue** takes Play next and Add to queue from any song. Drag rows to reorder and swipe left to remove, all without interrupting the song that is playing.
-- **Lyrics** come from `.lrc` files in a folder you pick, or from tags embedded in MP3, FLAC, Ogg/Opus and M4A files. Synced lyrics highlight in time; tap a line to jump there.
+- **Lyrics** come from `.lrc` files in a folder you pick, from tags embedded in MP3, FLAC, Ogg/Opus and M4A files, or are found automatically on [LRCLIB](https://lrclib.net) in the background: the playing song and the next ones on any connection, the rest of the library slowly on Wi-Fi. Every answer is kept on the phone, including "none found" (asked again after two weeks) and "instrumental", and the lyrics page says which it is. Synced lyrics highlight in time; tap a line to jump there. Settings → Find lyrics online turns it off.
 
 ## Side B · Browse
 
@@ -103,7 +103,7 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 | **Artwork** | Sized, cached covers; colours picked from the art; backdrops pre-blurred off the main thread |
 | **Audio** | Custom EQ and preamp chain, ReplayGain parsing (ID3, Vorbis comments, M4A), crossfade engine |
 | **Your data** | Backups as one JSON file with songs matched by tags; crash reports kept on the device |
-| **Privacy** | The app declares no internet permission, so nothing can leave the device |
+| **Privacy** | The only network use is the lyrics lookup (artist, title, album and length to LRCLIB), and Settings turns it off |
 
 <br>
 

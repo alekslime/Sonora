@@ -63,6 +63,10 @@ object ListeningStats {
     var dayPlays by mutableStateOf<Map<String, Int>>(emptyMap())
         private set
 
+    /** Real time heard per song key ([ListenTracker]), capped like [trackPlays]. */
+    var trackMs by mutableStateOf<Map<String, Long>>(emptyMap())
+        private set
+
     /** Counters per calendar year, newest [MAX_YEARS] kept. Started with the year in music. */
     var years by mutableStateOf<Map<Int, YearCounts>>(emptyMap())
         private set
@@ -114,18 +118,39 @@ object ListeningStats {
         return out.asReversed()
     }
 
+    fun replaceTrackMs(times: Map<String, Long>) {
+        trackMs = capMs(times.filterValues { it > 0L })
+    }
+
     fun reset() {
         totalPlays = 0
         totalMs = 0L
+        trackMs = emptyMap()
         artistPlays = emptyMap()
         trackPlays = emptyMap()
         dayPlays = emptyMap()
         years = emptyMap()
     }
 
+    /** One play plus a song's full length: the demo clock, and tests. */
     fun record(artist: String, key: String, durationMs: Long) {
+        recordPlay(artist, key)
+        addListening(key, durationMs)
+    }
+
+    /** Real time heard, from [ListenTracker]: lifetime, this year and this song. */
+    fun addListening(key: String, ms: Long) {
+        if (ms <= 0L) return
+        totalMs += ms
+        trackMs = capMs(trackMs + (key to (trackMs[key] ?: 0L) + ms))
+        val year = java.time.LocalDate.now().year
+        val y = years[year] ?: YearCounts()
+        replaceYears(years + (year to y.copy(ms = y.ms + ms)))
+    }
+
+    /** A song that was really heard ([ListenTracker] decides when). */
+    fun recordPlay(artist: String, key: String) {
         totalPlays += 1
-        totalMs += durationMs.coerceAtLeast(0L)
         val today = dayKey()
         dayPlays = cap(dayPlays + (today to (dayPlays[today] ?: 0) + 1), MAX_DAYS)
         artistPlays = cap(artistPlays + (artist to (artistPlays[artist] ?: 0) + 1), MAX_ARTISTS)
@@ -136,7 +161,7 @@ object ListeningStats {
             years + (
                 year to YearCounts(
                     plays = y.plays + 1,
-                    ms = y.ms + durationMs.coerceAtLeast(0L),
+                    ms = y.ms,
                     artists = cap(y.artists + (artist to (y.artists[artist] ?: 0) + 1), MAX_YEAR_ARTISTS),
                     tracks = cap(y.tracks + (key to (y.tracks[key] ?: 0) + 1), MAX_YEAR_TRACKS),
                 )
@@ -201,12 +226,50 @@ object ListeningStats {
         return "${minutes / 60}h ${minutes % 60}m"
     }
 
+    /** Per-song time: "45s" under a minute, else like [formatDuration]. */
+    fun formatListen(ms: Long): String =
+        if (ms in 0L until 60_000L) "${ms / 1000L}s" else formatDuration(ms)
+
     private fun cap(counts: Map<String, Int>, max: Int): Map<String, Int> {
         if (counts.size <= max) return counts
         return counts.entries
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
             .take(max)
             .associate { it.key to it.value }
+    }
+
+    private fun capMs(times: Map<String, Long>): Map<String, Long> {
+        if (times.size <= MAX_TRACKS) return times
+        return times.entries
+            .sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
+            .take(MAX_TRACKS)
+            .associate { it.key to it.value }
+    }
+
+    /** Songs by real time heard, most first. */
+    fun topByTime(count: Int): List<Pair<String, Long>> = trackMs.entries
+        .sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
+        .take(count)
+        .map { it.key to it.value }
+
+    /** Per-song time in its own store encoding, so older versions still read the rest. */
+    fun encodeTrackMs(times: Map<String, Long> = trackMs): String =
+        times.entries.joinToString("\n") { (key, ms) -> "${scrub(key)}$FIELD$ms" }
+
+    /** Empty when blank; null when malformed. */
+    fun decodeTrackMs(raw: String?): Map<String, Long>? {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return try {
+            raw.split("\n").filter { it.isNotBlank() }.associate { line ->
+                val f = line.split(FIELD)
+                if (f.size != 2) return null
+                val ms = f[1].toLong()
+                if (ms < 0L) return null
+                f[0] to ms
+            }
+        } catch (_: NumberFormatException) {
+            null
+        }
     }
 
     private const val FIELD = '\u001F'

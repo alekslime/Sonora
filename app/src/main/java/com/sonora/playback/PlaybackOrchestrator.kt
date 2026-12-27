@@ -102,11 +102,13 @@ object PlaybackOrchestrator {
             launch {
                 PlaybackHub.positionMs.collect {
                     fresh.syncPlayback(it, PlaybackHub.isPlaying.value)
+                    listens.tick()
                 }
             }
             launch {
                 PlaybackHub.isPlaying.collect {
                     fresh.syncPlayback(PlaybackHub.positionMs.value, it)
+                    listens.setPlaying(it)
                 }
             }
             launch { PlaybackHub.audioSessionId.collect { fresh.audioSessionId = it } }
@@ -116,12 +118,23 @@ object PlaybackOrchestrator {
         }
     }
 
-    /** History and listening stats, for every song that starts. */
+    /**
+     * Real listening: time counts only while audio plays, and a song
+     * counts as played once it has really been heard ([ListenTracker]).
+     */
+    private val listens = com.sonora.nowplaying.ListenTracker(
+        clock = { android.os.SystemClock.elapsedRealtime() },
+        onListen = { _, key, ms -> ListeningStats.addListening(key, ms) },
+        onPlay = { artist, key -> ListeningStats.recordPlay(artist, key) },
+    )
+
+    /** History for every song that starts; stats once it is heard. */
     private fun recordPlay(live: NowPlayingState) {
         val key = LikedStore.keyFor(live.album, live.trackIndex)
         PlayHistory.record(key)
         val artist = LikedStore.resolveOrdered(listOf(key), LibraryHolder.albums ?: emptyList())
             .firstOrNull()?.album?.artist ?: live.album.artist
-        ListeningStats.record(artist, key, live.track.durationMs)
+        listens.start(key, artist, live.track.durationMs)
+        listens.setPlaying(PlaybackHub.isPlaying.value)
     }
 }

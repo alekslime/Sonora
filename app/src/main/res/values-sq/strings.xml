@@ -539,4 +539,24 @@
     </plurals>
     <string name="resume_from">Vazhdo nga kënga %1$d, %2$s</string>
     <string name="resume_forget">Harroje këtë pikë</string>
+    <string name="tidy_library">Rregullo bibliotekën</string>
+    <string name="tidy_up_row_hint">Emra artistësh, tituj videosh, dublikata</string>
+    <string name="tidy_up_hint">Rregullimet ruhen brenda Spindle dhe mund të zhbëhen te Ndrysho detajet. Skedarët e tu nuk ndryshohen kurrë.</string>
+    <string name="tidy_checking">Po kontrollohet biblioteka…</string>
+    <string name="tidy_all_good">Gjithçka në rregull. Asgjë për të rregulluar.</string>
+    <string name="tidy_spellings">Një artist, disa shkrime</string>
+    <string name="tidy_spellings_row">Shkruar edhe %1$s · %2$d këngë</string>
+    <string name="tidy_merge">Bashko</string>
+    <string name="tidy_video_titles">Tituj nga faqe videosh</string>
+    <string name="tidy_video_hint">Heq “(Official Video)” dhe ndan “Artisti - Titulli”</string>
+    <string name="tidy_clean_all">Pastroji të gjitha</string>
+    <string name="tidy_duplicates_hint">E njëjta këngë në më shumë se një skedar. Spindle nuk fshin kurrë skedarë; hiqi kopjet me menaxherin e skedarëve.</string>
+    <plurals name="tidy_video_count">
+        <item quantity="one">%d këngë për t’u pastruar</item>
+        <item quantity="other">%d këngë për t’u pastruar</item>
+    </plurals>
+    <plurals name="tidy_duplicates">
+        <item quantity="one">%d këngë në disa skedarë</item>
+        <item quantity="other">%d këngë në disa skedarë</item>
+    </plurals>
 </resources>

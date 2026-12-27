@@ -561,4 +561,26 @@
     </plurals>
     <string name="resume_from">Seguir desde la canción %1$d, %2$s</string>
     <string name="resume_forget">Olvidar este punto</string>
+    <string name="tidy_library">Ordenar la biblioteca</string>
+    <string name="tidy_up_row_hint">Nombres de artista, títulos de vídeo, duplicados</string>
+    <string name="tidy_up_hint">Los arreglos se guardan en Spindle y se pueden deshacer en Editar detalles. Tus archivos nunca se modifican.</string>
+    <string name="tidy_checking">Revisando tu biblioteca…</string>
+    <string name="tidy_all_good">Todo en orden. Nada que arreglar.</string>
+    <string name="tidy_spellings">Un artista, varias grafías</string>
+    <string name="tidy_spellings_row">También escrito %1$s · %2$d canciones</string>
+    <string name="tidy_merge">Unir</string>
+    <string name="tidy_video_titles">Títulos de sitios de vídeo</string>
+    <string name="tidy_video_hint">Quita «(Official Video)» y separa «Artista - Título»</string>
+    <string name="tidy_clean_all">Limpiar todo</string>
+    <string name="tidy_duplicates_hint">La misma canción en más de un archivo. Spindle nunca borra archivos; elimina las copias en tu gestor de archivos.</string>
+    <plurals name="tidy_video_count">
+        <item quantity="one">%d canción por limpiar</item>
+        <item quantity="many">%d canciones por limpiar</item>
+        <item quantity="other">%d canciones por limpiar</item>
+    </plurals>
+    <plurals name="tidy_duplicates">
+        <item quantity="one">%d canción en varios archivos</item>
+        <item quantity="many">%d canciones en varios archivos</item>
+        <item quantity="other">%d canciones en varios archivos</item>
+    </plurals>
 </resources>

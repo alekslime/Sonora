@@ -541,4 +541,24 @@
     </plurals>
     <string name="resume_from">Carry on from song %1$d, %2$s</string>
     <string name="resume_forget">Forget this spot</string>
+    <string name="tidy_library">Tidy up library</string>
+    <string name="tidy_up_row_hint">Artist spellings, video titles, duplicates</string>
+    <string name="tidy_up_hint">Fixes are kept inside Spindle and can be undone in Edit details. Your files are never changed.</string>
+    <string name="tidy_checking">Looking through your library…</string>
+    <string name="tidy_all_good">All tidy. Nothing to fix.</string>
+    <string name="tidy_spellings">One artist, several spellings</string>
+    <string name="tidy_spellings_row">Also written %1$s · %2$d songs</string>
+    <string name="tidy_merge">Merge</string>
+    <string name="tidy_video_titles">Video-site titles</string>
+    <string name="tidy_video_hint">Drops “(Official Video)” and splits “Artist - Title”</string>
+    <string name="tidy_clean_all">Clean all</string>
+    <string name="tidy_duplicates_hint">The same song in more than one file. Spindle never deletes files; remove the extra copies in your file manager.</string>
+    <plurals name="tidy_video_count">
+        <item quantity="one">%d song to clean up</item>
+        <item quantity="other">%d songs to clean up</item>
+    </plurals>
+    <plurals name="tidy_duplicates">
+        <item quantity="one">%d song in several files</item>
+        <item quantity="other">%d songs in several files</item>
+    </plurals>
 </resources>

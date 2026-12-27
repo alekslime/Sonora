@@ -426,6 +426,7 @@ fun SonoraApp() {
         var yearOpen by rememberSaveable { mutableStateOf(false) }
         var settingsOpen by rememberSaveable { mutableStateOf(false) }
         var sleepOpen by rememberSaveable { mutableStateOf(false) }
+        var tidyOpen by rememberSaveable { mutableStateOf(false) }
         // Seeded from the orchestrator: backing out of the app finishes
         // the activity but the service keeps playing, and the reopened
         // UI must pick that session back up (it used to show "Continue
@@ -1120,7 +1121,11 @@ fun SonoraApp() {
                                 }
                             },
                             albums = if (isDemo) null else libraryAlbums,
+                            onOpenTidy = { tidyOpen = true },
                         )
+                    }
+                    if (tidyOpen && !isDemo) {
+                        com.sonora.settings.TidyUpSheet(libraryAlbums, onDismiss = { tidyOpen = false })
                     }
                     if (sleepOpen) {
                         AppSleepSheet(onDismiss = { sleepOpen = false })

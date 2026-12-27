@@ -539,4 +539,24 @@
     </plurals>
     <string name="resume_from">Weiter ab Song %1$d, %2$s</string>
     <string name="resume_forget">Diese Stelle vergessen</string>
+    <string name="tidy_library">Mediathek aufräumen</string>
+    <string name="tidy_up_row_hint">Schreibweisen, Videotitel, Duplikate</string>
+    <string name="tidy_up_hint">Korrekturen bleiben in Spindle und lassen sich unter „Details bearbeiten“ rückgängig machen. Deine Dateien werden nie verändert.</string>
+    <string name="tidy_checking">Mediathek wird durchsucht …</string>
+    <string name="tidy_all_good">Alles ordentlich. Nichts zu tun.</string>
+    <string name="tidy_spellings">Ein Künstler, mehrere Schreibweisen</string>
+    <string name="tidy_spellings_row">Auch geschrieben %1$s · %2$d Songs</string>
+    <string name="tidy_merge">Vereinen</string>
+    <string name="tidy_video_titles">Titel von Videoseiten</string>
+    <string name="tidy_video_hint">Entfernt „(Official Video)“ und trennt „Künstler - Titel“</string>
+    <string name="tidy_clean_all">Alle bereinigen</string>
+    <string name="tidy_duplicates_hint">Derselbe Song in mehreren Dateien. Spindle löscht nie Dateien; entferne die Kopien im Dateimanager.</string>
+    <plurals name="tidy_video_count">
+        <item quantity="one">%d Song zu bereinigen</item>
+        <item quantity="other">%d Songs zu bereinigen</item>
+    </plurals>
+    <plurals name="tidy_duplicates">
+        <item quantity="one">%d Song in mehreren Dateien</item>
+        <item quantity="other">%d Songs in mehreren Dateien</item>
+    </plurals>
 </resources>

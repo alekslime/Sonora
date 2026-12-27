@@ -48,6 +48,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Animation
@@ -97,6 +98,7 @@ fun SettingsSheet(
     onRescan: (() -> Unit)?,
     onOpenDriving: () -> Unit = {},
     albums: List<Album>? = null,
+    onOpenTidy: () -> Unit = {},
 ) {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
@@ -236,6 +238,17 @@ fun SettingsSheet(
                         onClick = {
                             onDismiss()
                             onRescan()
+                        },
+                        trailing = { Chevron() },
+                    )
+                    SheetDivider()
+                    SheetRow(
+                        icon = Icons.Filled.AutoFixHigh,
+                        title = tr(R.string.tidy_library),
+                        subtitle = tr(R.string.tidy_up_row_hint),
+                        onClick = {
+                            onDismiss()
+                            onOpenTidy()
                         },
                         trailing = { Chevron() },
                     )

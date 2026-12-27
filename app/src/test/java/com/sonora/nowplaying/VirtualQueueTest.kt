@@ -148,4 +148,30 @@ class VirtualQueueTest {
         // Out-of-range position: keep the queue cover.
         assertEquals(queue, queueArtAlbum(queue, 9, library))
     }
+
+    @Test
+    fun folderQueuesRebuildAfterARestart() {
+        val inFolders = listOf(
+            Album(
+                id = "f1", title = "Lateralus", artist = "TOOL", year = 2001, label = "L",
+                tracks = listOf(
+                    Track(1, "Parabola", 1L, uri = "content://f/1", folder = "Music/Metal/Tool"),
+                    Track(2, "Schism", 1L, uri = "content://f/2", folder = "Music/Metal/Tool"),
+                ),
+                artSeed = 1L,
+            ),
+            Album(
+                id = "f2", title = "Mars", artist = "Gojira", year = 2005, label = "L",
+                tracks = listOf(Track(1, "Backbone", 1L, uri = "content://f/3", folder = "Music/Metal/Gojira")),
+                artSeed = 2L,
+            ),
+        )
+        val tool = rebuildQueue(QueueIds.folder("Music/Metal/Tool"), inFolders, emptySet(), emptyList())!!
+        assertEquals("Tool", tool.title)
+        assertEquals(listOf("Parabola", "Schism"), tool.tracks.map { it.title })
+        val metal = rebuildQueue(QueueIds.folder("Music/Metal"), inFolders, emptySet(), emptyList())!!
+        assertEquals("Music / Metal", metal.title)
+        assertEquals(3, metal.tracks.size)
+        assertNull(rebuildQueue(QueueIds.folder("Pictures"), inFolders, emptySet(), emptyList()))
+    }
 }

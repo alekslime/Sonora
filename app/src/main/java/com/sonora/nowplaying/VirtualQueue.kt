@@ -24,6 +24,8 @@ object QueueIds {
 
     fun artist(name: String) = "queue/artist/${slugArtist(name)}"
 
+    fun folder(path: String) = "queue/folder/" + java.net.URLEncoder.encode(path, "UTF-8")
+
     fun isQueue(id: String) = id.startsWith("queue/")
 }
 
@@ -99,6 +101,9 @@ object QueueSpecs {
 
     fun artist(name: String, count: Int) =
         QueueSpec(QueueIds.artist(name), name, if (count == 1) "1 song" else "$count songs")
+
+    fun folder(path: String, name: String, count: Int) =
+        QueueSpec(QueueIds.folder(path), name, if (count == 1) "1 song" else "$count songs")
 }
 
 /**
@@ -165,6 +170,14 @@ fun rebuildQueue(
             else buildQueueAlbum(
                 QueueSpecs.playlist(pid, playlist.name, songs.size), songs,
             )
+        }
+        id.startsWith("queue/folder/") -> {
+            val path = java.net.URLDecoder.decode(id.removePrefix("queue/folder/"), "UTF-8")
+            val node = com.sonora.data.FolderTree.find(com.sonora.data.FolderTree.build(albums), path)
+                ?.takeIf { it.path == path } ?: return null
+            val songs = node.allSongs
+            if (songs.isEmpty()) null
+            else buildQueueAlbum(QueueSpecs.folder(path, node.name, songs.size), songs)
         }
         id.startsWith("queue/artist/") -> {
             val name = unslugArtist(id.removePrefix("queue/artist/"))

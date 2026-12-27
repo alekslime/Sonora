@@ -39,7 +39,7 @@ object BackupManager {
      * that cannot move to another install).
      */
     private val NOT_SETTINGS = setOf(
-        "playback_snapshot", "liked_tracks", "play_history", "playlists", "listening_stats", "lyrics_dir", "stats_years",
+        "playback_snapshot", "liked_tracks", "play_history", "playlists", "listening_stats", "lyrics_dir", "stats_years", "tag_edits",
     )
 
     fun suggestedName(): String =
@@ -52,7 +52,7 @@ object BackupManager {
         val playlists = PlaylistsStore.lists
         val stats = ListeningStats.encode()
         val referenced = liked + history + playlists.flatMap { it.keys } + ListeningStats.trackPlays.keys +
-            ListeningStats.years.values.flatMap { it.tracks.keys }
+            ListeningStats.years.values.flatMap { it.tracks.keys } + TagEditStore.edits.keys
         val prefs = context.sonoraDataStore.data.first()
         val settings = prefs.asMap()
             .filterKeys { it.name !in NOT_SETTINGS }
@@ -67,6 +67,7 @@ object BackupManager {
             playlists = playlists,
             stats = stats,
             years = ListeningStats.encodeYears(),
+            edits = TagEdits.encode(TagEditStore.edits),
             settings = settings,
         )
         val text = BackupCodec.encode(data)
@@ -117,6 +118,11 @@ object BackupManager {
                 }
             }
             ListeningStats.replaceYears(merged)
+        }
+        TagEdits.decode(data.edits).takeIf { it.isNotEmpty() }?.let { incoming ->
+            // Edits made on this phone win over the backup's.
+            val mapped = incoming.mapKeys { (k, _) -> map(k) }
+            TagEditStore.restore(mapped + TagEditStore.edits)
         }
 
         if (data.settings.isNotEmpty()) {

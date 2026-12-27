@@ -1,5 +1,12 @@
 package com.sonora.data
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+
 /** A correction to a song's details; null fields keep what the file says. */
 data class TagEdit(val title: String? = null, val artist: String? = null, val album: String? = null) {
     val isEmpty: Boolean get() = title == null && artist == null && album == null
@@ -91,5 +98,31 @@ object TagCleanup {
         a = a.replace(Regex("(?<=\\p{L})VEVO$"), "")
         a = a.replace(Regex("\\s+official$", RegexOption.IGNORE_CASE), "")
         return a.trim()
+    }
+}
+
+/** The edits in force, shared by the scanner and the edit sheet. */
+object TagEditStore {
+    var edits by mutableStateOf<Map<String, TagEdit>>(emptyMap())
+        private set
+
+    private val _changed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /** Fires after an edit, so the library is scanned again with it. */
+    val changed: SharedFlow<Unit> = _changed.asSharedFlow()
+
+    fun replace(all: Map<String, TagEdit>) {
+        edits = all
+    }
+
+    /** Replaces everything (a restore) and scans again. */
+    fun restore(all: Map<String, TagEdit>) {
+        edits = all
+        _changed.tryEmit(Unit)
+    }
+
+    /** Sets (or with an empty edit, removes) the edit for the song at [uri]. */
+    fun set(uri: String, edit: TagEdit) {
+        edits = if (edit.isEmpty) edits - uri else edits + (uri to edit)
+        _changed.tryEmit(Unit)
     }
 }

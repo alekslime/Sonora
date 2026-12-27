@@ -30,6 +30,9 @@ object StoreBoot {
             // Playback started with no screen open (the car) sends these
             // to the service: defaults here would wipe the user's EQ.
             com.sonora.studio.AudioStudioStore.replace(SonoraPrefs.loadStudio(app))
+            if (com.sonora.data.TagEditStore.edits.isEmpty()) {
+                com.sonora.data.TagEditStore.replace(SonoraPrefs.loadTagEdits(app))
+            }
             LikedStore.replace(SonoraPrefs.loadLiked(app))
             PlayHistory.replace(SonoraPrefs.loadHistory(app))
             PlaylistsStore.replace(SonoraPrefs.loadPlaylists(app))
@@ -43,6 +46,7 @@ object StoreBoot {
             scope.launch { snapshotFlow { PlayHistory.entries }.drop(1).collect { SonoraPrefs.saveHistory(app, it) } }
             scope.launch { snapshotFlow { PlaylistsStore.lists }.drop(1).collect { SonoraPrefs.savePlaylists(app, it) } }
             scope.launch { snapshotFlow { ListeningStats.totalPlays }.drop(1).collect { SonoraPrefs.saveStats(app) } }
+            scope.launch { snapshotFlow { com.sonora.data.TagEditStore.edits }.drop(1).collect { SonoraPrefs.saveTagEdits(app, it) } }
         }
     }
 }

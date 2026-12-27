@@ -350,7 +350,10 @@ fun SonoraApp() {
             // library scan then runs in parallel with the other prefs
             // instead of waiting for all of them.
             ThemeStore.replace(SonoraPrefs.loadTheme(appContext))
+            // Song detail edits shape the scan, so they come first.
+            com.sonora.data.TagEditStore.replace(SonoraPrefs.loadTagEdits(appContext))
             launch { refreshLibrary() }
+            launch { com.sonora.data.TagEditStore.changed.collect { rescan() } }
             AudioStudioStore.replace(SonoraPrefs.loadStudio(appContext))
             GestureConfigStore.replace(SonoraPrefs.loadGestures(appContext))
             launch { com.sonora.nowplaying.LyricsStore.init(appContext) }

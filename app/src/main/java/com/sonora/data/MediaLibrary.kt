@@ -92,7 +92,7 @@ object MediaLibrary {
     suspend fun scanLibrary(contentResolver: ContentResolver): List<Album> {
         return withContext(Dispatchers.IO) {
             try {
-                groupIntoAlbums(readRows(contentResolver))
+                groupIntoAlbums(TagEdits.apply(readRows(contentResolver), TagEditStore.edits))
             } catch (_: Exception) {
                 emptyList()
             }

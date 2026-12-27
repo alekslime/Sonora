@@ -43,6 +43,7 @@ object SonoraPrefs {
     private val HISTORY = stringPreferencesKey("play_history")
     private val PLAYLISTS = stringPreferencesKey("playlists")
     private val YEARS = stringPreferencesKey("stats_years")
+    private val TAG_EDITS = stringPreferencesKey("tag_edits")
     private val STATS = stringPreferencesKey("listening_stats")
     private val THEME = stringPreferencesKey("theme_mode")
     private val LYRICS_DIR = stringPreferencesKey("lyrics_dir")
@@ -160,6 +161,14 @@ object SonoraPrefs {
             prefs[STATS] = com.sonora.nowplaying.ListeningStats.encode()
             prefs[YEARS] = com.sonora.nowplaying.ListeningStats.encodeYears()
         }
+    }
+
+    /** Song detail edits ([TagEdits]); reads degrade to none. */
+    suspend fun loadTagEdits(context: Context): Map<String, TagEdit> =
+        TagEdits.decode(context.sonoraDataStore.data.first()[TAG_EDITS])
+
+    suspend fun saveTagEdits(context: Context, edits: Map<String, TagEdit>) {
+        context.sonoraDataStore.edit { prefs -> prefs[TAG_EDITS] = TagEdits.encode(edits) }
     }
 
     /** Per-year counters for the year in music. Reads degrade to none. */

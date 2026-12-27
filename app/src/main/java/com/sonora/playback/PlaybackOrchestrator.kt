@@ -97,6 +97,10 @@ object PlaybackOrchestrator {
     }
 
     private fun activate(fresh: NowPlayingState) {
+        // Leaving an album part-way keeps the spot for its page.
+        state?.takeIf { it.album.id != fresh.album.id }?.let { old ->
+            com.sonora.nowplaying.AlbumResume.leave(old.album, old.trackIndex, old.positionMs)
+        }
         state?.engine = null
         state = fresh
         PlaybackHub.reset()

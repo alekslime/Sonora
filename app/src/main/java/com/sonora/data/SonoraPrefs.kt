@@ -47,6 +47,7 @@ object SonoraPrefs {
     private val YEARS = stringPreferencesKey("stats_years")
     private val TRACK_MS = stringPreferencesKey("stats_track_ms")
     private val BOOKMARKS = stringPreferencesKey("bookmarks")
+    private val ALBUM_RESUME = stringPreferencesKey("album_resume")
     private val DEVICE_EQ = stringPreferencesKey("device_eq")
     private val SMART = stringPreferencesKey("smart_playlists")
     private val TAG_EDITS = stringPreferencesKey("tag_edits")
@@ -200,6 +201,14 @@ object SonoraPrefs {
     }
 
     /** Bookmarks and favorite parts. Reads degrade to none. */
+    /** Where each album was left ([com.sonora.nowplaying.AlbumResume]). */
+    suspend fun loadAlbumResume(context: Context): Map<String, com.sonora.nowplaying.ResumePoint> =
+        com.sonora.nowplaying.AlbumResume.decode(context.sonoraDataStore.data.first()[ALBUM_RESUME])
+
+    suspend fun saveAlbumResume(context: Context, points: Map<String, com.sonora.nowplaying.ResumePoint>) {
+        context.sonoraDataStore.edit { prefs -> prefs[ALBUM_RESUME] = com.sonora.nowplaying.AlbumResume.encode(points) }
+    }
+
     suspend fun loadBookmarks(context: Context): List<com.sonora.nowplaying.Bookmark> =
         com.sonora.nowplaying.BookmarkStore.decode(context.sonoraDataStore.data.first()[BOOKMARKS])
 

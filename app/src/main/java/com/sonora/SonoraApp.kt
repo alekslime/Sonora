@@ -100,6 +100,7 @@ import com.sonora.data.Album
 import com.sonora.data.LibraryIndex
 import com.sonora.data.LibraryLists
 import com.sonora.data.MediaLibrary
+import com.sonora.data.LibraryHolder
 import com.sonora.data.MockLibrary
 import com.sonora.data.PlaybackSnapshot
 import com.sonora.data.SonoraPrefs
@@ -312,6 +313,7 @@ fun SonoraApp() {
             }
             library = LibraryState.Loading
             val albums = MediaLibrary.scanLibrary(appContext.contentResolver)
+            LibraryHolder.publish(albums)
             library = if (albums.isEmpty()) LibraryState.Empty else LibraryState.Ready(albums)
         }
 
@@ -329,6 +331,7 @@ fun SonoraApp() {
                 refreshing = true
                 try {
                     val albums = MediaLibrary.scanLibrary(appContext.contentResolver)
+                    LibraryHolder.publish(albums)
                     library = if (albums.isEmpty()) LibraryState.Empty else LibraryState.Ready(albums)
                 } finally {
                     refreshing = false
@@ -352,20 +355,11 @@ fun SonoraApp() {
             GestureConfigStore.replace(SonoraPrefs.loadGestures(appContext))
             launch { com.sonora.nowplaying.LyricsStore.init(appContext) }
             launch { com.sonora.nowplaying.SleepTimer.fadeOut = SonoraPrefs.loadSleepFade(appContext) }
-            LikedStore.replace(SonoraPrefs.loadLiked(appContext))
-            PlayHistory.replace(SonoraPrefs.loadHistory(appContext))
-            PlaylistsStore.replace(SonoraPrefs.loadPlaylists(appContext))
-            SonoraPrefs.loadStats(appContext)?.let {
-                ListeningStats.replace(it.plays, it.ms, it.artists, it.tracks, it.dayPlays)
-            }
+            com.sonora.nowplaying.StoreBoot.ensure(appContext)
             snapshot = SonoraPrefs.loadSnapshot(appContext)
             launch { snapshotFlow { AudioStudioStore.config }.collect { SonoraPrefs.saveStudio(appContext, it) } }
             launch { snapshotFlow { GestureConfigStore.config }.collect { SonoraPrefs.saveGestures(appContext, it) } }
-            launch { snapshotFlow { LikedStore.liked }.collect { SonoraPrefs.saveLiked(appContext, it) } }
-            launch { snapshotFlow { PlayHistory.entries }.collect { SonoraPrefs.saveHistory(appContext, it) } }
-            launch { snapshotFlow { PlaylistsStore.lists }.collect { SonoraPrefs.savePlaylists(appContext, it) } }
             launch { snapshotFlow { ThemeStore.mode }.collect { SonoraPrefs.saveTheme(appContext, it) } }
-            launch { snapshotFlow { ListeningStats.totalPlays }.collect { SonoraPrefs.saveStats(appContext) } }
         }
         LaunchedEffect(library) {
             if (library != LibraryState.Loading) AppStartup.ready = true

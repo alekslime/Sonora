@@ -1,0 +1,44 @@
+package com.sonora.nowplaying
+
+import android.content.Context
+import androidx.compose.runtime.snapshotFlow
+import com.sonora.data.SonoraPrefs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * Loads likes, history, playlists and stats once per process and keeps
+ * saving them, whoever starts first: the app's screen or the playback
+ * service (Android Auto can play with no screen open).
+ */
+object StoreBoot {
+    private val mutex = Mutex()
+    @Volatile
+    private var loaded = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    suspend fun ensure(context: Context) {
+        if (loaded) return
+        val app = context.applicationContext
+        mutex.withLock {
+            if (loaded) return
+            LikedStore.replace(SonoraPrefs.loadLiked(app))
+            PlayHistory.replace(SonoraPrefs.loadHistory(app))
+            PlaylistsStore.replace(SonoraPrefs.loadPlaylists(app))
+            SonoraPrefs.loadStats(app)?.let {
+                ListeningStats.replace(it.plays, it.ms, it.artists, it.tracks, it.dayPlays)
+            }
+            loaded = true
+            // Save on change; the first emission is what was just loaded.
+            scope.launch { snapshotFlow { LikedStore.liked }.drop(1).collect { SonoraPrefs.saveLiked(app, it) } }
+            scope.launch { snapshotFlow { PlayHistory.entries }.drop(1).collect { SonoraPrefs.saveHistory(app, it) } }
+            scope.launch { snapshotFlow { PlaylistsStore.lists }.drop(1).collect { SonoraPrefs.savePlaylists(app, it) } }
+            scope.launch { snapshotFlow { ListeningStats.totalPlays }.drop(1).collect { SonoraPrefs.saveStats(app) } }
+        }
+    }
+}

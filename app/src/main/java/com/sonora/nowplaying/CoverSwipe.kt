@@ -26,6 +26,8 @@ import com.sonora.theme.SonoraMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /** What a released cover drag should do. */
 enum class CoverSwipeOutcome { NEXT, PREV, RESTART, SETTLE }
@@ -106,10 +108,10 @@ fun rememberCoverSwipe(
     return Modifier
         .semantics {
             customActions = listOf(
-                CustomAccessibilityAction("Next track") {
+                CustomAccessibilityAction(tr(R.string.next_track)) {
                     if (canNextNow()) { onNextNow(); true } else false
                 },
-                CustomAccessibilityAction("Previous track") { onPrevNow(); true },
+                CustomAccessibilityAction(tr(R.string.previous_track)) { onPrevNow(); true },
             )
         }
         .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }

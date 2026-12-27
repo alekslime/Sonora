@@ -38,6 +38,8 @@ import com.sonora.playback.PlaybackHub
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.SonoraShapes
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /**
  * M3 Liquid settings content (hosted in a bottom sheet from Now Playing):
@@ -55,17 +57,17 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
             .padding(horizontal = 24.dp)
             .padding(bottom = 32.dp),
     ) {
-        Text("Visualizer", style = type.headline, color = colors.ivory)
+        Text(tr(R.string.visualizer), style = type.headline, color = colors.ivory)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Equations, palette and performance",
+            tr(R.string.visualizer_hint),
             style = type.caption,
             color = colors.ivoryDim,
         )
         Spacer(Modifier.height(16.dp))
         SignalReadout()
         Spacer(Modifier.height(16.dp))
-        Text("Equation", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
+        Text(tr(R.string.equation), style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         Spacer(Modifier.height(8.dp))
         VizMode.entries.chunked(2).forEach { row ->
             Row(
@@ -91,14 +93,14 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
                 .background(colors.charcoal)
                 .clickable(
                     role = Role.Switch,
-                    onClickLabel = if (config.autoCycle) "Turn auto-cycle off" else "Turn auto-cycle on",
+                    onClickLabel = if (config.autoCycle) tr(R.string.auto_cycle_off) else tr(R.string.auto_cycle_on),
                     onClick = { LiquidConfigStore.setAutoCycle(!config.autoCycle) },
                 )
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Auto-cycle equations",
+                tr(R.string.auto_cycle),
                 style = type.body,
                 color = colors.ivory,
                 modifier = Modifier.weight(1f),
@@ -106,7 +108,7 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
             GlassSwitch(config.autoCycle) { LiquidConfigStore.setAutoCycle(it) }
         }
         Spacer(Modifier.height(16.dp))
-        Text("Preset", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
+        Text(tr(R.string.preset), style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         Spacer(Modifier.height(8.dp))
         LiquidPreset.entries.chunked(2).forEach { row ->
             Row(
@@ -126,16 +128,16 @@ fun LiquidSettingsSheet(modifier: Modifier = Modifier) {
             Spacer(Modifier.height(10.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text("Intensity", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
+        Text(tr(R.string.intensity), style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         GlassSlider(
             value = config.intensity,
             onValueChange = { LiquidConfigStore.setIntensity(it) },
             range = 0f..1f,
-            description = "Intensity",
-            valueText = "${(config.intensity * 100).toInt()} percent",
+            description = tr(R.string.intensity),
+            valueText = tr(R.string.percent_x, (config.intensity * 100).toInt()),
         )
         Spacer(Modifier.height(6.dp))
-        Text("Quality", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
+        Text(tr(R.string.quality), style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         Spacer(Modifier.height(8.dp))
         GlassSegmented(
             options = LiquidQuality.entries,
@@ -165,7 +167,7 @@ private fun SignalReadout(modifier: Modifier = Modifier) {
         else -> "Idle" to colors.ivoryDim
     }
     Column(modifier.fillMaxWidth()) {
-        Text("Signal", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
+        Text(tr(R.string.signal), style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = colors.ivoryFaint)
         Spacer(Modifier.height(8.dp))
         Row(
             Modifier

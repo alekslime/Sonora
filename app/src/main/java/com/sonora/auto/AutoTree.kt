@@ -62,11 +62,14 @@ object AutoTree {
     fun playlistId(id: String) = PLAYLIST + enc(id)
     fun trackId(container: String, index: Int) = "$TRACK$index|$container"
 
+    /** The car's words: English here and in tests; the service plugs in translations. */
+    @Volatile var words: AutoWords = AutoWords.English
+
     fun root(): List<AutoNode> = listOf(
-        AutoNode(RECENT, "Recent", browsable = true),
-        AutoNode(ALBUMS, "Albums", browsable = true, grid = true),
-        AutoNode(ARTISTS, "Artists", browsable = true),
-        AutoNode(PLAYLISTS, "Playlists", browsable = true),
+        AutoNode(RECENT, words.recent, browsable = true),
+        AutoNode(ALBUMS, words.albums, browsable = true, grid = true),
+        AutoNode(ARTISTS, words.artists, browsable = true),
+        AutoNode(PLAYLISTS, words.playlists, browsable = true),
     )
 
     const val HINT = "hint"
@@ -75,11 +78,11 @@ object AutoTree {
     fun shown(parent: String, src: AutoSource): List<AutoNode> {
         if (parent == ROOT) return root()
         if (src.albums.none { it.isReal }) {
-            return listOf(AutoNode(HINT, "No music found", "Open Spindle on your phone and allow access to your music"))
+            return listOf(AutoNode(HINT, words.noMusic, words.noMusicHint))
         }
         val rows = children(parent, src)
         if (rows.isEmpty() && parent == RECENT) {
-            return listOf(AutoNode(HINT, "Nothing played yet", "Songs you play show up here"))
+            return listOf(AutoNode(HINT, words.nothingPlayed, words.nothingPlayedHint))
         }
         return rows
     }
@@ -90,18 +93,18 @@ object AutoTree {
         parent == ARTISTS -> LibraryLists.artists(src.albums).map { a ->
             AutoNode(
                 artistId(a.name), a.name,
-                subtitle = plural(a.albums.size, "album") + " · " + plural(a.songCount, "song"),
+                subtitle = words.albumCount(a.albums.size) + " · " + words.songCount(a.songCount),
                 browsable = true, playable = true, artAlbum = a.albums.firstOrNull(),
             )
         }
         parent == PLAYLISTS -> buildList {
             val likedCount = LibraryIndex.of(src.albums).resolveInLibraryOrder(src.liked).size
-            add(AutoNode(LIKED, "Liked songs", plural(likedCount, "song"), browsable = true, playable = likedCount > 0))
+            add(AutoNode(LIKED, words.likedSongs, words.songCount(likedCount), browsable = true, playable = likedCount > 0))
             src.playlists.forEach { p ->
                 val songs = LibraryIndex.of(src.albums).resolveOrdered(p.keys)
                 add(
                     AutoNode(
-                        playlistId(p.id), p.name, plural(songs.size, "song"),
+                        playlistId(p.id), p.name, words.songCount(songs.size),
                         browsable = true, playable = songs.isNotEmpty(), artAlbum = songs.firstOrNull()?.album,
                     ),
                 )
@@ -111,7 +114,7 @@ object AutoTree {
             val name = dec(parent.removePrefix(ARTIST))
             val artist = LibraryLists.artists(src.albums).firstOrNull { it.name == name }
             if (artist == null) emptyList() else buildList {
-                add(AutoNode(SHUFFLE_ALL + "|" + parent, "Shuffle ${artist.name}", plural(artist.songCount, "song"), playable = true, artAlbum = artist.albums.firstOrNull()))
+                add(AutoNode(SHUFFLE_ALL + "|" + parent, words.shuffle(artist.name), words.songCount(artist.songCount), playable = true, artAlbum = artist.albums.firstOrNull()))
                 addAll(albumRows(artist.albums))
             }
         }
@@ -178,7 +181,7 @@ object AutoTree {
         if (q.isEmpty()) return emptyList()
         val albums = src.albums.filter { it.isReal }
         val artists = LibraryLists.artists(albums).filter { norm(it.name).contains(q) }.map { a ->
-            AutoNode(artistId(a.name), a.name, plural(a.songCount, "song"), browsable = true, playable = true, artAlbum = a.albums.firstOrNull())
+            AutoNode(artistId(a.name), a.name, words.songCount(a.songCount), browsable = true, playable = true, artAlbum = a.albums.firstOrNull())
         }
         val albumRows = albumRows(albums.filter { norm(it.title).contains(q) || norm(it.artist).contains(q) })
         val songs = albums.flatMap { album ->
@@ -205,5 +208,35 @@ object AutoTree {
         }
     }
 
-    private fun plural(n: Int, word: String) = if (n == 1) "1 $word" else "$n ${word}s"
+}
+
+/** Every word the car browser shows. */
+interface AutoWords {
+    val recent: String
+    val albums: String
+    val artists: String
+    val playlists: String
+    val likedSongs: String
+    val noMusic: String
+    val noMusicHint: String
+    val nothingPlayed: String
+    val nothingPlayedHint: String
+    fun shuffle(name: String): String
+    fun songCount(n: Int): String
+    fun albumCount(n: Int): String
+
+    object English : AutoWords {
+        override val recent = "Recent"
+        override val albums = "Albums"
+        override val artists = "Artists"
+        override val playlists = "Playlists"
+        override val likedSongs = "Liked songs"
+        override val noMusic = "No music found"
+        override val noMusicHint = "Open Spindle on your phone and allow access to your music"
+        override val nothingPlayed = "Nothing played yet"
+        override val nothingPlayedHint = "Songs you play show up here"
+        override fun shuffle(name: String) = "Shuffle $name"
+        override fun songCount(n: Int) = if (n == 1) "1 song" else "$n songs"
+        override fun albumCount(n: Int) = if (n == 1) "1 album" else "$n albums"
+    }
 }

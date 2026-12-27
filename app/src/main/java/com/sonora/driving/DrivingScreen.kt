@@ -58,6 +58,8 @@ import com.sonora.data.ArtSize
 import com.sonora.data.rememberAlbumArtwork
 import com.sonora.nowplaying.NowPlayingState
 import com.sonora.theme.LocalSonoraTypography
+import com.sonora.i18n.tr
+import com.sonora.R
 
 // Always dark, whatever the app theme: it is read at a glance, often at night.
 private val Night = Color(0xFF0E0D0C)
@@ -166,16 +168,16 @@ fun DrivingScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DriveButton(Icons.Filled.SkipPrevious, "Previous", big * 0.72f, Raised, Ink, ::prev)
+                DriveButton(Icons.Filled.SkipPrevious, tr(R.string.previous), big * 0.72f, Raised, Ink, ::prev)
                 DriveButton(
                     if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    if (state.isPlaying) "Pause" else "Play",
+                    if (state.isPlaying) tr(R.string.pause) else tr(R.string.play),
                     big, Orange, Night,
                 ) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     state.toggle()
                 }
-                DriveButton(Icons.Filled.SkipNext, "Next", big * 0.72f, Raised, Ink, ::next)
+                DriveButton(Icons.Filled.SkipNext, tr(R.string.next), big * 0.72f, Raised, Ink, ::next)
             }
         }
 
@@ -199,7 +201,7 @@ fun DrivingScreen(
                     Words(Modifier.weight(1f))
                 }
                 Text(
-                    "Swipe anywhere to skip",
+                    tr(R.string.swipe_to_skip),
                     style = type.labelCaps.copy(fontSize = 12.sp),
                     color = InkDim,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -219,8 +221,8 @@ fun DrivingScreen(
 private fun Header(onClose: () -> Unit) {
     val type = LocalSonoraTypography.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("DRIVING", style = type.labelCaps.copy(fontSize = 14.sp), color = Orange, modifier = Modifier.weight(1f))
-        DriveButton(Icons.Filled.Close, "Close driving mode", 64.dp, Raised, Ink, onClose)
+        Text(tr(R.string.driving), style = type.labelCaps.copy(fontSize = 14.sp), color = Orange, modifier = Modifier.weight(1f))
+        DriveButton(Icons.Filled.Close, tr(R.string.close_driving), 64.dp, Raised, Ink, onClose)
     }
 }
 

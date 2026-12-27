@@ -37,13 +37,15 @@ import com.sonora.studio.AudioStudioStore
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.content
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /** "1×, normal pitch", "1.25×, +2 pitch": the options row's summary. */
 fun speedSummary(config: AudioStudioConfig): String {
     val pitch = when {
-        config.pitchSemitones == 0 -> "normal pitch"
-        config.pitchSemitones > 0 -> "+${config.pitchSemitones} pitch"
-        else -> "${config.pitchSemitones} pitch"
+        config.pitchSemitones == 0 -> tr(R.string.pitch_normal_short)
+        else -> tr(R.string.pitch_short, "%+d".format(config.pitchSemitones))
     }
     return "${AudioStudioConfig.speedLabel(config.speed)}, $pitch"
 }
@@ -57,11 +59,11 @@ fun SpeedSheet(modifier: Modifier = Modifier) {
     val config = AudioStudioStore.config
     Column(modifier.fillMaxWidth().padding(bottom = 24.dp)) {
         Column(Modifier.padding(horizontal = 24.dp)) {
-            Text("Speed and pitch", style = type.headline, color = colors.ivory)
+            Text(tr(R.string.speed_and_pitch), style = type.headline, color = colors.ivory)
             Spacer(Modifier.height(4.dp))
-            Text("Changing one leaves the other alone.", style = type.caption, color = colors.ivoryDim)
+            Text(tr(R.string.speed_pitch_hint), style = type.caption, color = colors.ivoryDim)
             Spacer(Modifier.height(16.dp))
-            Text("Speed", style = type.labelCaps, color = colors.ivoryFaint)
+            Text(tr(R.string.speed), style = type.labelCaps, color = colors.ivoryFaint)
             Spacer(Modifier.height(8.dp))
             GlassPills(
                 options = AudioStudioConfig.SPEEDS,
@@ -70,24 +72,23 @@ fun SpeedSheet(modifier: Modifier = Modifier) {
                 onSelect = { AudioStudioStore.setSpeed(it) },
             )
             Spacer(Modifier.height(20.dp))
-            Text("Pitch", style = type.labelCaps, color = colors.ivoryFaint)
+            Text(tr(R.string.pitch), style = type.labelCaps, color = colors.ivoryFaint)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StepButton(Icons.Filled.Remove, "Lower pitch", config.pitchSemitones > -AudioStudioConfig.MAX_PITCH) {
+                StepButton(Icons.Filled.Remove, tr(R.string.pitch_lower), config.pitchSemitones > -AudioStudioConfig.MAX_PITCH) {
                     tick(); AudioStudioStore.setPitch(config.pitchSemitones - 1)
                 }
                 Text(
                     when {
-                        config.pitchSemitones == 0 -> "Normal"
-                        config.pitchSemitones > 0 -> "+${config.pitchSemitones} semitones"
-                        else -> "${config.pitchSemitones} semitones"
-                    }.let { if (config.pitchSemitones == 1 || config.pitchSemitones == -1) it.removeSuffix("s") else it },
+                        config.pitchSemitones == 0 -> tr(R.string.pitch_normal)
+                        else -> trCount(R.plurals.semitones, kotlin.math.abs(config.pitchSemitones), "%+d".format(config.pitchSemitones))
+                    },
                     style = type.title,
                     color = colors.ivory,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
-                StepButton(Icons.Filled.Add, "Raise pitch", config.pitchSemitones < AudioStudioConfig.MAX_PITCH) {
+                StepButton(Icons.Filled.Add, tr(R.string.pitch_raise), config.pitchSemitones < AudioStudioConfig.MAX_PITCH) {
                     tick(); AudioStudioStore.setPitch(config.pitchSemitones + 1)
                 }
             }
@@ -97,8 +98,8 @@ fun SpeedSheet(modifier: Modifier = Modifier) {
             SheetGroup {
                 SheetRow(
                     icon = Icons.Filled.Restore,
-                    title = "Back to normal",
-                    subtitle = "1× and the recorded pitch",
+                    title = tr(R.string.back_to_normal),
+                    subtitle = tr(R.string.back_to_normal_hint),
                     onClick = {
                         tick()
                         AudioStudioStore.setSpeed(1f)

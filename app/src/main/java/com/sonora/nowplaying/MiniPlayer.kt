@@ -68,6 +68,8 @@ import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.content
 import com.sonora.theme.contentInverse
+import com.sonora.i18n.tr
+import com.sonora.R
 
 private val MiniShape = RoundedCornerShape(28.dp)
 
@@ -130,8 +132,8 @@ fun MiniPlayer(
                     drawLine(progressFill, Offset(inset, y), Offset(inset + w * f, y), stroke, StrokeCap.Round)
                 }
             }
-            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = "Open player") { tick(); onExpand() }
-            .semantics { contentDescription = "Now playing: ${session.track.title}. Open player" }
+            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = tr(R.string.open_player)) { tick(); onExpand() }
+            .semantics { contentDescription = tr(R.string.now_playing_open, session.track.title) }
             .padding(start = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -177,7 +179,7 @@ fun MiniPlayer(
         }
         }
         MiniButton(
-            description = if (session.isPlaying) "Pause" else "Play",
+            description = if (session.isPlaying) tr(R.string.pause) else tr(R.string.play),
             onClick = { session.toggle() },
         ) {
             Crossfade(
@@ -193,7 +195,7 @@ fun MiniPlayer(
                 )
             }
         }
-        MiniButton(description = "Next track", onClick = { session.next() }) {
+        MiniButton(description = tr(R.string.next_track), onClick = { session.next() }) {
             Icon(
                 Icons.Filled.FastForward,
                 contentDescription = null,

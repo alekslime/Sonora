@@ -59,6 +59,9 @@ import com.sonora.gesture.GestureConfig
 import com.sonora.gesture.GestureConfigStore
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /**
  * Audio Studio: ten-band EQ, presets, preamp, ReplayGain,
@@ -101,15 +104,15 @@ fun AudioStudioScreen(
                     ) {
                         HeaderIconButton(
                             icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            description = "Close Audio Studio",
+                            description = tr(R.string.close_studio),
                             onClick = onClose,
                         )
                     }
                     Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-                        Text("Audio Studio", style = type.display, color = colors.ivory)
+                        Text(tr(R.string.audio_studio), style = type.display, color = colors.ivory)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            formatLine ?: "Every setting shapes the playing audio live",
+                            formatLine ?: tr(R.string.studio_subtitle),
                             style = type.caption,
                             color = colors.ivoryDim,
                         )
@@ -126,7 +129,7 @@ fun AudioStudioScreen(
                     GestureSection()
                     Spacer(Modifier.height(20.dp))
                     Text(
-                        "Changes apply instantly and are kept for next time.",
+                        tr(R.string.studio_note),
                         style = type.caption,
                         color = colors.ivoryFaint,
                         textAlign = TextAlign.Center,
@@ -148,11 +151,11 @@ private fun EqualizerSection() {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val config = AudioStudioStore.config
-    SheetGroup(title = "Equalizer") {
+    SheetGroup(title = tr(R.string.equalizer)) {
         SheetRow(
             icon = Icons.Filled.Equalizer,
-            title = "Equalizer",
-            subtitle = if (config.eqEnabled) config.presetName else "Off",
+            title = tr(R.string.equalizer),
+            subtitle = if (config.eqEnabled) config.presetName else tr(R.string.off),
             trailing = { GlassSwitch(config.eqEnabled) { AudioStudioStore.setEqEnabled(it) } },
         )
         SheetDivider(inset = 16.dp)
@@ -167,7 +170,7 @@ private fun EqualizerSection() {
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                "Presets",
+                tr(R.string.presets),
                 style = type.caption.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.ivoryFaint,
             )
@@ -187,34 +190,34 @@ private fun LevelSection() {
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val config = AudioStudioStore.config
-    SheetGroup(title = "Level") {
+    SheetGroup(title = tr(R.string.level)) {
         SheetRow(
             icon = Icons.Filled.Tune,
-            title = "Preamp",
-            subtitle = "Boost or trim the whole signal",
+            title = tr(R.string.preamp),
+            subtitle = tr(R.string.preamp_hint),
             trailing = { ValueText("%+.0f dB".format(config.preampDb)) },
         )
         GlassSlider(
             value = config.preampDb,
             onValueChange = { AudioStudioStore.setPreamp(it) },
             range = AudioStudioConfig.MIN_DB..AudioStudioConfig.preampMax(config.extraBoost),
-            description = "Preamp",
-            valueText = "%+.0f decibels".format(config.preampDb),
+            description = tr(R.string.preamp),
+            valueText = tr(R.string.decibels_format).format(config.preampDb),
             centered = true,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
         )
         SheetDivider(inset = 16.dp)
         SheetRow(
             icon = Icons.AutoMirrored.Filled.VolumeUp,
-            title = "Extra boost",
-            subtitle = "Preamp up to +${AudioStudioConfig.MAX_BOOST_DB.toInt()} dB for quiet car stereos; a limiter keeps loud parts clean",
+            title = tr(R.string.extra_boost),
+            subtitle = tr(R.string.extra_boost_hint, AudioStudioConfig.MAX_BOOST_DB.toInt()),
             trailing = { GlassSwitch(config.extraBoost) { AudioStudioStore.setExtraBoost(it) } },
         )
         SheetDivider(inset = 16.dp)
         SheetRow(
             icon = Icons.Filled.GraphicEq,
-            title = "Volume normalization",
-            subtitle = "Reads ReplayGain tags; untagged files play untouched",
+            title = tr(R.string.normalization),
+            subtitle = tr(R.string.normalization_hint),
         )
         GlassSegmented(
             options = ReplayGainMode.entries,
@@ -229,18 +232,18 @@ private fun LevelSection() {
 @Composable
 private fun PlaybackSection() {
     val config = AudioStudioStore.config
-    SheetGroup(title = "Playback") {
+    SheetGroup(title = tr(R.string.playback)) {
         SheetRow(
             icon = Icons.Filled.AllInclusive,
-            title = "Gapless playback",
-            subtitle = "No gaps between consecutive album tracks",
+            title = tr(R.string.gapless),
+            subtitle = tr(R.string.gapless_hint),
             trailing = { GlassSwitch(config.gapless) { AudioStudioStore.setGapless(it) } },
         )
         SheetDivider()
         SheetRow(
             icon = Icons.Filled.Waves,
-            title = "Crossfade",
-            subtitle = "Fades skips and shuffle; album flow stays gapless",
+            title = tr(R.string.crossfade),
+            subtitle = tr(R.string.crossfade_hint),
             trailing = { GlassSwitch(config.crossfadeEnabled) { AudioStudioStore.setCrossfadeEnabled(it) } },
         )
         if (config.crossfadeEnabled) {
@@ -252,8 +255,8 @@ private fun PlaybackSection() {
                     value = config.crossfadeSecs.toFloat(),
                     onValueChange = { AudioStudioStore.setCrossfadeSecs(kotlin.math.round(it).toInt()) },
                     range = AudioStudioConfig.MIN_CROSSFADE_SECS.toFloat()..AudioStudioConfig.MAX_CROSSFADE_SECS.toFloat(),
-                    description = "Crossfade length",
-                    valueText = "${config.crossfadeSecs} seconds",
+                    description = tr(R.string.crossfade_length),
+                    valueText = trCount(R.plurals.seconds, config.crossfadeSecs),
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(12.dp))
@@ -268,9 +271,9 @@ private fun OutputSection(sourceLabel: String, formatLine: String?) {
     val context = LocalContext.current
     val routes = remember {
         val manager = context.applicationContext.getSystemService(AudioManager::class.java)
-        if (manager != null) OutputRoutes.current(manager) else listOf("Unknown output")
+        if (manager != null) OutputRoutes.current(manager) else listOf(tr(R.string.unknown_output))
     }
-    SheetGroup(title = "Output") {
+    SheetGroup(title = tr(R.string.output)) {
         routes.forEachIndexed { i, route ->
             if (i > 0) SheetDivider()
             SheetRow(
@@ -287,7 +290,7 @@ private fun OutputSection(sourceLabel: String, formatLine: String?) {
         SheetRow(
             icon = Icons.Filled.LibraryMusic,
             title = sourceLabel,
-            subtitle = formatLine ?: "Nothing playing",
+            subtitle = formatLine ?: tr(R.string.nothing_playing),
         )
     }
 }
@@ -295,41 +298,41 @@ private fun OutputSection(sourceLabel: String, formatLine: String?) {
 @Composable
 private fun GestureSection() {
     val config = GestureConfigStore.config
-    SheetGroup(title = "Gestures") {
+    SheetGroup(title = tr(R.string.gestures)) {
         SheetRow(
             icon = Icons.Filled.TouchApp,
-            title = "Three-finger gestures",
-            subtitle = "Hold for Liquid, swipe up for Studio, down to go back",
+            title = tr(R.string.three_finger),
+            subtitle = tr(R.string.three_finger_studio_hint),
             trailing = { GlassSwitch(config.enabled) { GestureConfigStore.setEnabled(it) } },
         )
         if (config.enabled) {
             SheetDivider()
             SheetRow(
                 icon = Icons.Filled.SwipeUp,
-                title = "Hold to open Liquid",
+                title = tr(R.string.hold_to_open_liquid),
                 trailing = { ValueText("${config.holdDurationMs} ms") },
             )
             GlassSlider(
                 value = config.holdDurationMs.toFloat(),
                 onValueChange = { GestureConfigStore.setHoldDuration(it.toLong()) },
                 range = GestureConfig.MIN_HOLD_MS.toFloat()..GestureConfig.MAX_HOLD_MS.toFloat(),
-                description = "Hold duration",
-                valueText = "${config.holdDurationMs} milliseconds",
+                description = tr(R.string.hold_duration),
+                valueText = trCount(R.plurals.milliseconds, config.holdDurationMs.toInt()),
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
             )
         }
         SheetDivider()
         SheetRow(
             icon = Icons.Filled.Vibration,
-            title = "Haptics",
-            subtitle = "Confirm gesture activation",
+            title = tr(R.string.haptics),
+            subtitle = tr(R.string.gesture_haptics_hint),
             trailing = { GlassSwitch(config.haptics) { GestureConfigStore.setHaptics(it) } },
         )
         SheetDivider()
         SheetRow(
             icon = Icons.Filled.Animation,
-            title = "Reduced motion",
-            subtitle = "Still Liquid frame instead of animation",
+            title = tr(R.string.reduced_motion),
+            subtitle = tr(R.string.reduced_motion_hint),
             trailing = { GlassSwitch(config.reducedMotion) { GestureConfigStore.setReducedMotion(it) } },
         )
     }

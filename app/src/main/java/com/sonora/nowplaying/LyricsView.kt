@@ -68,6 +68,8 @@ import com.sonora.data.Album
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.rememberMotionEnabled
 import kotlinx.coroutines.delay
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /**
  * Full-screen lyrics over the song's own colours. Synced lyrics follow
@@ -129,7 +131,7 @@ fun LyricsView(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        listOfNotNull(artist, lyrics?.let { if (it.synced) null else "Not synced" }).joinToString(" · "),
+                        listOfNotNull(artist, lyrics?.let { if (it.synced) null else tr(R.string.lyrics_not_synced) }).joinToString(" · "),
                         style = type.caption,
                         color = Color.White.copy(alpha = 0.65f),
                         maxLines = 1,
@@ -137,7 +139,7 @@ fun LyricsView(
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                GlassCircleButton(onClick = onDismiss, description = "Close lyrics", size = 44.dp, tint = accent) {
+                GlassCircleButton(onClick = onDismiss, description = tr(R.string.close_lyrics), size = 44.dp, tint = accent) {
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Color.White)
                 }
             }
@@ -148,9 +150,8 @@ fun LyricsView(
                 loaded -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     EmptyState(
                         icon = Icons.Filled.FormatQuote,
-                        title = "No lyrics for this song",
-                        message = "Lyrics show up here when they are embedded in the file, " +
-                            "or when you choose a folder of .lrc files in Settings.",
+                        title = tr(R.string.lyrics_none),
+                        message = tr(R.string.lyrics_none_hint),
                     )
                 }
                 else -> Spacer(Modifier.weight(1f))
@@ -275,7 +276,7 @@ private fun LyricRow(
         Modifier
             .fillMaxWidth()
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClickLabel = "Play from this line", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = tr(R.string.lyrics_play_from), onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 4.dp)
             .graphicsLayer {
                 this.alpha = alpha
@@ -327,7 +328,7 @@ private fun InstrumentalDots(active: Boolean, startMs: Int, endMs: Int, position
     Box(
         Modifier
             .size(width = 72.dp, height = 34.dp)
-            .semantics { contentDescription = "Instrumental" }
+            .semantics { contentDescription = tr(R.string.lyrics_instrumental) }
             .drawWithContent {
                 val span = (endMs - startMs).coerceAtLeast(1)
                 val p = if (active) ((position() - startMs).toFloat() / span).coerceIn(0f, 1f) else 0f

@@ -29,14 +29,16 @@ import com.sonora.components.SheetDivider
 import com.sonora.components.SheetGroup
 import com.sonora.components.SheetRow
 import com.sonora.theme.LocalSonoraColors
+import com.sonora.i18n.tr
+import com.sonora.R
 
-/** "In the car": the cars and speakers Spindle plays on when they connect. */
+/** tr(R.string.in_the_car): the cars and speakers Spindle plays on when they connect. */
 @Composable
 fun CarSettingsGroup(onOpenDriving: () -> Unit) {
     val context = LocalContext.current
     Spacer(Modifier.height(18.dp))
     if (!CarLink.supported(context) || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-        SheetGroup(title = "In the car") { DrivingRow(onOpenDriving) }
+        SheetGroup(title = tr(R.string.in_the_car)) { DrivingRow(onOpenDriving) }
         return
     }
     val colors = LocalSonoraColors.current
@@ -52,19 +54,19 @@ fun CarSettingsGroup(onOpenDriving: () -> Unit) {
     fun add() = CarLink.pick(
         context,
         onChooser = { chooser.launch(IntentSenderRequest.Builder(it).build()) },
-        onFailure = { Toast.makeText(context, "No Bluetooth devices found. Is Bluetooth on?", Toast.LENGTH_LONG).show() },
+        onFailure = { Toast.makeText(context, tr(R.string.no_bluetooth), Toast.LENGTH_LONG).show() },
     )
 
-    SheetGroup(title = "In the car") {
+    SheetGroup(title = tr(R.string.in_the_car)) {
         DrivingRow(onOpenDriving)
         SheetDivider()
         SheetRow(
             icon = Icons.Filled.Bluetooth,
-            title = "Play when connected",
+            title = tr(R.string.play_when_connected),
             subtitle = if (devices.isEmpty()) {
-                "Pick your car or speaker and Spindle carries on where you left off when it connects"
+                tr(R.string.play_when_connected_hint)
             } else {
-                "Carries on where you left off when one of these connects"
+                tr(R.string.play_when_connected_on)
             },
             onClick = { add() },
         )
@@ -78,7 +80,7 @@ fun CarSettingsGroup(onOpenDriving: () -> Unit) {
                         CarLink.remove(context, device)
                         refresh()
                     }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Remove ${device.name}", tint = colors.ivory)
+                        Icon(Icons.Filled.Close, contentDescription = tr(R.string.remove_x, device.name), tint = colors.ivory)
                     }
                 },
             )
@@ -86,7 +88,7 @@ fun CarSettingsGroup(onOpenDriving: () -> Unit) {
         SheetDivider()
         SheetRow(
             icon = Icons.Filled.Add,
-            title = if (devices.isEmpty()) "Choose a car or speaker" else "Add another",
+            title = if (devices.isEmpty()) tr(R.string.choose_car) else tr(R.string.add_another),
             onClick = { add() },
         )
     }
@@ -96,8 +98,8 @@ fun CarSettingsGroup(onOpenDriving: () -> Unit) {
 private fun DrivingRow(onOpenDriving: () -> Unit) {
     SheetRow(
         icon = Icons.Filled.DirectionsCar,
-        title = "Driving mode",
-        subtitle = "Big buttons and a swipe anywhere to skip",
+        title = tr(R.string.driving_mode),
+        subtitle = tr(R.string.driving_mode_settings_hint),
         onClick = onOpenDriving,
         trailing = { Chevron() },
     )

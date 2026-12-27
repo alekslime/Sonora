@@ -80,6 +80,9 @@ import com.sonora.theme.ThemeMode
 import com.sonora.theme.ThemeStore
 import com.sonora.theme.content
 import com.sonora.theme.contentInverse
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /**
  * App settings in one sheet, reachable from Home and Library. Before
@@ -105,24 +108,24 @@ fun SettingsSheet(
     }
     fun say(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     fun counts(s: BackupSummary) = listOf(
-        plural(s.liked, "liked song"),
-        plural(s.playlists, "playlist"),
-        plural(s.history, "recent play"),
+        trCount(R.plurals.liked_songs_n, s.liked),
+        trCount(R.plurals.playlists, s.playlists),
+        trCount(R.plurals.recent_plays, s.history),
     ).joinToString(", ")
     val saveBackup = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri != null && albums != null) scope.launch {
             runCatching { BackupManager.export(context, uri, albums) }
-                .onSuccess { say("Backed up ${counts(it)}") }
-                .onFailure { say("Could not save the backup") }
+                .onSuccess { say(tr(R.string.backed_up, counts(it))) }
+                .onFailure { say(tr(R.string.backup_failed)) }
         }
     }
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && albums != null) scope.launch {
             runCatching { BackupManager.restore(context, uri, albums) }
-                .onSuccess { say(if (it == null) "That file is not a Spindle backup" else "Restored ${counts(it)}") }
-                .onFailure { say("Could not read the backup") }
+                .onSuccess { say(if (it == null) tr(R.string.not_a_backup) else tr(R.string.restored, counts(it))) }
+                .onFailure { say(tr(R.string.restore_failed)) }
         }
     }
     var crashCount by remember { mutableIntStateOf(CrashLog.reports(context).size) }
@@ -140,13 +143,13 @@ fun SettingsSheet(
                 .padding(bottom = 16.dp),
         ) {
             Text(
-                "Settings",
+                tr(R.string.settings),
                 style = type.headline,
                 color = colors.ivory,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
             Spacer(Modifier.height(18.dp))
-            SheetGroup(title = "Appearance") {
+            SheetGroup(title = tr(R.string.appearance)) {
                 Column(Modifier.padding(12.dp)) {
                     GlassSegmented(
                         options = ThemeMode.entries,
@@ -166,8 +169,8 @@ fun SettingsSheet(
                 SheetDivider(inset = 0.dp)
                 SheetRow(
                     icon = Icons.Filled.Animation,
-                    title = "Reduce motion",
-                    subtitle = "Calmer visualizer and fewer animations",
+                    title = tr(R.string.reduce_motion),
+                    subtitle = tr(R.string.reduce_motion_hint),
                     onClick = { GestureConfigStore.setReducedMotion(!gestures.reducedMotion) },
                     trailing = {
                         GlassSwitch(gestures.reducedMotion) { GestureConfigStore.setReducedMotion(it) }
@@ -176,18 +179,18 @@ fun SettingsSheet(
                 SheetDivider()
                 SheetRow(
                     icon = Icons.Filled.Vibration,
-                    title = "Haptics",
-                    subtitle = "Light tick on taps",
+                    title = tr(R.string.haptics),
+                    subtitle = tr(R.string.haptics_hint),
                     onClick = { GestureConfigStore.setHaptics(!gestures.haptics) },
                     trailing = { GlassSwitch(gestures.haptics) { GestureConfigStore.setHaptics(it) } },
                 )
             }
             Spacer(Modifier.height(18.dp))
-            SheetGroup(title = "Playback") {
+            SheetGroup(title = tr(R.string.playback)) {
                 SheetRow(
                     icon = Icons.Filled.Tune,
-                    title = "Audio Studio",
-                    subtitle = "Equalizer, ReplayGain, crossfade",
+                    title = tr(R.string.audio_studio),
+                    subtitle = tr(R.string.audio_studio_hint),
                     onClick = {
                         onDismiss()
                         onOpenStudio()
@@ -197,12 +200,12 @@ fun SettingsSheet(
                 SheetDivider()
                 SheetRow(
                     icon = Icons.Filled.Bedtime,
-                    title = "Sleep timer",
+                    title = tr(R.string.sleep_timer),
                     subtitle = when {
-                        SleepTimer.endOfSong -> "At the end of this song"
-                        SleepTimer.endOfAlbum -> "At the end of this album"
-                        SleepTimer.isActive -> "${SleepTimer.format(SleepTimer.remainingMs)} left"
-                        else -> "Off"
+                        SleepTimer.endOfSong -> tr(R.string.at_end_of_song)
+                        SleepTimer.endOfAlbum -> tr(R.string.at_end_of_album)
+                        SleepTimer.isActive -> tr(R.string.time_left, SleepTimer.format(SleepTimer.remainingMs))
+                        else -> tr(R.string.off)
                     },
                     onClick = {
                         onDismiss()
@@ -213,8 +216,8 @@ fun SettingsSheet(
                 SheetDivider()
                 SheetRow(
                     icon = Icons.Filled.TouchApp,
-                    title = "Three-finger gestures",
-                    subtitle = "Hold anywhere for Liquid; swipe up in the player for Studio",
+                    title = tr(R.string.three_finger),
+                    subtitle = tr(R.string.three_finger_hint),
                     onClick = { GestureConfigStore.setEnabled(!gestures.enabled) },
                     trailing = { GlassSwitch(gestures.enabled) { GestureConfigStore.setEnabled(it) } },
                 )
@@ -225,11 +228,11 @@ fun SettingsSheet(
             })
             if (onRescan != null) {
                 Spacer(Modifier.height(18.dp))
-                SheetGroup(title = "Library") {
+                SheetGroup(title = tr(R.string.library)) {
                     SheetRow(
                         icon = Icons.Filled.Refresh,
-                        title = "Rescan library",
-                        subtitle = "Pick up newly added music",
+                        title = tr(R.string.rescan_library),
+                        subtitle = tr(R.string.rescan_library_hint),
                         onClick = {
                             onDismiss()
                             onRescan()
@@ -240,14 +243,14 @@ fun SettingsSheet(
                     val folder = LyricsStore.folderName
                     SheetRow(
                         icon = Icons.Filled.FormatQuote,
-                        title = "Lyrics folder",
-                        subtitle = folder?.let { "Synced lyrics from \u201c$it\u201d" }
-                            ?: "Choose a folder of .lrc files; lyrics in your files' tags work already",
+                        title = tr(R.string.lyrics_folder),
+                        subtitle = folder?.let { tr(R.string.lyrics_from, it) }
+                            ?: tr(R.string.lyrics_folder_hint),
                         onClick = { pickLyricsFolder.launch(null) },
                         trailing = if (folder != null) {
                             {
                                 Text(
-                                    "Remove",
+                                    tr(R.string.remove),
                                     style = type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
                                     color = colors.ivoryDim,
                                     modifier = Modifier
@@ -266,47 +269,47 @@ fun SettingsSheet(
             }
             if (albums != null) {
                 Spacer(Modifier.height(18.dp))
-                SheetGroup(title = "Your data") {
+                SheetGroup(title = tr(R.string.your_data)) {
                     SheetRow(
                         icon = Icons.Filled.Backup,
-                        title = "Back up",
-                        subtitle = "Likes, playlists, history, stats and settings in one file",
+                        title = tr(R.string.back_up),
+                        subtitle = tr(R.string.back_up_hint),
                         onClick = { saveBackup.launch(BackupManager.suggestedName()) },
                         trailing = { Chevron() },
                     )
                     SheetDivider()
                     SheetRow(
                         icon = Icons.Filled.SettingsBackupRestore,
-                        title = "Restore",
-                        subtitle = "Merge a backup in; songs are found again by their tags",
+                        title = tr(R.string.restore),
+                        subtitle = tr(R.string.restore_hint),
                         onClick = { openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
                         trailing = { Chevron() },
                     )
                 }
             }
             Spacer(Modifier.height(18.dp))
-            SheetGroup(title = "About") {
+            SheetGroup(title = tr(R.string.about)) {
                 SheetRow(
                     icon = Icons.Filled.BugReport,
-                    title = "Crash reports",
+                    title = tr(R.string.crash_reports),
                     subtitle = if (crashCount == 0) {
-                        "None saved. Reports stay on this phone until you share them"
+                        tr(R.string.crash_none)
                     } else {
-                        "${plural(crashCount, "report")} saved on this phone. Tap to share"
+                        tr(R.string.crash_saved, trCount(R.plurals.reports, crashCount))
                     },
                     onClick = {
                         if (crashCount > 0) {
                             val send = Intent(Intent.ACTION_SEND)
                                 .setType("text/plain")
-                                .putExtra(Intent.EXTRA_SUBJECT, "Spindle crash reports")
+                                .putExtra(Intent.EXTRA_SUBJECT, tr(R.string.crash_subject))
                                 .putExtra(Intent.EXTRA_TEXT, CrashLog.shareText(context))
-                            context.startActivity(Intent.createChooser(send, "Share crash reports"))
+                            context.startActivity(Intent.createChooser(send, tr(R.string.crash_share)))
                         }
                     },
                     trailing = if (crashCount > 0) {
                         {
                             Text(
-                                "Clear",
+                                tr(R.string.clear),
                                 style = type.caption.copy(fontWeight = FontWeight.SemiBold),
                                 color = colors.ivoryDim,
                                 modifier = Modifier
@@ -325,7 +328,7 @@ fun SettingsSheet(
             }
             Spacer(Modifier.height(22.dp))
             Text(
-                "Spindle $version · offline, no accounts, no tracking",
+                "Spindle $version · " + tr(R.string.about_tagline),
                 style = type.caption,
                 color = colors.ivoryFaint,
                 textAlign = TextAlign.Center,
@@ -345,4 +348,3 @@ internal fun Chevron() {
     )
 }
 
-private fun plural(n: Int, word: String) = if (n == 1) "1 $word" else "$n ${word}s"

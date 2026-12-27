@@ -57,6 +57,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.sonora.i18n.tr
 
 /**
  * M6 background playback. Owns both players (front for output, back as the
@@ -939,8 +940,8 @@ class SonoraPlaybackService : MediaLibraryService() {
 
     private fun buildItem(uri: String, queueIndex: Int): MediaItem {
         val metadata = MediaMetadata.Builder()
-            .setTitle(queueTitles.getOrNull(queueIndex)?.ifBlank { null } ?: "Unknown title")
-            .setArtist(queueArtists.getOrNull(queueIndex)?.ifBlank { null } ?: "Unknown artist")
+            .setTitle(queueTitles.getOrNull(queueIndex)?.ifBlank { null } ?: tr(R.string.unknown_title))
+            .setArtist(queueArtists.getOrNull(queueIndex)?.ifBlank { null } ?: tr(R.string.unknown_artist))
             .setDescription(
                 // Lock-screen description reads better with album context.
                 listOfNotNull(

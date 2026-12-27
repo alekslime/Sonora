@@ -26,6 +26,9 @@ import com.sonora.data.SonoraPrefs
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import kotlinx.coroutines.launch
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /**
  * Sleep timer picker: preset lengths as glass pills, "end of this song",
@@ -44,14 +47,14 @@ fun SleepSheet(
     val scope = rememberCoroutineScope()
     Column(modifier.fillMaxWidth().padding(bottom = 24.dp)) {
         Column(Modifier.padding(horizontal = 24.dp)) {
-            Text("Sleep timer", style = type.headline, color = colors.ivory)
+            Text(tr(R.string.sleep_timer), style = type.headline, color = colors.ivory)
             Spacer(Modifier.height(4.dp))
             Text(
                 when {
-                    SleepTimer.endOfSong -> "Music stops when this song ends."
-                    SleepTimer.endOfAlbum -> "Music stops when this album ends."
-                    SleepTimer.isActive -> "Music stops in ${SleepTimer.format(SleepTimer.remainingMs)}."
-                    else -> "Stop the music after:"
+                    SleepTimer.endOfSong -> tr(R.string.sleep_song_ends)
+                    SleepTimer.endOfAlbum -> tr(R.string.sleep_album_ends)
+                    SleepTimer.isActive -> tr(R.string.sleep_stops_in, SleepTimer.format(SleepTimer.remainingMs))
+                    else -> tr(R.string.sleep_stop_after)
                 },
                 style = type.caption,
                 color = colors.ivoryDim,
@@ -60,7 +63,7 @@ fun SleepSheet(
             GlassPills(
                 options = SleepTimer.presetMinutes,
                 selected = null,
-                label = { if (it >= 60) "${it / 60} hour" else "$it min" },
+                label = { if (it >= 60) trCount(R.plurals.hours, it / 60) else tr(R.string.duration_min, it) },
                 onSelect = {
                     SleepTimer.start(it)
                     onDone()
@@ -71,8 +74,8 @@ fun SleepSheet(
         SheetGroup {
             SheetRow(
                 icon = Icons.Filled.MusicNote,
-                title = "End of this song",
-                subtitle = "Stop as the playing song finishes",
+                title = tr(R.string.end_of_this_song),
+                subtitle = tr(R.string.end_of_this_song_hint),
                 onClick = {
                     tick()
                     SleepTimer.startEndOfSong()
@@ -82,8 +85,8 @@ fun SleepSheet(
             SheetDivider()
             SheetRow(
                 icon = Icons.Filled.Album,
-                title = "End of this album",
-                subtitle = "Stop after the album's last song",
+                title = tr(R.string.end_of_this_album),
+                subtitle = tr(R.string.end_of_this_album_hint),
                 onClick = {
                     tick()
                     SleepTimer.startEndOfAlbum()
@@ -93,8 +96,8 @@ fun SleepSheet(
             SheetDivider()
             SheetRow(
                 icon = Icons.Filled.VolumeDown,
-                title = "Fade out",
-                subtitle = "Ease the music down before it stops",
+                title = tr(R.string.fade_out),
+                subtitle = tr(R.string.fade_out_hint),
                 onClick = {
                     SleepTimer.fadeOut = !SleepTimer.fadeOut
                     scope.launch { SonoraPrefs.saveSleepFade(context, SleepTimer.fadeOut) }
@@ -110,7 +113,7 @@ fun SleepSheet(
                 SheetDivider()
                 SheetRow(
                     icon = Icons.Filled.TimerOff,
-                    title = "Turn off timer",
+                    title = tr(R.string.turn_off_timer),
                     destructive = true,
                     onClick = {
                         tick()

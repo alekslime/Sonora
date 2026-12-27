@@ -40,6 +40,9 @@ import com.sonora.theme.content
 import com.sonora.theme.contentInverse
 import com.sonora.theme.field
 import com.sonora.theme.SonoraShapes
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /**
  * M12 sheet behind the player's + button: the liked toggle, every
@@ -69,7 +72,7 @@ fun PlusSheet(
                 .clip(SonoraShapes.small)
                 .clickable(
                     role = Role.Switch,
-                    onClickLabel = if (isLiked) "Unlike this song" else "Like this song",
+                    onClickLabel = if (isLiked) tr(R.string.unlike_song) else tr(R.string.like_song),
                     onClick = onToggleLike,
                 )
                 .padding(horizontal = 12.dp, vertical = 14.dp),
@@ -83,7 +86,7 @@ fun PlusSheet(
             )
             Spacer(Modifier.width(16.dp))
             Text(
-                if (isLiked) "Liked" else "Like this song",
+                if (isLiked) tr(R.string.liked) else tr(R.string.like_song),
                 style = type.body,
                 color = colors.ivory,
                 modifier = Modifier.weight(1f),
@@ -93,7 +96,7 @@ fun PlusSheet(
             }
         }
         Text(
-            "Playlists",
+            tr(R.string.playlists),
             style = type.caption.copy(fontWeight = FontWeight.SemiBold),
             color = colors.ivoryFaint,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -106,7 +109,7 @@ fun PlusSheet(
                     .clip(SonoraShapes.small)
                     .clickable(
                         role = Role.Checkbox,
-                        onClickLabel = if (member) "Remove from ${playlist.name}" else "Add to ${playlist.name}",
+                        onClickLabel = if (member) tr(R.string.remove_from_x, playlist.name) else tr(R.string.add_to_x, playlist.name),
                         onClick = { PlaylistsStore.toggleTrack(playlist.id, trackKey) },
                     )
                     .padding(horizontal = 12.dp, vertical = 13.dp),
@@ -121,7 +124,7 @@ fun PlusSheet(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        if (playlist.keys.size == 1) "1 song" else "${playlist.keys.size} songs",
+                        trCount(R.plurals.songs, playlist.keys.size),
                         style = type.caption,
                         color = colors.ivoryDim,
                     )
@@ -142,7 +145,7 @@ fun PlusSheet(
                     value = draft,
                     onValueChange = { draft = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Playlist name", style = type.body) },
+                    placeholder = { Text(tr(R.string.playlist_name), style = type.body) },
                     singleLine = true,
                     shape = SonoraShapes.small,
                     colors = TextFieldDefaults.colors(
@@ -157,7 +160,7 @@ fun PlusSheet(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Create",
+                    tr(R.string.create),
                     style = type.body.copy(fontWeight = FontWeight.SemiBold),
                     color = if (draft.isBlank()) colors.ivoryFaint else colors.contentInverse,
                     modifier = Modifier
@@ -167,7 +170,7 @@ fun PlusSheet(
                         )
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = "Create playlist",
+                            onClickLabel = tr(R.string.create_playlist),
                             enabled = draft.isNotBlank(),
                             onClick = {
                                 PlaylistsStore.create(draft)?.let {
@@ -185,13 +188,13 @@ fun PlusSheet(
                 Modifier
                     .fillMaxWidth()
                     .clip(SonoraShapes.small)
-                    .clickable(role = Role.Button, onClickLabel = "New playlist", onClick = { naming = true })
+                    .clickable(role = Role.Button, onClickLabel = tr(R.string.new_playlist), onClick = { naming = true })
                     .padding(horizontal = 12.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, tint = colors.ivory, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(16.dp))
-                Text("New playlist", style = type.body, color = colors.ivory)
+                Text(tr(R.string.new_playlist), style = type.body, color = colors.ivory)
             }
         }
         Spacer(Modifier.height(16.dp))

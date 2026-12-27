@@ -68,6 +68,9 @@ import com.sonora.data.Track
 import com.sonora.data.toMinSec
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /**
  * Queue sheet: the playing list in order, the current track marked and
@@ -182,7 +185,7 @@ fun QueueSheet(
 
     Column(modifier.fillMaxWidth()) {
         Text(
-            "Queue",
+            tr(R.string.queue),
             style = type.headline,
             color = colors.ivory,
             modifier = Modifier.padding(horizontal = 24.dp),
@@ -192,9 +195,9 @@ fun QueueSheet(
             buildString {
                 append(album.title)
                 append(" · ")
-                append(if (album.tracks.size == 1) "1 song" else "${album.tracks.size} songs")
-                if (state.upNext > 0) append(" · ${state.upNext} queued")
-                if (state.shuffle) append(if (state.shuffleAlbums) " · shuffling albums" else " · shuffling")
+                append(trCount(R.plurals.songs, album.tracks.size))
+                if (state.upNext > 0) append(" · " + tr(R.string.n_queued, state.upNext))
+                if (state.shuffle) append(" · " + tr(if (state.shuffleAlbums) R.string.shuffling_albums else R.string.shuffling))
             },
             style = type.caption,
             color = colors.ivoryDim,
@@ -260,13 +263,13 @@ fun QueueSheet(
                             onDragEnd = ::endDrag,
                             actions = buildList {
                                 if (index > 0) {
-                                    add(CustomAccessibilityAction("Move up") { state.moveTrack(index, index - 1); true })
+                                    add(CustomAccessibilityAction(tr(R.string.move_up)) { state.moveTrack(index, index - 1); true })
                                 }
                                 if (index < album.tracks.lastIndex) {
-                                    add(CustomAccessibilityAction("Move down") { state.moveTrack(index, index + 1); true })
+                                    add(CustomAccessibilityAction(tr(R.string.move_down)) { state.moveTrack(index, index + 1); true })
                                 }
                                 if (!current) {
-                                    add(CustomAccessibilityAction("Remove from queue") { state.removeTrack(index); true })
+                                    add(CustomAccessibilityAction(tr(R.string.remove_from_queue)) { state.removeTrack(index); true })
                                 }
                             },
                         )
@@ -275,7 +278,7 @@ fun QueueSheet(
             }
         }
         Text(
-            "Drag to reorder · swipe left to remove",
+            tr(R.string.queue_hint),
             style = type.caption,
             color = colors.ivoryFaint,
             modifier = Modifier
@@ -365,9 +368,9 @@ private fun QueueRow(
                     onDragCancel = { end() },
                 )
             }
-            .clickable(role = Role.Button, onClickLabel = "Play ${track.title}", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = tr(R.string.play_x, track.title), onClick = onClick)
             .semantics {
-                if (current) stateDescription = "Now playing" else if (queued) stateDescription = "Queued"
+                if (current) stateDescription = tr(R.string.now_playing) else if (queued) stateDescription = tr(R.string.queued)
                 customActions = actions
             }
             .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
@@ -393,7 +396,7 @@ private fun QueueRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                if (queued) "Queued · $artist" else artist,
+                if (queued) tr(R.string.queued) + " · " + artist else artist,
                 style = type.caption,
                 color = colors.ivoryDim,
                 maxLines = 1,

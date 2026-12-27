@@ -171,6 +171,8 @@ import com.sonora.theme.frost
 import com.sonora.theme.rememberSonoraScale
 import com.sonora.theme.scaled
 import com.sonora.theme.rememberMotionEnabled
+import com.sonora.i18n.tr
+import com.sonora.R
 
 private val ArtShape = RoundedCornerShape(28.dp)
 
@@ -415,7 +417,7 @@ fun NowPlayingScreen(
                     dragScope.launch { dismissDrag.snapTo((dismissDrag.value + dy).coerceAtLeast(0f)) }
                 }
             }
-            .semantics { contentDescription = "Now playing" },
+            .semantics { contentDescription = tr(R.string.now_playing) },
     ) {
         ArtBackdrop(
             album = artAlbum,
@@ -609,8 +611,8 @@ private fun SleepPill(onClick: () -> Unit, tint: Color?, modifier: Modifier = Mo
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
     val remaining = when {
-        SleepTimer.endOfSong -> "End of song"
-        SleepTimer.endOfAlbum -> "End of album"
+        SleepTimer.endOfSong -> tr(R.string.end_of_song)
+        SleepTimer.endOfAlbum -> tr(R.string.end_of_album)
         else -> SleepTimer.format(SleepTimer.remainingMs)
     }
     Row(
@@ -618,12 +620,12 @@ private fun SleepPill(onClick: () -> Unit, tint: Color?, modifier: Modifier = Mo
             .heightIn(min = 28.dp)
             .clip(CircleShape)
             .background((tint ?: colors.content).copy(alpha = 0.22f))
-            .clickable(role = Role.Button, onClickLabel = "Change sleep timer") { tick(); onClick() }
+            .clickable(role = Role.Button, onClickLabel = tr(R.string.change_sleep_timer)) { tick(); onClick() }
             .semantics {
                 contentDescription = when {
-                    SleepTimer.endOfSong -> "Sleep timer, stops at the end of this song"
-                    SleepTimer.endOfAlbum -> "Sleep timer, stops at the end of this album"
-                    else -> "Sleep timer, $remaining left"
+                    SleepTimer.endOfSong -> tr(R.string.sleep_cd_song)
+                    SleepTimer.endOfAlbum -> tr(R.string.sleep_cd_album)
+                    else -> tr(R.string.sleep_cd_left, remaining)
                 }
             }
             .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -704,7 +706,7 @@ private fun ObsidianArtwork(
             CoverArt(
                 art = current,
                 fallbackLetter = album.title.firstOrNull()?.uppercase() ?: "",
-                contentDescription = "Cover art for ${album.title}",
+                contentDescription = tr(R.string.cover_art_for, album.title),
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -752,7 +754,7 @@ private fun PlayerHero(
             CoverArt(
                 art = current,
                 fallbackLetter = album.title.firstOrNull()?.uppercase() ?: "",
-                contentDescription = "Cover art for ${album.title}",
+                contentDescription = tr(R.string.cover_art_for, album.title),
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -769,7 +771,7 @@ private fun Modifier.coverLongPress(onOpenLiquid: () -> Unit): Modifier = this
         detectTapGestures(onLongPress = { onOpenLiquid() })
     }
     .semantics {
-        onLongClick(label = "Open Liquid visualizer") { onOpenLiquid(); true }
+        onLongClick(label = tr(R.string.open_liquid)) { onOpenLiquid(); true }
     }
 
 /** Grab handle at the top (tap to close) and the sleep countdown under it. */
@@ -785,8 +787,8 @@ private fun PlayerGrabber(onBack: () -> Unit, onOpenSleep: () -> Unit, modifier:
             Modifier
                 .size(width = 72.dp, height = 28.dp)
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClickLabel = "Close player", onClick = onBack)
-                .semantics { contentDescription = "Close player" },
+                .clickable(role = Role.Button, onClickLabel = tr(R.string.close_player), onClick = onBack)
+                .semantics { contentDescription = tr(R.string.close_player) },
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -843,7 +845,7 @@ private fun PlayerControls(
             }
             Spacer(Modifier.width(8.dp))
             SmallGlassButton(
-                description = if (liked) "Unlike this song" else "Like this song",
+                description = if (liked) tr(R.string.unlike_song) else tr(R.string.like_song),
                 onClick = onToggleLike,
             ) {
                 Icon(
@@ -856,7 +858,7 @@ private fun PlayerControls(
                 )
             }
             Spacer(Modifier.width(2.dp))
-            SmallGlassButton(description = "More options", onClick = onOpenOptions) {
+            SmallGlassButton(description = tr(R.string.more_options), onClick = onOpenOptions) {
                 Icon(Icons.Filled.MoreHoriz, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
             }
         }
@@ -876,7 +878,7 @@ private fun PlayerControls(
         if (demo) {
             Spacer(Modifier.height(8.dp))
             Text(
-                "Demo playback — allow library access to hear your music.",
+                tr(R.string.demo_playback_note),
                 style = type.caption.copy(fontSize = 12.sp),
                 color = Color.White.copy(alpha = 0.45f),
                 textAlign = TextAlign.Center,
@@ -912,7 +914,7 @@ private fun SmallGlassButton(description: String, onClick: () -> Unit, icon: @Co
 private fun formatBadge(format: TrackFormat?): String? {
     if (format == null || format.codec.isBlank()) return null
     return when (format.codec.uppercase()) {
-        "FLAC", "ALAC", "WAV" -> "Lossless"
+        "FLAC", "ALAC", "WAV" -> tr(R.string.lossless)
         else -> format.codec.uppercase()
     }
 }
@@ -1025,8 +1027,8 @@ private fun ObsidianSeekBar(
                 .semantics {
                     val position = seconds * 1000
                     val fraction = if (state.durationMs > 0) position.toFloat() / state.durationMs else 0f
-                    contentDescription = "Seek"
-                    stateDescription = "${position.toMinSec()} of ${state.durationMs.toMinSec()}"
+                    contentDescription = tr(R.string.seek)
+                    stateDescription = tr(R.string.position_of, position.toMinSec(), state.durationMs.toMinSec())
                     progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
                     setProgress { target ->
                         onSeek(target.coerceIn(0f, 1f))
@@ -1075,20 +1077,20 @@ private fun TransportRow(state: NowPlayingState, modifier: Modifier = Modifier) 
     ) {
         ModeButton(
             icon = Icons.Filled.Shuffle,
-            description = "Shuffle",
+            description = tr(R.string.shuffle),
             stateLabel = when {
-                !state.shuffle -> "Off"
-                state.shuffleAlbums -> "Albums"
-                else -> "On"
+                !state.shuffle -> tr(R.string.off)
+                state.shuffleAlbums -> tr(R.string.albums)
+                else -> tr(R.string.on)
             },
             active = state.shuffle,
             onClick = { state.setShuffleMode(on = !state.shuffle, byAlbum = false) },
         )
-        GlyphButton(description = "Previous track", size = 64.dp, onClick = { state.prev() }) {
+        GlyphButton(description = tr(R.string.previous_track), size = 64.dp, onClick = { state.prev() }) {
             Icon(Icons.Filled.FastRewind, contentDescription = null, tint = Color.White, modifier = Modifier.size(42.dp))
         }
         GlyphButton(
-            description = if (state.isPlaying) "Pause" else "Play",
+            description = if (state.isPlaying) tr(R.string.pause) else tr(R.string.play),
             size = 80.dp,
             onClick = { state.toggle() },
         ) {
@@ -1114,16 +1116,16 @@ private fun TransportRow(state: NowPlayingState, modifier: Modifier = Modifier) 
                 }
             }
         }
-        GlyphButton(description = "Next track", size = 64.dp, onClick = { state.next() }) {
+        GlyphButton(description = tr(R.string.next_track), size = 64.dp, onClick = { state.next() }) {
             Icon(Icons.Filled.FastForward, contentDescription = null, tint = Color.White, modifier = Modifier.size(42.dp))
         }
         ModeButton(
             icon = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-            description = "Repeat",
+            description = tr(R.string.repeat),
             stateLabel = when (state.repeatMode) {
-                RepeatMode.OFF -> "Off"
-                RepeatMode.ALL -> "All"
-                RepeatMode.ONE -> "One"
+                RepeatMode.OFF -> tr(R.string.off)
+                RepeatMode.ALL -> tr(R.string.repeat_all)
+                RepeatMode.ONE -> tr(R.string.repeat_one)
             },
             active = state.repeatMode != RepeatMode.OFF,
             onClick = { state.cycleRepeat() },
@@ -1236,7 +1238,7 @@ private fun VolumeRow(modifier: Modifier = Modifier) {
                     }
                 }
                 .semantics {
-                    contentDescription = "Volume"
+                    contentDescription = tr(R.string.volume)
                     progressBarRangeInfo = ProgressBarRangeInfo(volume.fraction, 0f..1f)
                     setProgress { target ->
                         volume.set(target)
@@ -1267,9 +1269,9 @@ private fun PlayerBottomRow(onOpenLyrics: () -> Unit, onOpenLiquid: () -> Unit, 
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BarIcon(Icons.Filled.FormatQuote, "Open lyrics", onOpenLyrics)
-        BarIcon(Icons.Filled.AutoAwesome, "Open Liquid visualizer", onOpenLiquid)
-        BarIcon(Icons.AutoMirrored.Filled.List, "Open queue", onOpenQueue)
+        BarIcon(Icons.Filled.FormatQuote, tr(R.string.open_lyrics), onOpenLyrics)
+        BarIcon(Icons.Filled.AutoAwesome, tr(R.string.open_liquid), onOpenLiquid)
+        BarIcon(Icons.AutoMirrored.Filled.List, tr(R.string.open_queue), onOpenQueue)
     }
 }
 

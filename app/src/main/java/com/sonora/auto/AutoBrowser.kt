@@ -10,6 +10,9 @@ import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.PlayHistory
 import com.sonora.nowplaying.PlaylistsStore
 import com.sonora.nowplaying.StoreBoot
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
+import com.sonora.R
 
 /** Turns [AutoTree] nodes into the media items the car shows. */
 @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
@@ -41,6 +44,26 @@ class AutoBrowser(private val context: Context) {
                 .build(),
         )
         .build()
+
+    /** The car's words in the phone's language. */
+    object Words : AutoWords {
+        override val recent get() = tr(R.string.auto_recent)
+        override val albums get() = tr(R.string.albums)
+        override val artists get() = tr(R.string.artists)
+        override val playlists get() = tr(R.string.playlists)
+        override val likedSongs get() = tr(R.string.liked_songs)
+        override val noMusic get() = tr(R.string.no_music_found)
+        override val noMusicHint get() = tr(R.string.auto_no_music_hint)
+        override val nothingPlayed get() = tr(R.string.nothing_played)
+        override val nothingPlayedHint get() = tr(R.string.auto_nothing_played_hint)
+        override fun shuffle(name: String) = tr(R.string.shuffle_x, name)
+        override fun songCount(n: Int) = trCount(R.plurals.songs, n)
+        override fun albumCount(n: Int) = trCount(R.plurals.albums, n)
+    }
+
+    init {
+        AutoTree.words = Words
+    }
 
     /** Root extras: lists by default, voice and text search on. */
     fun rootParams(): LibraryParams = LibraryParams.Builder()

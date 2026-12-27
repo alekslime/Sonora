@@ -34,6 +34,8 @@ import com.sonora.nowplaying.NowPlayingState
 import com.sonora.playback.VizFeed
 import com.sonora.theme.LocalSonoraTypography
 import kotlinx.coroutines.delay
+import com.sonora.i18n.tr
+import com.sonora.R
 
 private val QuietSignal = VizSignal(Bands.Ambient, VizFrame.flat())
 
@@ -95,9 +97,9 @@ fun LiquidOverlay(
         modifier
             .fillMaxSize()
             .semantics {
-                contentDescription = "Liquid visualizer"
+                contentDescription = tr(R.string.liquid_visualizer)
                 customActions = listOf(
-                    CustomAccessibilityAction("Close visualizer") { onExit(); true },
+                    CustomAccessibilityAction(tr(R.string.close_visualizer)) { onExit(); true },
                 )
             }
             .pointerInput(show, onExit) {
@@ -154,7 +156,7 @@ fun LiquidOverlay(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Touch to return · Swipe to switch",
+                    tr(R.string.liquid_hint),
                     style = type.caption,
                     color = Color.White.copy(alpha = 0.6f),
                 )

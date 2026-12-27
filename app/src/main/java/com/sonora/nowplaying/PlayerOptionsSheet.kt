@@ -45,6 +45,8 @@ import com.sonora.liquid.LiquidConfigStore
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
 import com.sonora.theme.ThemeStore
+import com.sonora.i18n.tr
+import com.sonora.R
 
 /**
  * The player's "..." sheet: which song it is about, three quick toggles
@@ -110,12 +112,12 @@ fun PlayerOptionsSheet(
         ) {
             QuickToggle(
                 icon = Icons.Filled.Shuffle,
-                label = "Shuffle",
+                label = tr(R.string.shuffle),
                 // Off, then songs, then whole albums in a random order.
                 state = when {
-                    !state.shuffle -> "Off"
-                    state.shuffleAlbums -> "Albums"
-                    else -> "Songs"
+                    !state.shuffle -> tr(R.string.off)
+                    state.shuffleAlbums -> tr(R.string.albums)
+                    else -> tr(R.string.songs)
                 },
                 active = state.shuffle,
                 onClick = {
@@ -128,23 +130,23 @@ fun PlayerOptionsSheet(
             )
             QuickToggle(
                 icon = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                label = "Repeat",
+                label = tr(R.string.repeat),
                 state = when (state.repeatMode) {
-                    RepeatMode.OFF -> "Off"
-                    RepeatMode.ALL -> "All"
-                    RepeatMode.ONE -> "One song"
+                    RepeatMode.OFF -> tr(R.string.off)
+                    RepeatMode.ALL -> tr(R.string.repeat_all)
+                    RepeatMode.ONE -> tr(R.string.repeat_one_song)
                 },
                 active = state.repeatMode != RepeatMode.OFF,
                 onClick = { state.cycleRepeat() },
             )
             QuickToggle(
                 icon = Icons.Filled.Bedtime,
-                label = "Sleep",
+                label = tr(R.string.sleep),
                 state = when {
-                    SleepTimer.endOfAlbum -> "Album end"
-                    SleepTimer.endOfSong -> "Song end"
+                    SleepTimer.endOfAlbum -> tr(R.string.album_end)
+                    SleepTimer.endOfSong -> tr(R.string.song_end)
                     SleepTimer.isActive -> SleepTimer.format(SleepTimer.remainingMs)
-                    else -> "Off"
+                    else -> tr(R.string.off)
                 },
                 active = SleepTimer.isActive,
                 onClick = onOpenSleep,
@@ -154,22 +156,22 @@ fun PlayerOptionsSheet(
         SheetGroup {
             SheetRow(
                 icon = Icons.Filled.DirectionsCar,
-                title = "Driving mode",
-                subtitle = "Big buttons, swipe to skip",
+                title = tr(R.string.driving_mode),
+                subtitle = tr(R.string.driving_mode_hint),
                 onClick = onOpenDriving,
                 trailing = { Chevron() },
             )
             SheetDivider()
             SheetRow(
                 icon = Icons.AutoMirrored.Filled.PlaylistPlay,
-                title = "Add to playlist",
+                title = tr(R.string.add_to_playlist),
                 onClick = onOpenPlus,
                 trailing = { Chevron() },
             )
             SheetDivider()
             SheetRow(
                 icon = Icons.Filled.Speed,
-                title = "Speed and pitch",
+                title = tr(R.string.speed_and_pitch),
                 subtitle = speedSummary(com.sonora.studio.AudioStudioStore.config),
                 onClick = onOpenSpeed,
                 trailing = { Chevron() },
@@ -177,25 +179,25 @@ fun PlayerOptionsSheet(
             SheetDivider()
             SheetRow(
                 icon = Icons.Filled.Tune,
-                title = "Audio Studio",
-                subtitle = "Equalizer, ReplayGain, crossfade",
+                title = tr(R.string.audio_studio),
+                subtitle = tr(R.string.audio_studio_hint),
                 onClick = onOpenStudio,
                 trailing = { Chevron() },
             )
             SheetDivider()
             SheetRow(
                 icon = Icons.Filled.Share,
-                title = "Share track",
-                subtitle = "Send the file to another app",
+                title = tr(R.string.share_track),
+                subtitle = tr(R.string.share_track_hint),
                 onClick = onShareTrack,
                 trailing = { Chevron() },
             )
         }
         Spacer(Modifier.height(14.dp))
-        SheetGroup(title = "Visuals") {
+        SheetGroup(title = tr(R.string.visuals)) {
             SheetRow(
                 icon = Icons.Filled.WaterDrop,
-                title = "Liquid visualizer",
+                title = tr(R.string.liquid_visualizer),
                 subtitle = LiquidConfigStore.config.mode.label,
                 onClick = onOpenLiquid,
                 trailing = { Chevron() },
@@ -203,14 +205,14 @@ fun PlayerOptionsSheet(
             SheetDivider()
             SheetRow(
                 icon = Icons.Filled.Settings,
-                title = "Visualizer settings",
+                title = tr(R.string.visualizer_settings),
                 onClick = onOpenLiquidSettings,
                 trailing = { Chevron() },
             )
             SheetDivider()
             SheetRow(
                 icon = Icons.Filled.Palette,
-                title = "Appearance",
+                title = tr(R.string.appearance),
                 subtitle = ThemeStore.mode.label,
                 onClick = { ThemeStore.cycle() },
             )

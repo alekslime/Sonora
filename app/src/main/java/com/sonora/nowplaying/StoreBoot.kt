@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Loads likes, history, playlists and stats once per process and keeps
+ * Loads Audio Studio, likes, history, playlists and stats once per process and keeps
  * saving them, whoever starts first: the app's screen or the playback
  * service (Android Auto can play with no screen open).
  */
@@ -27,6 +27,9 @@ object StoreBoot {
         val app = context.applicationContext
         mutex.withLock {
             if (loaded) return
+            // Playback started with no screen open (the car) sends these
+            // to the service: defaults here would wipe the user's EQ.
+            com.sonora.studio.AudioStudioStore.replace(SonoraPrefs.loadStudio(app))
             LikedStore.replace(SonoraPrefs.loadLiked(app))
             PlayHistory.replace(SonoraPrefs.loadHistory(app))
             PlaylistsStore.replace(SonoraPrefs.loadPlaylists(app))

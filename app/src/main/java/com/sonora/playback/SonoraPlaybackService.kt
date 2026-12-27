@@ -476,13 +476,7 @@ class SonoraPlaybackService : MediaLibraryService() {
 
     private suspend fun resumeLast() {
         ensureStudio()
-        com.sonora.nowplaying.StoreBoot.ensure(applicationContext)
-        val snapshot = SonoraPrefs.loadSnapshot(applicationContext) ?: return
-        val album = snapshot.toAlbum()?.takeIf { it.isReal } ?: return
-        PlaybackOrchestrator.startAlbum(
-            this, album, snapshot.trackIndex, snapshot.positionMs,
-            playing = true, shuffle = snapshot.shuffle,
-        )
+        SessionResume.last(this)
     }
 
     // --- Commands -----------------------------------------------------------

@@ -25,9 +25,10 @@ class FolderTreeTest {
             album("Lateralus", "Music/Metal/Tool", "Schism", "Parabola"),
             album("Mars", "Music/Metal/Gojira", "Backbone"),
         ))
-        // Music holds only Metal: one row.
-        assertEquals(listOf("Music / Metal"), root.children.map { it.name })
+        // Music holds only Metal: one row, saying where it is.
+        assertEquals(listOf("Metal"), root.children.map { it.name })
         val metal = root.children.single()
+        assertEquals("Music", metal.within)
         assertEquals("Music/Metal", metal.path)
         assertEquals(listOf("Gojira", "Tool"), metal.children.map { it.name })
         assertEquals(3, metal.totalSongs)
@@ -50,6 +51,13 @@ class FolderTreeTest {
         assertEquals("Tool", FolderTree.find(root, "Music/Metal/Tool")?.name)
         assertEquals("Music/Metal", FolderTree.find(root, "Music")?.path)
         assertNull(FolderTree.find(root, "Pictures"))
+    }
+
+    @Test fun deepChainsShowTheLastFolderAndWhereItIs() {
+        val root = FolderTree.build(listOf(album("Voice", "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Audio", "a")))
+        val row = root.children.single()
+        assertEquals("WhatsApp Audio", row.name)
+        assertEquals("Android/media/com.whatsapp/WhatsApp/Media", row.within)
     }
 
     @Test fun songsWithoutAFolderAreLeftOut() {

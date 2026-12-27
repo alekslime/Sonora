@@ -757,6 +757,7 @@ fun SonoraApp() {
                                 },
                                 onOpenArtist = { push(Destination.ArtistPage(it)) },
                                 onOpenPlaylist = { push(Destination.PlaylistPage(it)) },
+                                onPlayFolder = { entry, context, spec, shuffle -> playQueue(entry, context, spec, shuffle = shuffle) },
                                 session = session,
                                 onOpenSettings = { settingsOpen = true },
                                 searchRequest = searchRequest,

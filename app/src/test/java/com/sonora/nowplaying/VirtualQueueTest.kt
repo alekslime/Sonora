@@ -170,7 +170,7 @@ class VirtualQueueTest {
         assertEquals("Tool", tool.title)
         assertEquals(listOf("Parabola", "Schism"), tool.tracks.map { it.title })
         val metal = rebuildQueue(QueueIds.folder("Music/Metal"), inFolders, emptySet(), emptyList())!!
-        assertEquals("Music / Metal", metal.title)
+        assertEquals("Metal", metal.title)
         assertEquals(3, metal.tracks.size)
         assertNull(rebuildQueue(QueueIds.folder("Pictures"), inFolders, emptySet(), emptyList()))
     }

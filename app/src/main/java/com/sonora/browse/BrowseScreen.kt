@@ -1,5 +1,9 @@
 package com.sonora.browse
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.foundation.layout.ColumnScope
 import com.sonora.components.sharedAlbumArt
 import com.sonora.theme.SonoraMotion
 import androidx.compose.animation.core.tween
@@ -91,6 +95,10 @@ import com.sonora.data.Album
 import com.sonora.data.AlbumSort
 import com.sonora.data.ArtSize
 import com.sonora.data.ArtistSort
+import com.sonora.data.FolderNode
+import com.sonora.data.FolderTree
+import com.sonora.nowplaying.QueueSpec
+import com.sonora.nowplaying.QueueSpecs
 import com.sonora.data.LibraryIndex
 import com.sonora.data.LibraryLists
 import com.sonora.data.LibrarySort
@@ -113,6 +121,7 @@ private enum class LibraryPane(val label: String) {
     ALBUMS("Albums"),
     ARTISTS("Artists"),
     PLAYLISTS("Playlists"),
+    FOLDERS("Folders"),
 }
 
 private val TileShape = RoundedCornerShape(18.dp)
@@ -135,6 +144,7 @@ fun BrowseScreen(
     onShuffleSongs: (context: List<LikedEntry>) -> Unit = {},
     onOpenArtist: (String) -> Unit = {},
     onOpenPlaylist: (String) -> Unit = {},
+    onPlayFolder: (entry: LikedEntry, context: List<LikedEntry>, spec: QueueSpec, shuffle: Boolean) -> Unit = { _, _, _, _ -> },
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     session: NowPlayingState? = null,
@@ -239,7 +249,8 @@ fun BrowseScreen(
             Spacer(Modifier.height(8.dp))
             if (searching) {
                 PillTabs(
-                    entries = listOf<LibraryPane?>(null) + LibraryPane.entries,
+                    // Folders have no search results; six tabs would not fit either.
+                    entries = listOf<LibraryPane?>(null) + LibraryPane.entries.filter { it != LibraryPane.FOLDERS },
                     selected = searchPane,
                     label = { it?.label ?: "Top" },
                     onSelect = { picked ->
@@ -423,6 +434,12 @@ fun BrowseScreen(
                                 }
                             }
                         }
+                        LibraryPane.FOLDERS -> FoldersPane(
+                            albums = albums,
+                            sessionKey = sessionKey,
+                            onPlay = onPlayFolder,
+                            onMore = { menuFor = it },
+                        )
                         LibraryPane.PLAYLISTS -> {
                             PaneToolbar(count = countLabel(playlists.size, "playlist", "playlists")) {}
                             LazyColumn(
@@ -866,5 +883,130 @@ fun AlbumTile(album: Album, onOpen: () -> Unit, modifier: Modifier = Modifier) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/**
+ * The library as folders on the phone. Tap a folder to go in, back to come
+ * out; songs play with everything in the folder (and below it) as the queue.
+ */
+@Composable
+private fun ColumnScope.FoldersPane(
+    albums: List<Album>,
+    sessionKey: String?,
+    onPlay: (entry: LikedEntry, context: List<LikedEntry>, spec: QueueSpec, shuffle: Boolean) -> Unit,
+    onMore: (LikedEntry) -> Unit,
+) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    val tree = remember(albums) { FolderTree.build(albums) }
+    // The folders walked into, newest last; a String so it survives rotation.
+    var trail by rememberSaveable { mutableStateOf("") }
+    val stack = trail.split('\n').filter { it.isNotEmpty() }
+    val node = stack.lastOrNull()?.let { FolderTree.find(tree, it) } ?: tree
+    fun up() {
+        trail = stack.dropLast(1).joinToString("\n")
+    }
+    BackHandler(enabled = stack.isNotEmpty()) { up() }
+    val atTop = node === tree
+    val spec = QueueSpecs.folder(node.path, node.name, node.totalSongs)
+
+    PaneToolbar(
+        count = if (atTop) countLabel(node.children.size, "folder", "folders") else countLabel(node.totalSongs, "song", "songs"),
+    ) {
+        if (!atTop && node.totalSongs > 0) {
+            PlayShuffleButtons(
+                onPlay = { onPlay(node.allSongs.first(), node.allSongs, spec, false) },
+                onShuffle = { onPlay(node.allSongs.random(), node.allSongs, spec, true) },
+            )
+        }
+    }
+    if (tree.children.isEmpty()) {
+        EmptyState(
+            icon = Icons.Filled.Folder,
+            title = "No folders",
+            message = "Folders show up here once your music has been scanned.",
+        )
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.weight(1f).fillMaxWidth(),
+        contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
+    ) {
+        if (!atTop) {
+            item(key = "up") {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .clip(TileShape)
+                        .clickable(role = Role.Button, onClickLabel = "Up one folder") { up() }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.accent, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        node.name,
+                        style = type.title,
+                        color = colors.ivory,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        items(node.children, key = { "f:" + it.path }, contentType = { "folder" }) { child ->
+            FolderRow(child) { trail = (stack + child.path).joinToString("\n") }
+        }
+        items(node.songs, key = { "s:${it.album.id}#${it.trackIndex}" }, contentType = { "song" }) { entry ->
+            val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
+            SongRow(
+                entry = entry,
+                onPlay = { onPlay(entry, node.allSongs, spec, false) },
+                liked = LikedStore.isLiked(key),
+                onSwipeLike = { LikedStore.toggle(key) },
+                nowPlaying = key == sessionKey,
+                onMore = { onMore(entry) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FolderRow(folder: FolderNode, onOpen: () -> Unit) {
+    val colors = LocalSonoraColors.current
+    val type = LocalSonoraTypography.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(TileShape)
+            .clickable(role = Role.Button, onClickLabel = "Open ${folder.name}", onClick = onOpen)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(colors.charcoal),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.accent, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                folder.name,
+                style = type.body.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.ivory,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val inside = buildList {
+                add(countLabel(folder.totalSongs, "song", "songs"))
+                if (folder.children.isNotEmpty()) add(countLabel(folder.children.size, "folder", "folders"))
+                if (folder.within.isNotEmpty()) add("in " + folder.within)
+            }.joinToString(" · ")
+            Text(inside, style = type.caption, color = colors.ivoryDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

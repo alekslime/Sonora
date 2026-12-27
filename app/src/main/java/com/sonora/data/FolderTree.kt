@@ -6,10 +6,15 @@ import com.sonora.nowplaying.LikedEntry
 data class FolderNode(
     /** Full path, like "Music/Metal/Tool"; "" for the top. */
     val path: String,
-    /** What the row shows: the last part, or a few joined when they hold nothing else. */
+    /** The folder's own name, the last part of [path]. */
     val name: String,
     val songs: List<LikedEntry>,
     val children: List<FolderNode>,
+    /**
+     * Where a joined row sits, like "Android/media/com.whatsapp" for
+     * WhatsApp Audio; blank when the row is just its parent's child.
+     */
+    val within: String = "",
 ) {
     /** Every song here and below, folders first in name order, then this folder's songs. */
     val allSongs: List<LikedEntry> by lazy { songs + children.flatMap { it.allSongs } }
@@ -18,8 +23,9 @@ data class FolderNode(
 
 /**
  * The library as folders on the phone. Folders that hold nothing but one
- * other folder are joined into one row ("Music / Metal"), so the top
- * level is not a lonely "Music" to tap through. Pure.
+ * other folder are skipped: the row shows the folder with music ("Metal")
+ * and says where it is ("Music"), so the top level is not a lonely
+ * "Music" to tap through. Pure.
  */
 object FolderTree {
 
@@ -62,15 +68,14 @@ object FolderTree {
         return FolderNode("", "", emptyList(), childrenOf[""].orEmpty().map(::node).map(::join))
     }
 
-    /** Folds "Music" holding only "Metal" into one "Music / Metal" row. */
+    /** Folds "Music" holding only "Metal" into one "Metal" row, within "Music". */
     private fun join(node: FolderNode): FolderNode {
         var cur = node
-        var name = node.name
-        while (cur.songs.isEmpty() && cur.children.size == 1) {
-            cur = cur.children.single()
-            name = "$name / ${cur.name}"
-        }
-        return if (cur === node) node else cur.copy(name = name)
+        while (cur.songs.isEmpty() && cur.children.size == 1) cur = cur.children.single()
+        if (cur === node) return node
+        val parentOfNode = node.path.substringBeforeLast('/', "")
+        val within = cur.path.substringBeforeLast('/').removePrefix(parentOfNode).trimStart('/')
+        return cur.copy(within = within)
     }
 
     /** The node at [path], wherever joining put it. */

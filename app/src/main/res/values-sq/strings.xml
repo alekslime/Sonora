@@ -43,6 +43,7 @@
     <string name="nothing_here_yet">Ende asgjë këtu</string>
     <string name="search_no_match">Asgjë nuk përputhet me „%1$s“. Provo me më pak shkronja ose një drejtshkrim tjetër.</string>
     <string name="new_playlist">Listë e re</string>
+    <string name="imported_playlist">Listë e importuar</string>
     <string name="open_x">Hap %1$s</string>
     <string name="playlist_name">Emri i listës</string>
     <string name="create">Krijo</string>

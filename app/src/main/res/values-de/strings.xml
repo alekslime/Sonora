@@ -43,6 +43,7 @@
     <string name="nothing_here_yet">Noch nichts da</string>
     <string name="search_no_match">Nichts passt zu „%1$s“. Versuch es mit weniger Buchstaben oder einer anderen Schreibweise.</string>
     <string name="new_playlist">Neue Playlist</string>
+    <string name="imported_playlist">Importierte Playlist</string>
     <string name="open_x">%1$s öffnen</string>
     <string name="playlist_name">Name der Playlist</string>
     <string name="create">Anlegen</string>

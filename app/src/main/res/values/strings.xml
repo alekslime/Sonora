@@ -45,6 +45,7 @@
     <string name="nothing_here_yet">Nothing here yet</string>
     <string name="search_no_match">Nothing matches “%1$s”. Try fewer letters, or another spelling.</string>
     <string name="new_playlist">New playlist</string>
+    <string name="imported_playlist">Imported playlist</string>
     <string name="open_x">Open %1$s</string>
     <string name="playlist_name">Playlist name</string>
     <string name="create">Create</string>

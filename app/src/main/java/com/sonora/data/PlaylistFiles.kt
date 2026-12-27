@@ -5,6 +5,8 @@ import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import com.sonora.R
+import com.sonora.i18n.tr
 import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.Playlist
 import com.sonora.nowplaying.PlaylistsStore
@@ -88,6 +90,8 @@ object PlaylistFiles {
         val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         }
-        return name?.substringBeforeLast('.')?.ifBlank { null } ?: "Imported playlist"
+        // Plain file:// links (some file managers) carry no display name: use the path.
+        return (name ?: uri.lastPathSegment?.substringAfterLast('/'))
+            ?.substringBeforeLast('.')?.ifBlank { null } ?: tr(R.string.imported_playlist)
     }
 }

@@ -120,6 +120,13 @@ object TagEditStore {
         _changed.tryEmit(Unit)
     }
 
+    /** Several edits at once (a tidy-up), then one scan. */
+    fun setAll(changes: Map<String, TagEdit>) {
+        if (changes.isEmpty()) return
+        edits = (edits + changes).filterValues { !it.isEmpty }
+        _changed.tryEmit(Unit)
+    }
+
     /** Sets (or with an empty edit, removes) the edit for the song at [uri]. */
     fun set(uri: String, edit: TagEdit) {
         edits = if (edit.isEmpty) edits - uri else edits + (uri to edit)

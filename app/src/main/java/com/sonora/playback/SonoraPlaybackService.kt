@@ -919,8 +919,18 @@ class SonoraPlaybackService : MediaLibraryService() {
             return
         }
         scope.launch(Dispatchers.IO) {
+            // Own tags first; else Spindle's measurement, or ask for one
+            // (it then levels the song from its next play).
             val tags = ReplayGain.readTags(applicationContext.contentResolver, uri)
+                ?: com.sonora.studio.LoudnessScan.tagsFor(uri)
+            if (tags == null && studio.replayGain != com.sonora.studio.ReplayGainMode.OFF) {
+                com.sonora.studio.LoudnessScan.request(uri)
+            }
             withContext(Dispatchers.Main.immediate) {
+                if (tags == null) {
+                    apply(1f)
+                    return@withContext
+                }
                 rgCache[uri] = tags
                 while (rgCache.size > RG_CACHE_CAP) {
                     rgCache.remove(rgCache.keys.first())
@@ -1090,6 +1100,12 @@ class SonoraPlaybackService : MediaLibraryService() {
             }
             ) ?: return
         val uri = queueUris.getOrNull(next) ?: return
+        // Measure the next song now, so it is levelled when it starts.
+        if (studio.replayGain != com.sonora.studio.ReplayGainMode.OFF && com.sonora.studio.LoudnessScan.tagsFor(uri) == null) {
+            scope.launch(Dispatchers.IO) {
+                if (ReplayGain.readTags(applicationContext.contentResolver, uri) == null) com.sonora.studio.LoudnessScan.request(uri)
+            }
+        }
         if (artCache.containsKey(uri)) {
             if (!singleQueue && next != currentAlbumIndex()) enrichItem(next, artCache[uri]!!)
             return

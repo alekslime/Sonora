@@ -12,5 +12,7 @@ class SonoraApplication : Application() {
         com.sonora.widget.WidgetUpdater.watch(this)
         // EQ per speaker or car, switched as outputs come and go.
         com.sonora.studio.DeviceEq.boot(this)
+        // Loudness of songs without ReplayGain tags, measured once.
+        com.sonora.studio.LoudnessScan.start(this)
     }
 }

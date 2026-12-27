@@ -462,4 +462,36 @@
         <item quantity="many">%d milisegundos</item>
         <item quantity="other">%d milisegundos</item>
     </plurals>
+    <string name="bookmarks">Marcadores</string>
+    <string name="bookmark_moment">Marcar este momento</string>
+    <string name="at_time">En %1$s</string>
+    <string name="part_start">Empezar una parte favorita aquí</string>
+    <string name="part_start_hint">En %1$s; luego vuelve aquí para terminarla</string>
+    <string name="part_end">Terminar la parte favorita aquí</string>
+    <string name="time_range">%1$s – %2$s</string>
+    <string name="part_too_short">Una parte favorita necesita al menos 2 segundos</string>
+    <string name="bookmark_saved">Marcado en %1$s</string>
+    <string name="part_saved">Parte favorita guardada: %1$s</string>
+    <string name="part_started">La parte favorita empieza en %1$s. Abre ⋯ otra vez para terminarla.</string>
+    <string name="song_bookmarks">Marcadores de esta canción</string>
+    <string name="bookmarks_none">Aún no hay marcadores</string>
+    <string name="bookmarks_none_hint">Marca un momento, o una parte favorita de principio a fin, en el menú ⋯ del reproductor.</string>
+    <string name="favorite_parts">Partes favoritas</string>
+    <string name="play_favorite_parts">Reproducir todas las partes favoritas</string>
+    <string name="play_part">Reproducir esta parte</string>
+    <string name="play_from_here">Reproducir desde aquí</string>
+    <string name="rename">Cambiar nombre</string>
+    <string name="bookmark_name">Nombre (opcional)</string>
+    <string name="moments">Momentos</string>
+    <string name="bookmark_menu">Opciones de %1$s</string>
+    <plurals name="parts_n">
+        <item quantity="one">%d parte</item>
+        <item quantity="many">%d partes</item>
+        <item quantity="other">%d partes</item>
+    </plurals>
+    <plurals name="bookmarks_n">
+        <item quantity="one">%d marcador</item>
+        <item quantity="many">%d marcadores</item>
+        <item quantity="other">%d marcadores</item>
+    </plurals>
 </resources>

@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.Folder
@@ -165,6 +166,7 @@ fun BrowseScreen(
     onShuffleSongs: (context: List<LikedEntry>) -> Unit = {},
     onOpenArtist: (String) -> Unit = {},
     onOpenPlaylist: (String) -> Unit = {},
+    onOpenFavoriteParts: () -> Unit = {},
     onPlayFolder: (entry: LikedEntry, context: List<LikedEntry>, spec: QueueSpec, shuffle: Boolean) -> Unit = { _, _, _, _ -> },
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
@@ -489,6 +491,9 @@ fun BrowseScreen(
                                         ActionRow(Icons.Filled.FileOpen, tr(R.string.playlist_import)) {
                                             importPlaylist.launch(M3U_TYPES)
                                         }
+                                    }
+                                    item(key = "parts") {
+                                        ActionRow(Icons.Filled.Star, tr(R.string.favorite_parts), onClick = onOpenFavoriteParts)
                                     }
                                 }
                                 if (playlists.isEmpty()) {

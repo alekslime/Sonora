@@ -38,6 +38,11 @@ import com.sonora.components.QuickToggle
 import com.sonora.components.SheetDivider
 import com.sonora.components.SheetGroup
 import com.sonora.components.SheetRow
+import com.sonora.data.toMinSec
+import com.sonora.i18n.trCount
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.automirrored.filled.List
 import com.sonora.data.Album
 import com.sonora.data.ArtSize
 import com.sonora.data.rememberAlbumArtwork
@@ -65,6 +70,7 @@ fun PlayerOptionsSheet(
     onOpenSpeed: () -> Unit = {},
     onOpenStudio: () -> Unit = {},
     onOpenDriving: () -> Unit = {},
+    onOpenBookmarks: () -> Unit = {},
     modifier: Modifier = Modifier,
     artAlbum: Album = state.album,
     artist: String = state.track.artist ?: state.album.artist,
@@ -194,6 +200,8 @@ fun PlayerOptionsSheet(
             )
         }
         Spacer(Modifier.height(14.dp))
+        BookmarkRows(state, onOpenBookmarks)
+        Spacer(Modifier.height(14.dp))
         SheetGroup(title = tr(R.string.visuals)) {
             SheetRow(
                 icon = Icons.Filled.WaterDrop,
@@ -238,4 +246,63 @@ private fun Chevron() {
         tint = LocalSonoraColors.current.ivoryFaint,
         modifier = Modifier.size(22.dp),
     )
+}
+
+/**
+ * Bookmark the moment, mark a favorite part (start now, end on a second
+ * visit), and the song's bookmarks. Times are read when tapped.
+ */
+@Composable
+private fun BookmarkRows(state: NowPlayingState, onOpenBookmarks: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val key = LikedStore.keyFor(state.album, state.trackIndex)
+    val marking = BookmarkStore.marking?.takeIf { it.first == key }
+    val count = BookmarkStore.items.count { it.key == key }
+    fun toast(text: String) = android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
+    SheetGroup(title = tr(R.string.bookmarks)) {
+        SheetRow(
+            icon = Icons.Filled.Bookmark,
+            title = tr(R.string.bookmark_moment),
+            subtitle = tr(R.string.at_time, state.positionMs.toMinSec()),
+            onClick = {
+                val mark = BookmarkStore.addMoment(key, state.positionMs)
+                toast(tr(R.string.bookmark_saved, mark.startMs.toMinSec()))
+            },
+        )
+        SheetDivider()
+        if (marking == null) {
+            SheetRow(
+                icon = Icons.Filled.Star,
+                title = tr(R.string.part_start),
+                subtitle = tr(R.string.part_start_hint, state.positionMs.toMinSec()),
+                onClick = {
+                    BookmarkStore.startPart(key, state.positionMs)
+                    toast(tr(R.string.part_started, state.positionMs.toMinSec()))
+                },
+            )
+        } else {
+            SheetRow(
+                icon = Icons.Filled.Star,
+                title = tr(R.string.part_end),
+                subtitle = tr(R.string.time_range, marking.second.toMinSec(), state.positionMs.toMinSec()),
+                onClick = {
+                    val part = BookmarkStore.endPart(key, state.positionMs)
+                    toast(part?.let { tr(R.string.part_saved, it.timeLabel()) } ?: tr(R.string.part_too_short))
+                },
+                trailing = {
+                    androidx.compose.material3.TextButton(onClick = { BookmarkStore.cancelPart() }) {
+                        Text(tr(R.string.cancel), color = LocalSonoraColors.current.ivoryDim)
+                    }
+                },
+            )
+        }
+        SheetDivider()
+        SheetRow(
+            icon = Icons.AutoMirrored.Filled.List,
+            title = tr(R.string.song_bookmarks),
+            subtitle = if (count > 0) trCount(R.plurals.bookmarks_n, count) else null,
+            onClick = onOpenBookmarks,
+            trailing = { Chevron() },
+        )
+    }
 }

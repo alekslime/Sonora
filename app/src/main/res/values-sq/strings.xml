@@ -444,4 +444,34 @@
         <item quantity="one">%d milisekondë</item>
         <item quantity="other">%d milisekonda</item>
     </plurals>
+    <string name="bookmarks">Faqerojtës</string>
+    <string name="bookmark_moment">Shëno këtë moment</string>
+    <string name="at_time">Te %1$s</string>
+    <string name="part_start">Fillo një pjesë të preferuar këtu</string>
+    <string name="part_start_hint">Te %1$s, pastaj kthehu këtu ta mbyllësh</string>
+    <string name="part_end">Mbyll pjesën e preferuar këtu</string>
+    <string name="time_range">%1$s – %2$s</string>
+    <string name="part_too_short">Një pjesë e preferuar duhet të ketë të paktën 2 sekonda</string>
+    <string name="bookmark_saved">U shënua te %1$s</string>
+    <string name="part_saved">Pjesa e preferuar u ruajt: %1$s</string>
+    <string name="part_started">Pjesa e preferuar fillon te %1$s. Hap ⋯ sërish për ta mbyllur.</string>
+    <string name="song_bookmarks">Faqerojtësit e kësaj kënge</string>
+    <string name="bookmarks_none">Ende pa faqerojtës</string>
+    <string name="bookmarks_none_hint">Shëno një moment, ose një pjesë të preferuar nga fillimi në fund, te menyja ⋯ e luajtësit.</string>
+    <string name="favorite_parts">Pjesët e preferuara</string>
+    <string name="play_favorite_parts">Luaj të gjitha pjesët e preferuara</string>
+    <string name="play_part">Luaj këtë pjesë</string>
+    <string name="play_from_here">Luaj nga këtu</string>
+    <string name="rename">Riemërto</string>
+    <string name="bookmark_name">Emri (opsional)</string>
+    <string name="moments">Momente</string>
+    <string name="bookmark_menu">Opsione për %1$s</string>
+    <plurals name="parts_n">
+        <item quantity="one">%d pjesë</item>
+        <item quantity="other">%d pjesë</item>
+    </plurals>
+    <plurals name="bookmarks_n">
+        <item quantity="one">%d faqerojtës</item>
+        <item quantity="other">%d faqerojtës</item>
+    </plurals>
 </resources>

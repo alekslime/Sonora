@@ -444,4 +444,34 @@
         <item quantity="one">%d Millisekunde</item>
         <item quantity="other">%d Millisekunden</item>
     </plurals>
+    <string name="bookmarks">Lesezeichen</string>
+    <string name="bookmark_moment">Diesen Moment merken</string>
+    <string name="at_time">Bei %1$s</string>
+    <string name="part_start">Lieblingsstelle hier beginnen</string>
+    <string name="part_start_hint">Bei %1$s, dann hier wieder beenden</string>
+    <string name="part_end">Lieblingsstelle hier beenden</string>
+    <string name="time_range">%1$s – %2$s</string>
+    <string name="part_too_short">Eine Lieblingsstelle braucht mindestens 2 Sekunden</string>
+    <string name="bookmark_saved">Gemerkt bei %1$s</string>
+    <string name="part_saved">Lieblingsstelle gespeichert: %1$s</string>
+    <string name="part_started">Lieblingsstelle beginnt bei %1$s. Öffne ⋯ erneut, um sie zu beenden.</string>
+    <string name="song_bookmarks">Lesezeichen dieses Songs</string>
+    <string name="bookmarks_none">Noch keine Lesezeichen</string>
+    <string name="bookmarks_none_hint">Merke dir einen Moment oder markiere eine Lieblingsstelle von Anfang bis Ende, im ⋯-Menü des Players.</string>
+    <string name="favorite_parts">Lieblingsstellen</string>
+    <string name="play_favorite_parts">Alle Lieblingsstellen abspielen</string>
+    <string name="play_part">Diese Stelle abspielen</string>
+    <string name="play_from_here">Ab hier abspielen</string>
+    <string name="rename">Umbenennen</string>
+    <string name="bookmark_name">Name (optional)</string>
+    <string name="moments">Momente</string>
+    <string name="bookmark_menu">Optionen für %1$s</string>
+    <plurals name="parts_n">
+        <item quantity="one">%d Stelle</item>
+        <item quantity="other">%d Stellen</item>
+    </plurals>
+    <plurals name="bookmarks_n">
+        <item quantity="one">%d Lesezeichen</item>
+        <item quantity="other">%d Lesezeichen</item>
+    </plurals>
 </resources>

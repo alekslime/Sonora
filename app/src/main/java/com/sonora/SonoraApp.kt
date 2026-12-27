@@ -93,6 +93,7 @@ import android.widget.Toast
 import com.sonora.browse.ArtistDetailScreen
 import com.sonora.browse.BrowseScreen
 import com.sonora.browse.EmptyLibraryScreen
+import com.sonora.browse.FavoritePartsScreen
 import com.sonora.browse.LibraryGateScreen
 import com.sonora.browse.LikedScreen
 import com.sonora.browse.PlaylistDetailScreen
@@ -150,6 +151,7 @@ private sealed interface Destination {
     data class Detail(val albumId: String) : Destination
     data class ArtistPage(val name: String) : Destination
     data class PlaylistPage(val id: String) : Destination
+    data object FavoriteParts : Destination
     data class NowPlaying(val albumId: String, val startTrackIndex: Int) : Destination
 }
 
@@ -162,6 +164,7 @@ private val DestinationSaver = Saver<Destination, String>(
             is Destination.Detail -> "detail:${it.albumId}"
             is Destination.ArtistPage -> "artist:${it.name}"
             is Destination.PlaylistPage -> "playlist:${it.id}"
+            Destination.FavoriteParts -> "parts"
             is Destination.NowPlaying -> "nowplaying:${it.albumId}:${it.startTrackIndex}"
         }
     },
@@ -170,6 +173,7 @@ private val DestinationSaver = Saver<Destination, String>(
             route == "home" -> Destination.Home
             route == "browse" || route == "shelf" -> Destination.Browse
             route == "liked" -> Destination.Liked
+            route == "parts" -> Destination.FavoriteParts
             route.startsWith("detail:") -> Destination.Detail(route.removePrefix("detail:"))
             route.startsWith("artist:") -> Destination.ArtistPage(route.removePrefix("artist:"))
             route.startsWith("playlist:") -> Destination.PlaylistPage(route.removePrefix("playlist:"))
@@ -375,6 +379,7 @@ fun SonoraApp() {
             launch { com.sonora.data.TagEditStore.changed.collect { rescan() } }
             AudioStudioStore.replace(SonoraPrefs.loadStudio(appContext))
             GestureConfigStore.replace(SonoraPrefs.loadGestures(appContext))
+            com.sonora.nowplaying.FavoriteParts.title = tr(R.string.favorite_parts)
             launch { com.sonora.nowplaying.LyricsStore.init(appContext) }
             launch {
                 val version = runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName }.getOrNull()
@@ -819,6 +824,7 @@ fun SonoraApp() {
                                 },
                                 onOpenArtist = { push(Destination.ArtistPage(it)) },
                                 onOpenPlaylist = { push(Destination.PlaylistPage(it)) },
+                                onOpenFavoriteParts = { push(Destination.FavoriteParts) },
                                 onPlayFolder = { entry, context, spec, shuffle -> playQueue(entry, context, spec, shuffle = shuffle) },
                                 session = session,
                                 onOpenSettings = { settingsOpen = true },
@@ -855,6 +861,37 @@ fun SonoraApp() {
                                         onOpenAlbum = { push(Destination.Detail(it.id)) },
                                     )
                                 }
+                            }
+                            Destination.FavoriteParts -> {
+                                FavoritePartsScreen(
+                                    albums = libraryAlbums,
+                                    onBack = ::pop,
+                                    onPlayParts = { parts, start ->
+                                        val id = if (parts.size == 1) {
+                                            com.sonora.nowplaying.FavoriteParts.queueOne(parts[0].id)
+                                        } else {
+                                            com.sonora.nowplaying.FavoriteParts.QUEUE_ALL
+                                        }
+                                        val album = com.sonora.nowplaying.FavoriteParts.album(
+                                            id,
+                                            tr(R.string.favorite_parts),
+                                            com.sonora.nowplaying.FavoriteParts.resolve(parts, libraryAlbums),
+                                        )
+                                        if (album != null && album.isReal) {
+                                            pauseOtherSource(startingReal = true)
+                                            PlaybackOrchestrator.startAlbum(appContext, album, start)
+                                            push(Destination.NowPlaying(album.id, start))
+                                        }
+                                    },
+                                    onPlayMoment = { mark ->
+                                        val entry = LibraryIndex.of(libraryAlbums).entryFor(mark.key)
+                                        if (entry != null && entry.album.isReal) {
+                                            pauseOtherSource(startingReal = true)
+                                            PlaybackOrchestrator.startAlbum(appContext, entry.album, entry.trackIndex, positionMs = mark.startMs)
+                                            push(Destination.NowPlaying(entry.album.id, entry.trackIndex))
+                                        }
+                                    },
+                                )
                             }
                             is Destination.PlaylistPage -> {
                                 val playlist = PlaylistsStore.lists.firstOrNull { it.id == destination.id }

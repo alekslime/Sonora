@@ -344,6 +344,7 @@ fun NowPlayingScreen(
     var plusOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     var speedOpen by rememberSaveable { mutableStateOf(false) }
+    var bookmarksOpen by rememberSaveable { mutableStateOf(false) }
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     val format by PlaybackHub.format.collectAsState()
     val likedKey = remember(state.album, state.trackIndex) {
@@ -561,6 +562,10 @@ fun NowPlayingScreen(
                         optionsOpen = false
                         onOpenDriving()
                     },
+                    onOpenBookmarks = {
+                        optionsOpen = false
+                        bookmarksOpen = true
+                    },
                 )
             }
         }
@@ -576,6 +581,18 @@ fun NowPlayingScreen(
         if (speedOpen) {
             GlassSheet(tint = glassTint, onDismiss = { speedOpen = false }) {
                 SpeedSheet()
+            }
+        }
+        if (bookmarksOpen) {
+            GlassSheet(tint = glassTint, onDismiss = { bookmarksOpen = false }) {
+                SongBookmarksSheet(
+                    key = LikedStore.keyFor(state.album, state.trackIndex),
+                    onSeek = {
+                        state.seekTo(it)
+                        if (!state.isPlaying) state.play()
+                        bookmarksOpen = false
+                    },
+                )
             }
         }
         if (sleepOpen) {

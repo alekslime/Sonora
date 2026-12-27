@@ -446,4 +446,34 @@
         <item quantity="one">%d millisecond</item>
         <item quantity="other">%d milliseconds</item>
     </plurals>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="bookmark_moment">Bookmark this moment</string>
+    <string name="at_time">At %1$s</string>
+    <string name="part_start">Start a favorite part here</string>
+    <string name="part_start_hint">At %1$s, then come back here to end it</string>
+    <string name="part_end">End the favorite part here</string>
+    <string name="time_range">%1$s – %2$s</string>
+    <string name="part_too_short">A favorite part needs at least 2 seconds</string>
+    <string name="bookmark_saved">Bookmarked at %1$s</string>
+    <string name="part_saved">Favorite part saved: %1$s</string>
+    <string name="part_started">Favorite part starts at %1$s. Open ⋯ again to end it.</string>
+    <string name="song_bookmarks">This song\'s bookmarks</string>
+    <string name="bookmarks_none">No bookmarks yet</string>
+    <string name="bookmarks_none_hint">Bookmark a moment, or mark a favorite part from its start to its end, in the player\'s ⋯ menu.</string>
+    <string name="favorite_parts">Favorite parts</string>
+    <string name="play_favorite_parts">Play all favorite parts</string>
+    <string name="play_part">Play this part</string>
+    <string name="play_from_here">Play from here</string>
+    <string name="rename">Rename</string>
+    <string name="bookmark_name">Name (optional)</string>
+    <string name="moments">Moments</string>
+    <string name="bookmark_menu">Options for %1$s</string>
+    <plurals name="parts_n">
+        <item quantity="one">%d part</item>
+        <item quantity="other">%d parts</item>
+    </plurals>
+    <plurals name="bookmarks_n">
+        <item quantity="one">%d bookmark</item>
+        <item quantity="other">%d bookmarks</item>
+    </plurals>
 </resources>

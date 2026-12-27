@@ -1058,9 +1058,13 @@ private fun TransportRow(state: NowPlayingState, modifier: Modifier = Modifier) 
         ModeButton(
             icon = Icons.Filled.Shuffle,
             description = "Shuffle",
-            stateLabel = if (state.shuffle) "On" else "Off",
+            stateLabel = when {
+                !state.shuffle -> "Off"
+                state.shuffleAlbums -> "Albums"
+                else -> "On"
+            },
             active = state.shuffle,
-            onClick = { state.toggleShuffle() },
+            onClick = { state.setShuffleMode(on = !state.shuffle, byAlbum = false) },
         )
         GlyphButton(description = "Previous track", size = 64.dp, onClick = { state.prev() }) {
             Icon(Icons.Filled.FastRewind, contentDescription = null, tint = Color.White, modifier = Modifier.size(42.dp))

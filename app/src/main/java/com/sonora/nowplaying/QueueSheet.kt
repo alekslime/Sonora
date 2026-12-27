@@ -194,7 +194,7 @@ fun QueueSheet(
                 append(" · ")
                 append(if (album.tracks.size == 1) "1 song" else "${album.tracks.size} songs")
                 if (state.upNext > 0) append(" · ${state.upNext} queued")
-                if (state.shuffle) append(" · shuffling")
+                if (state.shuffle) append(if (state.shuffleAlbums) " · shuffling albums" else " · shuffling")
             },
             style = type.caption,
             color = colors.ivoryDim,

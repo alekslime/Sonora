@@ -109,9 +109,20 @@ fun PlayerOptionsSheet(
             QuickToggle(
                 icon = Icons.Filled.Shuffle,
                 label = "Shuffle",
-                state = if (state.shuffle) "On" else "Off",
+                // Off, then songs, then whole albums in a random order.
+                state = when {
+                    !state.shuffle -> "Off"
+                    state.shuffleAlbums -> "Albums"
+                    else -> "Songs"
+                },
                 active = state.shuffle,
-                onClick = { state.toggleShuffle() },
+                onClick = {
+                    when {
+                        !state.shuffle -> state.setShuffleMode(on = true, byAlbum = false)
+                        !state.shuffleAlbums -> state.setShuffleMode(on = true, byAlbum = true)
+                        else -> state.setShuffleMode(on = false, byAlbum = false)
+                    }
+                },
             )
             QuickToggle(
                 icon = if (state.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,

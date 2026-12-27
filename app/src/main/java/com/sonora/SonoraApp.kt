@@ -152,6 +152,7 @@ private sealed interface Destination {
     data class ArtistPage(val name: String) : Destination
     data class PlaylistPage(val id: String) : Destination
     data object FavoriteParts : Destination
+    data class SmartPage(val id: String) : Destination
     data class NowPlaying(val albumId: String, val startTrackIndex: Int) : Destination
 }
 
@@ -165,6 +166,7 @@ private val DestinationSaver = Saver<Destination, String>(
             is Destination.ArtistPage -> "artist:${it.name}"
             is Destination.PlaylistPage -> "playlist:${it.id}"
             Destination.FavoriteParts -> "parts"
+            is Destination.SmartPage -> "smart:${it.id}"
             is Destination.NowPlaying -> "nowplaying:${it.albumId}:${it.startTrackIndex}"
         }
     },
@@ -174,6 +176,7 @@ private val DestinationSaver = Saver<Destination, String>(
             route == "browse" || route == "shelf" -> Destination.Browse
             route == "liked" -> Destination.Liked
             route == "parts" -> Destination.FavoriteParts
+            route.startsWith("smart:") -> Destination.SmartPage(route.removePrefix("smart:"))
             route.startsWith("detail:") -> Destination.Detail(route.removePrefix("detail:"))
             route.startsWith("artist:") -> Destination.ArtistPage(route.removePrefix("artist:"))
             route.startsWith("playlist:") -> Destination.PlaylistPage(route.removePrefix("playlist:"))
@@ -831,6 +834,7 @@ fun SonoraApp() {
                                 onOpenArtist = { push(Destination.ArtistPage(it)) },
                                 onOpenPlaylist = { push(Destination.PlaylistPage(it)) },
                                 onOpenFavoriteParts = { push(Destination.FavoriteParts) },
+                                onOpenSmart = { push(Destination.SmartPage(it)) },
                                 onPlayFolder = { entry, context, spec, shuffle -> playQueue(entry, context, spec, shuffle = shuffle) },
                                 session = session,
                                 onOpenSettings = { settingsOpen = true },
@@ -866,6 +870,43 @@ fun SonoraApp() {
                                         session = session,
                                         onOpenAlbum = { push(Destination.Detail(it.id)) },
                                     )
+                                }
+                            }
+                            is Destination.SmartPage -> {
+                                val smart = com.sonora.nowplaying.SmartPlaylistsStore.lists.firstOrNull { it.id == destination.id }
+                                if (smart == null) {
+                                    LaunchedEffect(destination.id) { pop() }
+                                } else {
+                                    var editingSmart by remember(smart.id) { mutableStateOf(false) }
+                                    var smartMenu by remember(smart.id) { mutableStateOf<LikedEntry?>(null) }
+                                    com.sonora.browse.SmartPlaylistScreen(
+                                        playlist = smart,
+                                        albums = libraryAlbums,
+                                        onBack = ::pop,
+                                        onPlay = { entry, songs, shuffle ->
+                                            playQueue(entry, songs, QueueSpecs.smart(smart.id, smart.name, songs.size), shuffle = shuffle)
+                                        },
+                                        onMore = { smartMenu = it },
+                                        onEdit = { editingSmart = true },
+                                        onDelete = {
+                                            com.sonora.nowplaying.SmartPlaylistsStore.delete(smart.id)
+                                            pop()
+                                        },
+                                        session = session,
+                                    )
+                                    if (editingSmart) {
+                                        com.sonora.components.GlassSheet(onDismiss = { editingSmart = false }, expanded = true) {
+                                            com.sonora.browse.SmartPlaylistEditor(smart, libraryAlbums) { editingSmart = false }
+                                        }
+                                    }
+                                    smartMenu?.let { entry ->
+                                        com.sonora.browse.SongMenuSheet(
+                                            entry = entry,
+                                            onDismiss = { smartMenu = null },
+                                            onOpenAlbum = { push(Destination.Detail(it.id)) },
+                                            onOpenArtist = { push(Destination.ArtistPage(it)) },
+                                        )
+                                    }
                                 }
                             }
                             Destination.FavoriteParts -> {

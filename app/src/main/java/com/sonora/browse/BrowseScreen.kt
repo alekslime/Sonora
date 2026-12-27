@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.Folder
@@ -167,6 +168,7 @@ fun BrowseScreen(
     onOpenArtist: (String) -> Unit = {},
     onOpenPlaylist: (String) -> Unit = {},
     onOpenFavoriteParts: () -> Unit = {},
+    onOpenSmart: (String) -> Unit = {},
     onPlayFolder: (entry: LikedEntry, context: List<LikedEntry>, spec: QueueSpec, shuffle: Boolean) -> Unit = { _, _, _, _ -> },
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
@@ -184,6 +186,7 @@ fun BrowseScreen(
     var grid by rememberSaveable { mutableStateOf(true) }
     var pane by rememberSaveable { mutableStateOf(LibraryPane.TRACKS) }
     var naming by rememberSaveable { mutableStateOf(false) }
+    var smartEditing by rememberSaveable { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<LikedEntry?>(null) }
     val context = LocalContext.current
     val importScope = rememberCoroutineScope()
@@ -495,6 +498,14 @@ fun BrowseScreen(
                                     item(key = "parts") {
                                         ActionRow(Icons.Filled.Star, tr(R.string.favorite_parts), onClick = onOpenFavoriteParts)
                                     }
+                                    item(key = "new-smart") {
+                                        ActionRow(Icons.Filled.AutoAwesome, tr(R.string.new_smart_playlist)) { smartEditing = true }
+                                    }
+                                    items(com.sonora.nowplaying.SmartPlaylistsStore.lists, key = { "smart-" + it.id }) { smart ->
+                                        Box(Modifier.animateItem()) {
+                                            SmartPlaylistRow(smart, albums) { onOpenSmart(smart.id) }
+                                        }
+                                    }
                                 }
                                 if (playlists.isEmpty()) {
                                     item(key = "empty") {
@@ -532,6 +543,11 @@ fun BrowseScreen(
             onOpenAlbum = onOpenAlbum,
             onOpenArtist = onOpenArtist,
         )
+    }
+    if (smartEditing) {
+        com.sonora.components.GlassSheet(onDismiss = { smartEditing = false }, expanded = true) {
+            SmartPlaylistEditor(initial = null, albums = albums, onDone = { smartEditing = false })
+        }
     }
     if (naming) {
         NewPlaylistDialog(

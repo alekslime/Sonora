@@ -1,10 +1,17 @@
 package com.sonora
 
+import android.app.SearchManager
+import android.content.Intent
 import android.os.Bundle
+import android.provider.MediaStore
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
+import com.sonora.auto.VoicePlay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,6 +42,25 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SonoraApp()
+        }
+        if (savedInstanceState == null) handleVoice(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleVoice(intent)
+    }
+
+    /** "Hey Google, play Lateralus on Spindle" on the phone. */
+    private fun handleVoice(intent: Intent?) {
+        if (intent?.action != MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return
+        val query = intent.getStringExtra(SearchManager.QUERY)
+        val request = VoicePlay.request(query, intent.extras)
+        lifecycleScope.launch {
+            if (!VoicePlay.play(this@MainActivity, request)) {
+                val what = query?.takeIf { it.isNotBlank() }?.let { "\"$it\"" } ?: "any music"
+                Toast.makeText(this@MainActivity, "Spindle couldn't find $what", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 }

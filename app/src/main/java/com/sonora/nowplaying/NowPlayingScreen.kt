@@ -608,7 +608,11 @@ private fun SleepPill(onClick: () -> Unit, tint: Color?, modifier: Modifier = Mo
     val colors = LocalSonoraColors.current
     val type = LocalSonoraTypography.current
     val tick = rememberTapTick()
-    val remaining = if (SleepTimer.endOfSong) "End of song" else SleepTimer.format(SleepTimer.remainingMs)
+    val remaining = when {
+        SleepTimer.endOfSong -> "End of song"
+        SleepTimer.endOfAlbum -> "End of album"
+        else -> SleepTimer.format(SleepTimer.remainingMs)
+    }
     Row(
         modifier
             .heightIn(min = 28.dp)
@@ -616,7 +620,11 @@ private fun SleepPill(onClick: () -> Unit, tint: Color?, modifier: Modifier = Mo
             .background((tint ?: colors.content).copy(alpha = 0.22f))
             .clickable(role = Role.Button, onClickLabel = "Change sleep timer") { tick(); onClick() }
             .semantics {
-                contentDescription = if (SleepTimer.endOfSong) "Sleep timer, stops at the end of this song" else "Sleep timer, $remaining left"
+                contentDescription = when {
+                    SleepTimer.endOfSong -> "Sleep timer, stops at the end of this song"
+                    SleepTimer.endOfAlbum -> "Sleep timer, stops at the end of this album"
+                    else -> "Sleep timer, $remaining left"
+                }
             }
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

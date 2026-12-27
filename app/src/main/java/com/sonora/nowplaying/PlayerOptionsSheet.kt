@@ -140,7 +140,12 @@ fun PlayerOptionsSheet(
             QuickToggle(
                 icon = Icons.Filled.Bedtime,
                 label = "Sleep",
-                state = if (SleepTimer.isActive) SleepTimer.format(SleepTimer.remainingMs) else "Off",
+                state = when {
+                    SleepTimer.endOfAlbum -> "Album end"
+                    SleepTimer.endOfSong -> "Song end"
+                    SleepTimer.isActive -> SleepTimer.format(SleepTimer.remainingMs)
+                    else -> "Off"
+                },
                 active = SleepTimer.isActive,
                 onClick = onOpenSleep,
             )

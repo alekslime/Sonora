@@ -191,6 +191,7 @@ fun SettingsSheet(
                     title = "Sleep timer",
                     subtitle = when {
                         SleepTimer.endOfSong -> "At the end of this song"
+                        SleepTimer.endOfAlbum -> "At the end of this album"
                         SleepTimer.isActive -> "${SleepTimer.format(SleepTimer.remainingMs)} left"
                         else -> "Off"
                     },

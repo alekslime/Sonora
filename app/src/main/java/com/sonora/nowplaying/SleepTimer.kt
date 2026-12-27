@@ -34,6 +34,33 @@ object SleepTimer {
     var endOfSong by mutableStateOf(false)
         private set
 
+    /** True while waiting for the playing album to end. */
+    var endOfAlbum by mutableStateOf(false)
+        private set
+
+    /** How an end-of-album wait should stop. */
+    enum class AlbumStop { NOW, REWIND }
+
+    /**
+     * End-of-album rule. Stops [NOW][AlbumStop.NOW] as the album's last
+     * song runs out; if playing has already moved on (a new album, or
+     * repeat wrapping back to the first song) it stops and rewinds that
+     * song ([REWIND][AlbumStop.REWIND]). Pure.
+     */
+    internal fun albumStop(
+        startAlbum: Any?,
+        album: Any?,
+        wasLast: Boolean,
+        songChanged: Boolean,
+        isLast: Boolean,
+        leftMs: Long?,
+    ): AlbumStop? = when {
+        album != startAlbum -> AlbumStop.REWIND
+        wasLast && songChanged -> AlbumStop.REWIND
+        isLast && leftMs != null && leftMs <= 250L -> AlbumStop.NOW
+        else -> null
+    }
+
     /** Milliseconds left, refreshed while running. */
     var remainingMs by mutableLongStateOf(0L)
         private set
@@ -41,11 +68,12 @@ object SleepTimer {
     /** Ease the music out before stopping (a setting, persisted). */
     var fadeOut by mutableStateOf(true)
 
-    val isActive: Boolean get() = endAtMs > 0L || endOfSong
+    val isActive: Boolean get() = endAtMs > 0L || endOfSong || endOfAlbum
 
     fun start(minutes: Int) {
         val length = minutes.coerceAtLeast(1) * 60_000L
         endOfSong = false
+        endOfAlbum = false
         remainingMs = length
         endAtMs = SystemClock.elapsedRealtime() + length
     }
@@ -53,12 +81,21 @@ object SleepTimer {
     fun startEndOfSong() {
         endAtMs = 0L
         remainingMs = 0L
+        endOfAlbum = false
         endOfSong = true
+    }
+
+    fun startEndOfAlbum() {
+        endAtMs = 0L
+        remainingMs = 0L
+        endOfSong = false
+        endOfAlbum = true
     }
 
     fun cancel() {
         endAtMs = 0L
         endOfSong = false
+        endOfAlbum = false
         remainingMs = 0L
     }
 
@@ -79,11 +116,37 @@ object SleepTimer {
     suspend fun run(
         songRemainingMs: () -> Long?,
         songKey: () -> Any?,
+        albumKey: () -> Any? = { null },
+        lastOfAlbum: () -> Boolean = { true },
         onExpire: (songChanged: Boolean) -> Unit,
     ) {
-        snapshotFlow { Triple(endAtMs, endOfSong, fadeOut) }.collectLatest { (end, untilSongEnds, fade) ->
+        snapshotFlow { listOf(endAtMs, endOfSong, fadeOut, endOfAlbum) }.collectLatest { values ->
+            val end = values[0] as Long
+            val untilSongEnds = values[1] as Boolean
+            val fade = values[2] as Boolean
+            val untilAlbumEnds = values[3] as Boolean
             try {
                 when {
+                    untilAlbumEnds -> {
+                        val startAlbum = albumKey()
+                        var prevSong = songKey()
+                        var wasLast = lastOfAlbum()
+                        while (true) {
+                            val left = songRemainingMs()
+                            val song = songKey()
+                            val last = lastOfAlbum()
+                            remainingMs = left ?: 0L
+                            PlaybackHub.sleepGain.value = if (fade && last && left != null) fadeGain(left, SONG_FADE_MS) else 1f
+                            when (albumStop(startAlbum, albumKey(), wasLast, song != prevSong, last, left)) {
+                                AlbumStop.NOW -> { expire { onExpire(false) }; return@collectLatest }
+                                AlbumStop.REWIND -> { expire { onExpire(true) }; return@collectLatest }
+                                null -> Unit
+                            }
+                            prevSong = song
+                            wasLast = last
+                            delay(100)
+                        }
+                    }
                     untilSongEnds -> {
                         val startKey = songKey()
                         while (true) {

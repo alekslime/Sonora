@@ -430,6 +430,16 @@ fun SonoraApp() {
                     }
                 },
                 songKey = { session?.let { it.album.id to it.trackIndex } },
+                // Queues mix albums: each song knows the album it came from.
+                albumKey = { session?.let { it.track.albumId ?: it.album.id } },
+                lastOfAlbum = {
+                    session?.let { live ->
+                        val tracks = live.album.tracks
+                        val i = live.trackIndex
+                        val here = tracks.getOrNull(i)?.albumId ?: live.album.id
+                        i >= tracks.lastIndex || (tracks[i + 1].albumId ?: live.album.id) != here
+                    } ?: true
+                },
                 onExpire = { songChanged ->
                     session?.pause()
                     if (songChanged) session?.seekTo(0L)

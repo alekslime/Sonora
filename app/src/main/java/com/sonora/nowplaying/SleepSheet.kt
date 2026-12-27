@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.TimerOff
 import androidx.compose.material.icons.filled.VolumeDown
@@ -48,6 +49,7 @@ fun SleepSheet(
             Text(
                 when {
                     SleepTimer.endOfSong -> "Music stops when this song ends."
+                    SleepTimer.endOfAlbum -> "Music stops when this album ends."
                     SleepTimer.isActive -> "Music stops in ${SleepTimer.format(SleepTimer.remainingMs)}."
                     else -> "Stop the music after:"
                 },
@@ -74,6 +76,17 @@ fun SleepSheet(
                 onClick = {
                     tick()
                     SleepTimer.startEndOfSong()
+                    onDone()
+                },
+            )
+            SheetDivider()
+            SheetRow(
+                icon = Icons.Filled.Album,
+                title = "End of this album",
+                subtitle = "Stop after the album's last song",
+                onClick = {
+                    tick()
+                    SleepTimer.startEndOfAlbum()
                     onDone()
                 },
             )

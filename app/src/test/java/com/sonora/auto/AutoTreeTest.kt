@@ -79,6 +79,20 @@ class AutoTreeTest {
         assertNull(AutoTree.search("taylor swift", src))
     }
 
+    @Test fun emptyLibraryExplainsWhatToDo() {
+        val empty = AutoSource(emptyList(), emptySet(), emptyList(), emptyList())
+        val rows = AutoTree.shown(AutoTree.ALBUMS, empty)
+        assertEquals("No music found", rows.single().title)
+        assertTrue(!rows.single().playable && !rows.single().browsable)
+        assertEquals(4, AutoTree.shown(AutoTree.ROOT, empty).size)
+    }
+
+    @Test fun emptyRecentSaysSo() {
+        val fresh = src.copy(history = emptyList())
+        assertEquals("Nothing played yet", AutoTree.shown(AutoTree.RECENT, fresh).single().title)
+        assertEquals(3, AutoTree.shown(AutoTree.ALBUMS, fresh).size)
+    }
+
     @Test fun unknownIdsResolveToNothing() {
         assertNull(AutoTree.resolve("album:nope", src))
         assertNull(AutoTree.resolve("t|9|album:1", src))

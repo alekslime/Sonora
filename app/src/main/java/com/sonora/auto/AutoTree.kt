@@ -69,6 +69,21 @@ object AutoTree {
         AutoNode(PLAYLISTS, "Playlists", browsable = true),
     )
 
+    const val HINT = "hint"
+
+    /** What the car shows under [parent]: never a blank screen. */
+    fun shown(parent: String, src: AutoSource): List<AutoNode> {
+        if (parent == ROOT) return root()
+        if (src.albums.none { it.isReal }) {
+            return listOf(AutoNode(HINT, "No music found", "Open Spindle on your phone and allow access to your music"))
+        }
+        val rows = children(parent, src)
+        if (rows.isEmpty() && parent == RECENT) {
+            return listOf(AutoNode(HINT, "Nothing played yet", "Songs you play show up here"))
+        }
+        return rows
+    }
+
     fun children(parent: String, src: AutoSource): List<AutoNode> = when {
         parent == ROOT -> root()
         parent == ALBUMS -> albumRows(LibrarySort.albums(src.albums, com.sonora.data.AlbumSort.TITLE))

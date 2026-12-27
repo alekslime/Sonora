@@ -76,6 +76,12 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 - **Crash reports** are written on the phone and stay there until you choose to share one from Settings.
 - **Three-finger gestures**: hold anywhere for the visualizer, or swipe up in the player for Audio Studio. Reduce motion calms the visualizer and animations.
 
+## In the car
+
+- **Android Auto** shows Spindle on the car's screen with Recent, Albums, Artists and Playlists tabs. Liked songs come first under Playlists, every artist has a Shuffle row, and albums show as a grid of covers.
+- **Voice**: "play Lateralus on Spindle", "play Schism", "play Gojira", or just "play music on Spindle" to shuffle everything. It all works with no internet connection.
+- **Play with nothing loaded** picks up the last session where it stopped. The car drives the same queue as the phone, so skipping, likes and history stay in step.
+
 <br>
 
 ## Under the hood
@@ -83,7 +89,7 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 | Layer | Built with |
 |:--|:--|
 | **UI** | Jetpack Compose and Material 3, Haze blur, Barlow type, shared-element cover flights, Android 14 predictive back |
-| **Playback** | Media3 ExoPlayer in a foreground service with notification and lock-screen controls |
+| **Playback** | Media3 ExoPlayer in a foreground service with notification and lock-screen controls; a media library session for Android Auto |
 | **Library** | MediaStore scan with an in-memory index; works with a built-in demo library before you grant access |
 | **Artwork** | Sized, cached covers; colours picked from the art; backdrops pre-blurred off the main thread |
 | **Audio** | Custom EQ and preamp chain, ReplayGain parsing (ID3, Vorbis comments, M4A), crossfade engine |
@@ -161,6 +167,7 @@ Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
 - M28 — Your data: backup and restore of likes, playlists, history, stats and settings with songs matched again by their tags; on-device crash reports shared from Settings; release builds signed with a key kept outside the repo. (done)
 - M29 — Pressing 02: a new icon (a black record with an orange label sliding off a bone tile) with a splash that spins it into place; the icon's palette and Barlow type across the app; record sleeves on Home, album and playlist pages; albums listed by side (A1, B1); a turning record on the playing song in every list; orange play button. (done)
 - M30 — Ready to publish: renamed Spindle (app ID `app.spindle.player`), version 1.0.0, backups from the SONORA days still restore. (done)
+- M31 — Android Auto: browse, search and voice play from the car through the same queue as the phone. (done)
 
 </details>
 

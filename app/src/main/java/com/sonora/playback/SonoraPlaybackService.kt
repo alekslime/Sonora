@@ -371,7 +371,7 @@ class SonoraPlaybackService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = browse { src ->
-            val all = AutoTree.children(parentId, src)
+            val all = AutoTree.shown(parentId, src)
             val from = (page.toLong() * pageSize).coerceAtMost(all.size.toLong()).toInt()
             val to = (from.toLong() + pageSize).coerceAtMost(all.size.toLong()).toInt()
             LibraryResult.ofItemList(all.subList(from, to).map(auto::item), params)

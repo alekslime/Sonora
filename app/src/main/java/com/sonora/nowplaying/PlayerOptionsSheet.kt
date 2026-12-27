@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.WaterDrop
@@ -59,6 +60,7 @@ fun PlayerOptionsSheet(
     onOpenPlus: () -> Unit = {},
     onShareTrack: () -> Unit = {},
     onOpenSleep: () -> Unit = {},
+    onOpenSpeed: () -> Unit = {},
     onOpenStudio: () -> Unit = {},
     onOpenDriving: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -157,6 +159,14 @@ fun PlayerOptionsSheet(
                 icon = Icons.AutoMirrored.Filled.PlaylistPlay,
                 title = "Add to playlist",
                 onClick = onOpenPlus,
+                trailing = { Chevron() },
+            )
+            SheetDivider()
+            SheetRow(
+                icon = Icons.Filled.Speed,
+                title = "Speed and pitch",
+                subtitle = speedSummary(com.sonora.studio.AudioStudioStore.config),
+                onClick = onOpenSpeed,
                 trailing = { Chevron() },
             )
             SheetDivider()

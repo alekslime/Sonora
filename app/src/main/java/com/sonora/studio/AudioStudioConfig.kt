@@ -171,6 +171,14 @@ object AudioStudioStore {
         )
     }
 
+    fun setSpeed(speed: Float) {
+        config = config.copy(speed = AudioStudioConfig.clampSpeed(speed))
+    }
+
+    fun setPitch(semitones: Int) {
+        config = config.copy(pitchSemitones = AudioStudioConfig.clampPitch(semitones))
+    }
+
     /** Bulk replace for M5 preference restore. */
     fun replace(config: AudioStudioConfig) {
         this.config = config

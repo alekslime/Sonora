@@ -8,5 +8,6 @@ class SonoraApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        com.sonora.widget.WidgetUpdater.watch(this)
     }
 }

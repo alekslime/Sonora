@@ -32,9 +32,9 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.sonora.auto.AutoBrowser
-import com.sonora.auto.AutoPlay
 import com.sonora.auto.AutoSource
 import com.sonora.auto.AutoTree
+import com.sonora.auto.VoicePlay
 import com.sonora.MainActivity
 import com.sonora.R
 import com.sonora.data.Album
@@ -427,10 +427,13 @@ class SonoraPlaybackService : MediaLibraryService() {
             val item = mediaItems.getOrNull(startIndex.coerceAtLeast(0)) ?: mediaItems.firstOrNull()
             if (item != null) {
                 val query = item.requestMetadata.searchQuery
+                val hints = item.requestMetadata.extras
                 scope.launch {
-                    val src = auto.source()
-                    val play = if (query != null) AutoTree.search(query, src) else AutoTree.resolve(item.mediaId, src)
-                    play?.let(::startFromCar)
+                    if (query != null) {
+                        VoicePlay.play(this@SonoraPlaybackService, VoicePlay.request(query, hints))
+                    } else {
+                        AutoTree.resolve(item.mediaId, auto.source())?.let { VoicePlay.start(this@SonoraPlaybackService, it) }
+                    }
                 }
             }
             return Futures.immediateFailedFuture(UnsupportedOperationException("Played through Spindle's queue"))
@@ -469,12 +472,6 @@ class SonoraPlaybackService : MediaLibraryService() {
 
     /** Text search in the car: the best match first, then songs whose title or artist fits. */
     private fun searchRows(query: String, src: AutoSource) = AutoTree.searchRows(query, src)
-
-    private fun startFromCar(play: AutoPlay) {
-        val album = play.album.takeIf { it.isReal } ?: return
-        val index = if (play.shuffle) album.tracks.indices.random() else play.index
-        PlaybackOrchestrator.startAlbum(this, album, index, shuffle = play.shuffle)
-    }
 
     private suspend fun resumeLast() {
         ensureStudio()

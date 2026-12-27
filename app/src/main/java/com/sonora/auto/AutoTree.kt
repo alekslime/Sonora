@@ -169,37 +169,8 @@ object AutoTree {
         }
     }
 
-    /**
-     * Voice search ("play Lateralus on Spindle"): an artist, an album or a
-     * song, best match first; a blank query means "play something", which
-     * shuffles the whole library.
-     */
-    fun search(query: String, src: AutoSource): AutoPlay? {
-        val q = norm(query)
-        val albums = src.albums.filter { it.isReal }
-        if (q.isEmpty()) {
-            val all = LibraryLists.allSongs(albums)
-            return all.takeIf { it.isNotEmpty() }?.let { AutoPlay(buildQueueAlbum(QueueSpecs.all(it.size), it), 0, shuffle = true) }
-        }
-        val artists = LibraryLists.artists(albums)
-        artists.firstOrNull { norm(it.name) == q }?.let { return resolve(artistId(it.name), src)?.copy(shuffle = true) }
-        albums.firstOrNull { norm(it.title) == q }?.let { return AutoPlay(it, 0) }
-        LibraryLists.allSongs(albums).firstOrNull { norm(it.album.tracks[it.trackIndex].title) == q }?.let {
-            return AutoPlay(it.album, it.trackIndex)
-        }
-        // Looser: "lateralus by tool", partial names.
-        val parts = q.split(" by ", limit = 2)
-        val what = parts[0].trim()
-        val by = parts.getOrNull(1)?.trim()
-        fun artistOk(a: String) = by == null || norm(a).contains(by)
-        albums.firstOrNull { norm(it.title).contains(what) && artistOk(it.artist) }?.let { return AutoPlay(it, 0) }
-        LibraryLists.allSongs(albums).firstOrNull {
-            val t = it.album.tracks[it.trackIndex]
-            norm(t.title).contains(what) && artistOk(t.artist ?: it.album.artist)
-        }?.let { return AutoPlay(it.album, it.trackIndex) }
-        artists.firstOrNull { norm(it.name).contains(q) }?.let { return resolve(artistId(it.name), src)?.copy(shuffle = true) }
-        return null
-    }
+    /** Voice play from plain words; see [VoiceSearch] for the hinted form. */
+    fun search(query: String, src: AutoSource): AutoPlay? = VoiceSearch.find(VoiceRequest(query), src)
 
     /** Typed search in the car: matching artists, then albums, then songs. */
     fun searchRows(query: String, src: AutoSource, limit: Int = 60): List<AutoNode> {
@@ -219,7 +190,7 @@ object AutoTree {
         return (artists + albumRows + songs).take(limit)
     }
 
-    private fun norm(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), "").replace(Regex("\\s+"), " ").trim()
+    private fun norm(s: String) = VoiceSearch.norm(s)
 
     private fun albumRows(albums: List<Album>) = albums.filter { it.isReal }.map {
         AutoNode(albumId(it), it.title, it.artist, browsable = true, playable = true, artAlbum = it)

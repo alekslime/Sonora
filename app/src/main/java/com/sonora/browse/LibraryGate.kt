@@ -50,12 +50,18 @@ fun LibraryGateScreen(
     onAllowAccess: () -> Unit,
     onTryDemo: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Android stopped asking: access can only be turned on in settings. */
+    deniedForGood: Boolean = false,
 ) {
     GateScaffold(
         kicker = "Welcome to Spindle",
         title = "Hear your own records",
-        body = "Plays the music already on this phone. Allow audio access and it builds your library in seconds.",
-        primaryLabel = "Allow access",
+        body = if (deniedForGood) {
+            "Android won't ask again. Open Spindle's settings, tap Permissions, and allow Music and audio."
+        } else {
+            "Plays the music already on this phone. Allow audio access and it builds your library in seconds."
+        },
+        primaryLabel = if (deniedForGood) "Open settings" else "Allow access",
         onPrimary = onAllowAccess,
         secondaryLabel = "Try the demo first",
         onSecondary = onTryDemo,

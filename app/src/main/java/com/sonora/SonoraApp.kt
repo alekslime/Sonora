@@ -339,10 +339,28 @@ fun SonoraApp() {
             }
         }
 
+        // After two refusals Android stops showing the dialog and the
+        // request returns at once; then only the app's settings can help.
+        var deniedForGood by rememberSaveable { mutableStateOf(false) }
+        val hostActivity = LocalContext.current as? Activity
         val permissionLauncher =
-            rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                val activity = hostActivity
+                deniedForGood = !granted && activity != null &&
+                    !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, audioLibraryPermission())
                 scope.launch { refreshLibrary() }
             }
+        // Coming back from the settings screen: look again.
+        val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+        androidx.compose.runtime.DisposableEffect(lifecycle) {
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && library == LibraryState.NeedsPermission) {
+                    scope.launch { refreshLibrary() }
+                }
+            }
+            lifecycle.addObserver(observer)
+            onDispose { lifecycle.removeObserver(observer) }
+        }
 
         var snapshot by remember { mutableStateOf<PlaybackSnapshot?>(null) }
         LaunchedEffect(Unit) {
@@ -600,8 +618,19 @@ fun SonoraApp() {
             when (library) {
                 LibraryState.Loading -> com.sonora.browse.LibraryLoadingScreen()
                 LibraryState.NeedsPermission -> LibraryGateScreen(
-                    onAllowAccess = { permissionLauncher.launch(audioLibraryPermission()) },
+                    onAllowAccess = {
+                        if (deniedForGood) {
+                            val intent = android.content.Intent(
+                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.fromParts("package", appContext.packageName, null),
+                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            appContext.startActivity(intent)
+                        } else {
+                            permissionLauncher.launch(audioLibraryPermission())
+                        }
+                    },
                     onTryDemo = { library = LibraryState.Demo(MockLibrary.albums) },
+                    deniedForGood = deniedForGood,
                 )
                 LibraryState.Empty -> EmptyLibraryScreen(
                     onRescan = { scope.launch { refreshLibrary() } },

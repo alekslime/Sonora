@@ -58,6 +58,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.sonora.i18n.tr
+import androidx.compose.ui.graphics.asAndroidBitmap
 
 /**
  * M6 background playback. Owns both players (front for output, back as the
@@ -83,6 +84,8 @@ class SonoraPlaybackService : MediaLibraryService() {
         private const val ART_TIMEOUT_MS = 400L
         private const val RG_CACHE_CAP = 32
         private const val ART_CACHE_CAP = 8
+        private const val LIKE_TICKS = 10
+        private const val LOCK_ART_PX = 512
     }
 
     private lateinit var session: MediaLibrarySession
@@ -293,6 +296,8 @@ class SonoraPlaybackService : MediaLibraryService() {
             // studio commands only for Spindle itself.
             val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                 .buildUpon()
+                // The heart: lock screen, notification and car may all tap it.
+                .add(SessionCommand(PlaybackCommands.LIKE, Bundle.EMPTY))
                 .apply {
                     if (controller.packageName == packageName) {
                         add(SessionCommand(PlaybackCommands.CUE, Bundle.EMPTY))
@@ -352,6 +357,7 @@ class SonoraPlaybackService : MediaLibraryService() {
                     index = args.getInt(PlaybackCommands.EXTRA_INDEX),
                 )
                 PlaybackCommands.STUDIO -> handleStudio(args)
+                PlaybackCommands.LIKE -> toggleLike()
                 PlaybackCommands.REPEAT_ONE -> {
                     front.repeatMode = if (args.getBoolean(PlaybackCommands.EXTRA_ENABLED)) {
                         Player.REPEAT_MODE_ONE
@@ -771,6 +777,13 @@ class SonoraPlaybackService : MediaLibraryService() {
 
     private fun poll() {
         if (front.isPlaying) PlaybackHub.publishPosition(front.currentPosition)
+        if (pollTicks % LIKE_TICKS == 0) {
+            refreshLikeButton()
+            // Stores save themselves on snapshot changes, which Compose only
+            // announces while a screen is drawing: in the car with the
+            // screen off, nudge it so likes, stats and bookmarks are saved.
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        }
         publishPlaying()
         maybeStartFade()
         tickFade()
@@ -939,7 +952,10 @@ class SonoraPlaybackService : MediaLibraryService() {
     }
 
     private fun buildItem(uri: String, queueIndex: Int): MediaItem {
+        val album = albumFor(uri)
         val metadata = MediaMetadata.Builder()
+            .setAlbumTitle(album?.title)
+            .setAlbumArtist(album?.artist)
             .setTitle(queueTitles.getOrNull(queueIndex)?.ifBlank { null } ?: tr(R.string.unknown_title))
             .setArtist(queueArtists.getOrNull(queueIndex)?.ifBlank { null } ?: tr(R.string.unknown_artist))
             .setDescription(
@@ -986,12 +1002,64 @@ class SonoraPlaybackService : MediaLibraryService() {
 
     private fun artFor(uri: String): ByteArray? {
         artCache[uri]?.let { return it }
-        val bytes = embeddedArt(uri) ?: return null
+        // Embedded art first; else the cover Spindle shows for the album
+        // (a folder image or its own drawn cover), so the lock screen is
+        // never blank.
+        val bytes = embeddedArt(uri) ?: albumArt(uri) ?: return null
         artCache[uri] = bytes
         while (artCache.size > ART_CACHE_CAP) {
             artCache.remove(artCache.keys.first())
         }
         return bytes
+    }
+
+    private fun albumArt(uri: String): ByteArray? = runCatching {
+        val album = albumFor(uri) ?: return null
+        val bitmap = com.sonora.data.ArtworkCache.getOrLoad(applicationContext, album, LOCK_ART_PX)
+            .asAndroidBitmap()
+        java.io.ByteArrayOutputStream().use { out ->
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, out)
+            out.toByteArray()
+        }
+    }.getOrNull()
+
+    /** The library album a queued file belongs to, also inside mixed queues (liked, playlists). */
+    private fun albumFor(uri: String): Album? {
+        val library = com.sonora.data.LibraryHolder.albums
+        val queue = PlaybackOrchestrator.state?.album
+        val track = queue?.tracks?.firstOrNull { it.uri == uri }
+        track?.albumId?.let { id -> library?.firstOrNull { it.id == id }?.let { return it } }
+        if (queue != null && track != null && !com.sonora.nowplaying.QueueIds.isQueue(queue.id)) return queue
+        return library?.firstOrNull { a -> a.tracks.any { it.uri == uri } }
+    }
+
+    // --- The heart -----------------------------------------------------------
+
+    private var likeShown: Pair<String, Boolean>? = null
+
+    private fun playingKey(): String? = PlaybackOrchestrator.state?.let {
+        com.sonora.nowplaying.LikedStore.keyFor(it.album, it.trackIndex)
+    }
+
+    private fun toggleLike() {
+        val key = playingKey() ?: return
+        com.sonora.nowplaying.LikedStore.toggle(key)
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        refreshLikeButton()
+    }
+
+    /** One heart button, filled when the playing song is liked. */
+    private fun refreshLikeButton() {
+        val key = playingKey() ?: return
+        val liked = key in com.sonora.nowplaying.LikedStore.liked
+        if (likeShown == key to liked) return
+        likeShown = key to liked
+        val button = androidx.media3.session.CommandButton.Builder()
+            .setDisplayName(tr(if (liked) R.string.unlike_song else R.string.like_song))
+            .setIconResId(if (liked) R.drawable.ic_like else R.drawable.ic_like_outline)
+            .setSessionCommand(SessionCommand(PlaybackCommands.LIKE, Bundle.EMPTY))
+            .build()
+        session.setCustomLayout(ImmutableList.of(button))
     }
 
     private fun embeddedArt(uri: String): ByteArray? {

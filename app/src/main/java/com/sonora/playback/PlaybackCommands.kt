@@ -25,6 +25,9 @@ object PlaybackCommands {
     /** Mirror repeat-one into the engine: [EXTRA_ENABLED]. */
     const val REPEAT_ONE = "sonora.repeat_one"
 
+    /** Like or unlike the playing song: the heart on the lock screen, notification and car. */
+    const val LIKE = "sonora.like"
+
     const val EXTRA_INDEX = "index"
     const val EXTRA_URI = "uri"
     const val EXTRA_URIS = "uris"

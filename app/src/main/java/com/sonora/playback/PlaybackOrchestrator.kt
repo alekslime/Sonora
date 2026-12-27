@@ -5,7 +5,12 @@ import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.sonora.data.Album
+import com.sonora.data.LibraryHolder
+import com.sonora.nowplaying.LikedStore
+import com.sonora.nowplaying.ListeningStats
+import com.sonora.nowplaying.PlayHistory
 import com.sonora.nowplaying.NowPlayingState
 import com.sonora.nowplaying.RepeatMode
 import com.sonora.studio.AudioStudioStore
@@ -107,6 +112,16 @@ object PlaybackOrchestrator {
             launch { PlaybackHub.audioSessionId.collect { fresh.audioSessionId = it } }
             launch { PlaybackHub.naturalTransitions.collect { fresh.syncTrack(it) } }
             launch { PlaybackHub.playlistEnded.collect { fresh.onPlaylistEnded() } }
+            launch { snapshotFlow { fresh.trackIndex }.collect { recordPlay(fresh) } }
         }
+    }
+
+    /** History and listening stats, for every song that starts. */
+    private fun recordPlay(live: NowPlayingState) {
+        val key = LikedStore.keyFor(live.album, live.trackIndex)
+        PlayHistory.record(key)
+        val artist = LikedStore.resolveOrdered(listOf(key), LibraryHolder.albums ?: emptyList())
+            .firstOrNull()?.album?.artist ?: live.album.artist
+        ListeningStats.record(artist, key, live.track.durationMs)
     }
 }

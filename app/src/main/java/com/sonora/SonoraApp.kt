@@ -394,6 +394,9 @@ fun SonoraApp() {
         // by the service engine instead.
         LaunchedEffect(session) {
             val active = session ?: return@LaunchedEffect
+            // Real sessions are counted by the orchestrator, also when
+            // they play from the car with no screen open.
+            if (active.album.isReal) return@LaunchedEffect
             fun note() {
                 val key = LikedStore.keyFor(active.album, active.trackIndex)
                 PlayHistory.record(key)
@@ -403,7 +406,7 @@ fun SonoraApp() {
             }
             note()
             var lastIndex = active.trackIndex
-            if (!active.album.isReal) launch { active.ticker() }
+            launch { active.ticker() }
             snapshotFlow { active.trackIndex }.collect {
                 if (it != lastIndex) {
                     lastIndex = it

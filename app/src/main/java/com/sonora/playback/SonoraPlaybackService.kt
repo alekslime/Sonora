@@ -196,6 +196,7 @@ class SonoraPlaybackService : MediaLibraryService() {
     /** M7 sticky resume: rebuilds the interrupted session headlessly. */
     private suspend fun restoreSnapshot() {
         ensureStudio()
+        com.sonora.nowplaying.StoreBoot.ensure(applicationContext)
         val snapshot = SonoraPrefs.loadSnapshot(applicationContext)
         val album = snapshot?.toAlbum()
         if (snapshot == null || album == null || !album.isReal || !snapshot.wasPlaying) {
@@ -475,6 +476,7 @@ class SonoraPlaybackService : MediaLibraryService() {
 
     private suspend fun resumeLast() {
         ensureStudio()
+        com.sonora.nowplaying.StoreBoot.ensure(applicationContext)
         val snapshot = SonoraPrefs.loadSnapshot(applicationContext) ?: return
         val album = snapshot.toAlbum()?.takeIf { it.isReal } ?: return
         PlaybackOrchestrator.startAlbum(

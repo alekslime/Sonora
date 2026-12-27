@@ -188,6 +188,7 @@ Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
 - M41 — Edit details: corrections laid over the scan, tidy-up suggestions, carried in backups. (done)
 - M42 — Speed and pitch on both players, and sleep at the end of the album. (done)
 - M43 — Release prep: targets Android 16, signed bundle, store graphics and listing, [privacy policy](PRIVACY.md). (done)
+- M44 — Test pass: lint clean at API 36 (fixed a crash on Android 14 and older), a way out after refusing audio access for good, and device checks for TalkBack labels and 2x fonts. (done)
 
 </details>
 

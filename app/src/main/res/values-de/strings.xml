@@ -537,4 +537,6 @@
         <item quantity="one">Bisher %d Song gemessen</item>
         <item quantity="other">Bisher %d Songs gemessen</item>
     </plurals>
+    <string name="resume_from">Weiter ab Song %1$d, %2$s</string>
+    <string name="resume_forget">Diese Stelle vergessen</string>
 </resources>

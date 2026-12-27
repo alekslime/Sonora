@@ -559,4 +559,6 @@
         <item quantity="many">%d canciones medidas hasta ahora</item>
         <item quantity="other">%d canciones medidas hasta ahora</item>
     </plurals>
+    <string name="resume_from">Seguir desde la canción %1$d, %2$s</string>
+    <string name="resume_forget">Olvidar este punto</string>
 </resources>

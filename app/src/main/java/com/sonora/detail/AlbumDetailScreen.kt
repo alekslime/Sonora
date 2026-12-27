@@ -49,6 +49,11 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -91,6 +96,7 @@ fun AlbumDetailScreen(
     modifier: Modifier = Modifier,
     session: NowPlayingState? = null,
     onOpenArtist: ((String) -> Unit)? = null,
+    onResume: ((trackIndex: Int, positionMs: Long) -> Unit)? = null,
 ) {
     val sessionKey = session?.let { LikedStore.keyFor(it.album, it.trackIndex) }
     val accent = rememberAlbumAccent(album)
@@ -169,6 +175,21 @@ fun AlbumDetailScreen(
                         style = type.caption,
                         color = PageInk.copy(alpha = 0.6f),
                         modifier = Modifier.padding(horizontal = 24.dp),
+                    )
+                }
+            }
+            val resume = com.sonora.nowplaying.AlbumResume.pointFor(album)
+                ?.takeIf { onResume != null && sessionKey !in keys }
+            if (resume != null) {
+                item(key = "resume") {
+                    ResumeChip(
+                        text = tr(
+                            R.string.resume_from,
+                            resume.trackIndex + 1,
+                            resume.positionMs.toMinSec(),
+                        ),
+                        onResume = { onResume?.invoke(resume.trackIndex, resume.positionMs) },
+                        onForget = { com.sonora.nowplaying.AlbumResume.forget(album.id) },
                     )
                 }
             }
@@ -273,3 +294,24 @@ internal fun humanDuration(ms: Long): String {
     return if (m == 0L) tr(R.string.duration_hr, h) else tr(R.string.duration_hr_min, h, m)
 }
 
+/** "Carry on from song 5, 12:34": resumes the album where it was left; × forgets the spot. */
+@Composable
+private fun ResumeChip(text: String, onResume: () -> Unit, onForget: () -> Unit) {
+    val type = LocalSonoraTypography.current
+    Row(
+        Modifier
+            .padding(start = 24.dp, end = 24.dp, top = 14.dp)
+            .clip(CircleShape)
+            .background(PageInk.copy(alpha = 0.12f))
+            .clickable(role = Role.Button, onClick = onResume)
+            .padding(start = 14.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.History, contentDescription = null, tint = PageInk, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = PageInk, maxLines = 1)
+        IconButton(onClick = onForget, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Filled.Close, contentDescription = tr(R.string.resume_forget), tint = PageInk.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
+        }
+    }
+}

@@ -997,6 +997,11 @@ fun SonoraApp() {
                                         }
                                         push(Destination.NowPlaying(album.id, index))
                                     },
+                                    onResume = if (!album.isReal) null else { index, positionMs ->
+                                        pauseOtherSource(startingReal = true)
+                                        PlaybackOrchestrator.startAlbum(appContext, album, index, positionMs)
+                                        push(Destination.NowPlaying(album.id, index))
+                                    },
                                 )
                             }
                             is Destination.NowPlaying -> {

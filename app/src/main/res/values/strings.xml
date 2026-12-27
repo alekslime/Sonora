@@ -539,4 +539,6 @@
         <item quantity="one">%d song measured so far</item>
         <item quantity="other">%d songs measured so far</item>
     </plurals>
+    <string name="resume_from">Carry on from song %1$d, %2$s</string>
+    <string name="resume_forget">Forget this spot</string>
 </resources>

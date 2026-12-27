@@ -537,4 +537,6 @@
         <item quantity="one">%d këngë e matur deri tani</item>
         <item quantity="other">%d këngë të matura deri tani</item>
     </plurals>
+    <string name="resume_from">Vazhdo nga kënga %1$d, %2$s</string>
+    <string name="resume_forget">Harroje këtë pikë</string>
 </resources>

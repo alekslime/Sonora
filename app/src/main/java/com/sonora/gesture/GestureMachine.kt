@@ -52,22 +52,27 @@ fun GestureMachine.reduce(
 ): Pair<GestureMachine, GestureAction> {
     return when (event) {
         is GestureEvent.PointersChanged -> {
-            // Release resolves against the pre-update tracking state.
-            if (event.count == 0) {
+            // The first lift from three resolves the swipe, against the
+            // pre-update tracking state: real fingers rarely leave the glass
+            // in the same instant, so waiting for zero would lose most swipes.
+            if (event.count < 3 && pointersDown == 3 && swipeTracking) {
                 val dy = event.centroidYPx - startCentroidYPx
-                val action = if (!holdFired && swipeTracking && dy <= -swipeThresholdPx &&
+                val action = if (!holdFired && dy <= -swipeThresholdPx &&
                     context == GestureContext.NOW_PLAYING
                 ) {
                     GestureAction.OPEN_STUDIO
-                } else if (!holdFired && swipeTracking && dy >= swipeThresholdPx &&
+                } else if (!holdFired && dy >= swipeThresholdPx &&
                     context == GestureContext.STUDIO
                 ) {
                     GestureAction.CLOSE_STUDIO
                 } else {
                     GestureAction.NONE
                 }
-                return Pair(GestureMachine(), action)
+                val next = if (event.count == 0) GestureMachine() else
+                    copy(pointersDown = event.count, holdArmed = false, swipeTracking = false)
+                return Pair(next, action)
             }
+            if (event.count == 0) return Pair(GestureMachine(), GestureAction.NONE)
             // Landing exactly on three starts a fresh track; any other
             // count change disarms (the hold timer restarts on landing).
             if (event.count == 3 && pointersDown < 3) {

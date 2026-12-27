@@ -17,8 +17,9 @@ import org.junit.Test
 
 /**
  * Live multi-pointer verification of [SonoraGestureLayer] through the real
- * input pipeline. The hold timer runs on real time, so hold cases sleep
- * just past the 700ms default.
+ * input pipeline. The hold timer runs on the test clock, so hold cases
+ * advance it just past the 700ms default. Fingers lift one at a time,
+ * as real ones do.
  */
 class GestureLayerTest {
 
@@ -52,7 +53,8 @@ class GestureLayerTest {
             down(1, Offset(540f, 1200f))
             down(2, Offset(740f, 1200f))
         }
-        Thread.sleep(950)
+        // The hold timer runs on the test clock, not on wall time.
+        rule.mainClock.advanceTimeBy(950)
         rule.onNodeWithTag("pad").performTouchInput {
             up(0)
             up(1)

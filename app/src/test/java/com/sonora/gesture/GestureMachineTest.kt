@@ -95,6 +95,26 @@ class GestureMachineTest {
     }
 
     @Test
+    fun swipeResolvesOnTheFirstLiftAndOnlyOnce() {
+        val tracking = arm(y = 1500f).reduce(GestureEvent.MovedBeyondSlop, nowPlaying).first
+        val (two, first) = tracking.reduce(GestureEvent.PointersChanged(2, 950f), nowPlaying)
+        assertEquals(GestureAction.OPEN_STUDIO, first)
+        val (one, second) = two.reduce(GestureEvent.PointersChanged(1, 950f), nowPlaying)
+        val (_, third) = one.reduce(GestureEvent.PointersChanged(0, 950f), nowPlaying)
+        assertEquals(GestureAction.NONE, second)
+        assertEquals(GestureAction.NONE, third)
+    }
+
+    @Test
+    fun fourthFingerIsNoSwipe() {
+        val tracking = arm(y = 1500f).reduce(GestureEvent.MovedBeyondSlop, nowPlaying).first
+        val (four, landed) = tracking.reduce(GestureEvent.PointersChanged(4, 950f), nowPlaying)
+        assertEquals(GestureAction.NONE, landed)
+        val (_, lifted) = four.reduce(GestureEvent.PointersChanged(0, 950f), nowPlaying)
+        assertEquals(GestureAction.NONE, lifted)
+    }
+
+    @Test
     fun cancelResets() {
         val armed = arm()
         val (reset, action) = armed.reduce(GestureEvent.Cancel, nowPlaying)

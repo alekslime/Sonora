@@ -1,5 +1,13 @@
 package com.sonora.browse
 
+import com.sonora.data.M3u
+import com.sonora.data.PlaylistFiles
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.material.icons.filled.SaveAlt
 import com.sonora.detail.heroSize
 import com.sonora.detail.heroOverlayScroll
 import com.sonora.detail.heroParallax
@@ -123,6 +131,15 @@ fun PlaylistDetailScreen(
     var menuFor by remember { mutableStateOf<String?>(null) }
     val tick = rememberTapTick()
     val coverAlbum = songs.firstOrNull()?.album
+    val context = LocalContext.current
+    val exportScope = rememberCoroutineScope()
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
+        if (uri != null) exportScope.launch {
+            val message = runCatching { PlaylistFiles.export(context, uri, playlist, albums) }
+                .fold({ "Saved ${if (it == 1) "1 song" else "$it songs"} to a playlist file" }, { "Could not save the playlist file" })
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     val accent = coverAlbum?.let { rememberAlbumAccent(it) }
     ArtPageScene(album = coverAlbum, accent = accent, modifier = modifier) {
         val listState = rememberLazyListState()
@@ -249,6 +266,20 @@ fun PlaylistDetailScreen(
                 .padding(end = 16.dp, top = 8.dp),
         ) {
             Icon(Icons.Filled.DeleteOutline, contentDescription = null, tint = com.sonora.detail.PageInk, modifier = Modifier.size(22.dp))
+        }
+        if (songs.isNotEmpty()) {
+            // .m3u for other players and computers.
+            GlassCircleButton(
+                onClick = { exportFile.launch(M3u.fileNameFor(playlist.name)) },
+                description = "Save as a playlist file",
+                size = 44.dp,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(end = 70.dp, top = 8.dp),
+            ) {
+                Icon(Icons.Filled.SaveAlt, contentDescription = null, tint = com.sonora.detail.PageInk, modifier = Modifier.size(22.dp))
+            }
         }
         menuFor?.let { key ->
             songs.firstOrNull { LikedStore.keyFor(it.album, it.trackIndex) == key }?.let { song ->

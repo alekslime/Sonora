@@ -64,6 +64,7 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 
 - **The library** has songs, albums, artists and playlists, with sorting and a fast scroller. Wherever the playing song shows up in a list, a record turns on its cover.
 - **Playlists** keep your order, take a description and can be shuffled or played whole.
+- **The home-screen widget** shows the cover with the record slid out (further while it plays), the song, and play and skip buttons. With nothing loaded it shows the last session, and Play carries on from there.
 - **Back up and restore** puts likes, playlists, history, listening stats and settings in one file. Songs are matched again by their tags, so a backup still works after a rescan or on a new phone.
 - **The light theme** swaps warm black for bone paper and ink and keeps the same glass.
 
@@ -175,6 +176,7 @@ Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
 - M33 — Play when connected: Companion Device Manager wakes Spindle when a chosen car or speaker connects; headless playback keeps the saved Audio Studio settings. (done)
 - M34 — Crossfade keeps playing: only the audible player holds audio focus, so calls and directions are handled and the fade is never cut. (done)
 - M35 — Driving mode: glanceable screen with huge controls and swipe-to-skip. (done)
+- M36 — Home-screen widget with the sliding record, live play state and resume. (done)
 
 </details>
 

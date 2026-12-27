@@ -121,14 +121,19 @@ object BackupManager {
             }
             ListeningStats.replaceYears(merged)
         }
-        ListeningStats.decodeTrackMs(data.trackTime)?.let { incoming ->
-            // Per song, keep whichever side has heard it longer.
+        ListeningStats.decodeTrack(data.trackTime)?.let { (incoming, days) ->
+            // Per song, keep whichever side has heard it longer, and the later last play.
             val merged = ListeningStats.trackMs.toMutableMap()
             incoming.forEach { (k, ms) ->
                 val key = map(k)
                 if (ms > (merged[key] ?: 0L)) merged[key] = ms
             }
-            ListeningStats.replaceTrackMs(merged)
+            val lastDays = ListeningStats.trackLastDay.toMutableMap()
+            days.forEach { (k, day) ->
+                val key = map(k)
+                if (day > (lastDays[key] ?: "")) lastDays[key] = day
+            }
+            ListeningStats.replaceTrackMs(merged, lastDays)
         }
         com.sonora.nowplaying.BookmarkStore.decode(data.bookmarks).takeIf { it.isNotEmpty() }?.let { incoming ->
             // Same bookmark on both sides: this phone's copy wins.

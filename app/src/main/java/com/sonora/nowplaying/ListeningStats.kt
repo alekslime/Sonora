@@ -41,7 +41,8 @@ data class StatsData(
 object ListeningStats {
 
     const val MAX_ARTISTS = 100
-    const val MAX_TRACKS = 300
+    /** Songs whose plays and time are kept; enough that "never played" means it. */
+    const val MAX_TRACKS = 2000
     const val MAX_DAYS = 365
     const val MAX_YEARS = 5
     const val MAX_YEAR_ARTISTS = 60
@@ -65,6 +66,10 @@ object ListeningStats {
 
     /** Real time heard per song key ([ListenTracker]), capped like [trackPlays]. */
     var trackMs by mutableStateOf<Map<String, Long>>(emptyMap())
+        private set
+
+    /** Day ("YYYY-MM-DD") each song was last really played, for smart playlists. */
+    var trackLastDay by mutableStateOf<Map<String, String>>(emptyMap())
         private set
 
     /** Counters per calendar year, newest [MAX_YEARS] kept. Started with the year in music. */
@@ -118,14 +123,16 @@ object ListeningStats {
         return out.asReversed()
     }
 
-    fun replaceTrackMs(times: Map<String, Long>) {
+    fun replaceTrackMs(times: Map<String, Long>, lastDays: Map<String, String> = trackLastDay) {
         trackMs = capMs(times.filterValues { it > 0L })
+        trackLastDay = capDays(lastDays)
     }
 
     fun reset() {
         totalPlays = 0
         totalMs = 0L
         trackMs = emptyMap()
+        trackLastDay = emptyMap()
         artistPlays = emptyMap()
         trackPlays = emptyMap()
         dayPlays = emptyMap()
@@ -152,6 +159,7 @@ object ListeningStats {
     fun recordPlay(artist: String, key: String) {
         totalPlays += 1
         val today = dayKey()
+        trackLastDay = capDays(trackLastDay + (key to today))
         dayPlays = cap(dayPlays + (today to (dayPlays[today] ?: 0) + 1), MAX_DAYS)
         artistPlays = cap(artistPlays + (artist to (artistPlays[artist] ?: 0) + 1), MAX_ARTISTS)
         trackPlays = cap(trackPlays + (key to (trackPlays[key] ?: 0) + 1), MAX_TRACKS)
@@ -246,27 +254,43 @@ object ListeningStats {
             .associate { it.key to it.value }
     }
 
+    private fun capDays(days: Map<String, String>): Map<String, String> {
+        if (days.size <= MAX_TRACKS) return days
+        return days.entries.sortedByDescending { it.value }.take(MAX_TRACKS).associate { it.key to it.value }
+    }
+
     /** Songs by real time heard, most first. */
     fun topByTime(count: Int): List<Pair<String, Long>> = trackMs.entries
         .sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { it.key })
         .take(count)
         .map { it.key to it.value }
 
-    /** Per-song time in its own store encoding, so older versions still read the rest. */
-    fun encodeTrackMs(times: Map<String, Long> = trackMs): String =
-        times.entries.joinToString("\n") { (key, ms) -> "${scrub(key)}$FIELD$ms" }
+    /** Per-song time and last-played day in their own store encoding: "key␟ms[␟day]". */
+    fun encodeTrackMs(times: Map<String, Long> = trackMs, lastDays: Map<String, String> = trackLastDay): String =
+        (times.keys + lastDays.keys).joinToString("\n") { key ->
+            val day = lastDays[key]
+            "${scrub(key)}$FIELD${times[key] ?: 0L}" + if (day != null) "$FIELD$day" else ""
+        }
 
     /** Empty when blank; null when malformed. */
-    fun decodeTrackMs(raw: String?): Map<String, Long>? {
-        if (raw.isNullOrBlank()) return emptyMap()
+    fun decodeTrackMs(raw: String?): Map<String, Long>? = decodeTrack(raw)?.first
+
+    /** Times and last-played days; null when malformed. */
+    fun decodeTrack(raw: String?): Pair<Map<String, Long>, Map<String, String>>? {
+        if (raw.isNullOrBlank()) return emptyMap<String, Long>() to emptyMap()
+        val times = HashMap<String, Long>()
+        val days = HashMap<String, String>()
         return try {
-            raw.split("\n").filter { it.isNotBlank() }.associate { line ->
+            for (line in raw.split("\n")) {
+                if (line.isBlank()) continue
                 val f = line.split(FIELD)
-                if (f.size != 2) return null
+                if (f.size != 2 && f.size != 3) return null
                 val ms = f[1].toLong()
                 if (ms < 0L) return null
-                f[0] to ms
+                if (ms > 0L) times[f[0]] = ms
+                if (f.size == 3 && f[2].length == 10) days[f[0]] = f[2]
             }
+            times to days
         } catch (_: NumberFormatException) {
             null
         }

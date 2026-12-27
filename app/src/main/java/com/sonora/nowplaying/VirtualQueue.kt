@@ -102,6 +102,9 @@ object QueueSpecs {
     fun artist(name: String, count: Int) =
         QueueSpec(QueueIds.artist(name), name, if (count == 1) "1 song" else "$count songs")
 
+    fun smart(id: String, name: String, count: Int) =
+        QueueSpec(SmartQueues.id(id), name, if (count == 1) "1 song" else "$count songs")
+
     fun folder(path: String, name: String, count: Int) =
         QueueSpec(QueueIds.folder(path), name, if (count == 1) "1 song" else "$count songs")
 }
@@ -181,6 +184,12 @@ fun rebuildQueue(
             else buildQueueAlbum(QueueSpecs.folder(path, node.name, songs.size), songs)
         }
         id.startsWith("queue/parts/") -> FavoriteParts.rebuild(id, albums, FavoriteParts.title)
+        id.startsWith("queue/smart/") -> {
+            val pid = id.removePrefix("queue/smart/")
+            val name = SmartPlaylistsStore.lists.firstOrNull { it.id == pid }?.name ?: return null
+            val songs = SmartQueues.rebuild(id, LibraryLists.allSongs(albums)) ?: return null
+            buildQueueAlbum(QueueSpecs.smart(pid, name, songs.size), songs)
+        }
         id.startsWith("queue/artist/") -> {
             val name = unslugArtist(id.removePrefix("queue/artist/"))
             val entry = LibraryIndex.of(albums).artistByName[name] ?: return null

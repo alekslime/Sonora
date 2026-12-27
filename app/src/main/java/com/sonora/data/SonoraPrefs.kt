@@ -48,6 +48,7 @@ object SonoraPrefs {
     private val TRACK_MS = stringPreferencesKey("stats_track_ms")
     private val BOOKMARKS = stringPreferencesKey("bookmarks")
     private val DEVICE_EQ = stringPreferencesKey("device_eq")
+    private val SMART = stringPreferencesKey("smart_playlists")
     private val TAG_EDITS = stringPreferencesKey("tag_edits")
     private val STATS = stringPreferencesKey("listening_stats")
     private val THEME = stringPreferencesKey("theme_mode")
@@ -190,6 +191,14 @@ object SonoraPrefs {
         context.sonoraDataStore.edit { prefs -> prefs[DEVICE_EQ] = com.sonora.studio.DeviceEqState.encode(state) }
     }
 
+    /** Smart playlists ([com.sonora.nowplaying.SmartPlaylistsStore]). Reads degrade to none. */
+    suspend fun loadSmartPlaylists(context: Context): List<com.sonora.nowplaying.SmartPlaylist> =
+        com.sonora.nowplaying.SmartPlaylistsStore.decode(context.sonoraDataStore.data.first()[SMART])
+
+    suspend fun saveSmartPlaylists(context: Context, lists: List<com.sonora.nowplaying.SmartPlaylist>) {
+        context.sonoraDataStore.edit { prefs -> prefs[SMART] = com.sonora.nowplaying.SmartPlaylistsStore.encode(lists) }
+    }
+
     /** Bookmarks and favorite parts. Reads degrade to none. */
     suspend fun loadBookmarks(context: Context): List<com.sonora.nowplaying.Bookmark> =
         com.sonora.nowplaying.BookmarkStore.decode(context.sonoraDataStore.data.first()[BOOKMARKS])
@@ -198,9 +207,10 @@ object SonoraPrefs {
         context.sonoraDataStore.edit { prefs -> prefs[BOOKMARKS] = com.sonora.nowplaying.BookmarkStore.encode(list) }
     }
 
-    /** Real time heard per song. Reads degrade to none. */
-    suspend fun loadTrackMs(context: Context): Map<String, Long> =
-        com.sonora.nowplaying.ListeningStats.decodeTrackMs(context.sonoraDataStore.data.first()[TRACK_MS]).orEmpty()
+    /** Real time heard and last-played day per song. Reads degrade to none. */
+    suspend fun loadTrackMs(context: Context): Pair<Map<String, Long>, Map<String, String>> =
+        com.sonora.nowplaying.ListeningStats.decodeTrack(context.sonoraDataStore.data.first()[TRACK_MS])
+            ?: (emptyMap<String, Long>() to emptyMap())
 
     /** Per-year counters for the year in music. Reads degrade to none. */
     suspend fun loadYears(context: Context): Map<Int, com.sonora.nowplaying.YearCounts> =

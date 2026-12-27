@@ -51,6 +51,7 @@ object SonoraPrefs {
     private val THEME = stringPreferencesKey("theme_mode")
     private val LYRICS_DIR = stringPreferencesKey("lyrics_dir")
     private val SLEEP_FADE = booleanPreferencesKey("sleep_fade")
+    private val LYRICS_ONLINE = booleanPreferencesKey("lyrics_online")
 
     suspend fun loadStudio(context: Context): AudioStudioConfig {
         val prefs = context.sonoraDataStore.data.first()
@@ -198,6 +199,14 @@ object SonoraPrefs {
     }
 
     /** M27 sleep timer: fade the music out over its last minute. */
+    /** Look lyrics up online ([com.sonora.nowplaying.LyricsOnline]). On unless turned off. */
+    suspend fun loadLyricsOnline(context: Context): Boolean =
+        context.sonoraDataStore.data.first()[LYRICS_ONLINE] ?: true
+
+    suspend fun saveLyricsOnline(context: Context, on: Boolean) {
+        context.sonoraDataStore.edit { prefs -> prefs[LYRICS_ONLINE] = on }
+    }
+
     suspend fun loadSleepFade(context: Context): Boolean =
         context.sonoraDataStore.data.first()[SLEEP_FADE] ?: true
 

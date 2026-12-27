@@ -376,6 +376,11 @@ fun SonoraApp() {
             AudioStudioStore.replace(SonoraPrefs.loadStudio(appContext))
             GestureConfigStore.replace(SonoraPrefs.loadGestures(appContext))
             launch { com.sonora.nowplaying.LyricsStore.init(appContext) }
+            launch {
+                val version = runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName }.getOrNull()
+                com.sonora.nowplaying.LrcLib.userAgent = "Spindle/${version ?: "1"} (Android music player)"
+                com.sonora.nowplaying.LyricsOnline.init(appContext, SonoraPrefs.loadLyricsOnline(appContext))
+            }
             launch { com.sonora.nowplaying.SleepTimer.fadeOut = SonoraPrefs.loadSleepFade(appContext) }
             com.sonora.nowplaying.StoreBoot.ensure(appContext)
             snapshot = SonoraPrefs.loadSnapshot(appContext)
@@ -393,6 +398,10 @@ fun SonoraApp() {
             else -> null
         }
         val isDemo = library is LibraryState.Demo
+        // Lyrics are gathered in the background for the whole library.
+        LaunchedEffect(libraryAlbums, isDemo) {
+            if (!isDemo) libraryAlbums?.let { com.sonora.nowplaying.LyricsOnline.sweep(appContext, it) }
+        }
 
         var stack by rememberSaveable(stateSaver = StackSaver) {
             mutableStateOf<List<Destination>>(listOf(Destination.Home))
@@ -411,6 +420,14 @@ fun SonoraApp() {
         LaunchedEffect(Unit) {
             snapshotFlow { PlaybackOrchestrator.state }.collect { live ->
                 if (live != null) session = live
+            }
+        }
+        // The playing song's lyrics (and the next ones) come first.
+        LaunchedEffect(session) {
+            val active = session ?: return@LaunchedEffect
+            if (!active.album.isReal) return@LaunchedEffect
+            snapshotFlow { active.trackIndex }.collect {
+                com.sonora.nowplaying.LyricsOnline.ahead(appContext, active.album, it)
             }
         }
         // App-scoped demo clock plus history: the mini-player and Home

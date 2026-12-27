@@ -240,6 +240,28 @@ fun SettingsSheet(
                         trailing = { Chevron() },
                     )
                     SheetDivider()
+                    val online = com.sonora.nowplaying.LyricsOnline
+                    SheetRow(
+                        icon = Icons.Filled.FormatQuote,
+                        title = tr(R.string.lyrics_online),
+                        subtitle = if (online.enabled && online.savedCount > 0) {
+                            trCount(R.plurals.lyrics_online_count, online.savedCount)
+                        } else {
+                            tr(R.string.lyrics_online_hint)
+                        },
+                        onClick = {
+                            val on = !online.enabled
+                            online.setEnabled(context, on)
+                            scope.launch { com.sonora.data.SonoraPrefs.saveLyricsOnline(context, on) }
+                        },
+                        trailing = {
+                            GlassSwitch(online.enabled, label = tr(R.string.lyrics_online)) { on ->
+                                online.setEnabled(context, on)
+                                scope.launch { com.sonora.data.SonoraPrefs.saveLyricsOnline(context, on) }
+                            }
+                        },
+                    )
+                    SheetDivider()
                     val folder = LyricsStore.folderName
                     SheetRow(
                         icon = Icons.Filled.FormatQuote,

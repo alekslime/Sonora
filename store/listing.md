@@ -43,6 +43,8 @@ YOURS
 • Back up and restore likes, playlists, stats and settings to a file you keep
 • A home-screen widget
 
+In English, German, Spanish and Albanian.
+
 Everything stays on your phone.
 
 ## Data safety form

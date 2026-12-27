@@ -66,6 +66,7 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 - **The library** has songs, albums, artists, playlists and folders, with sorting and a fast scroller. Folders follow the phone's own folders, handy when tags are a mess, and play everything inside them as one queue. Wherever the playing song shows up in a list, a record turns on its cover.
 - **Playlists** keep your order, take a description and can be shuffled or played whole. They also move in and out as `.m3u` files: import one from the Playlists tab, or save one from its page for other players and computers.
 - **The home-screen widget** shows the cover with the record slid out (further while it plays), the song, and play and skip buttons. With nothing loaded it shows the last session, and Play carries on from there.
+- **Speaks your language:** English, German, Spanish and Albanian, following the phone or Android 13's per-app language setting (Settings → Language).
 - **Speed and pitch** sit in the player's options: speeds from 0.75× to 1.5× and pitch in semitones, each without changing the other. The sleep timer can also stop **at the end of the album**.
 - **Edit details** fixes a song's title, artist or album from its menu, for one song or the whole album. Tidy up strips "(Official Video)", "- Topic" and "VEVO" and splits "Artist - Title". Spindle keeps the changes itself, so your files are never rewritten and every edit can be undone.
 - **Your year in music** counts hours and plays and picks your top artists and songs, the album of the year, your longest streak and your busiest day. Share it as a picture with the record sliding out of the cover. It's all counted on the phone.
@@ -189,6 +190,7 @@ Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
 - M42 — Speed and pitch on both players, and sleep at the end of the album. (done)
 - M43 — Release prep: targets Android 16, signed bundle, store graphics and listing, [privacy policy](PRIVACY.md). (done)
 - M44 — Test pass: lint clean at API 36 (fixed a crash on Android 14 and older), a way out after refusing audio access for good, and device checks for TalkBack labels and 2x fonts. (done)
+- M45 — Translations: German, Spanish and Albanian, with real plurals, per-app language and a completeness test. (done)
 
 </details>
 

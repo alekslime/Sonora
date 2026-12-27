@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -59,6 +60,7 @@ fun PlayerOptionsSheet(
     onShareTrack: () -> Unit = {},
     onOpenSleep: () -> Unit = {},
     onOpenStudio: () -> Unit = {},
+    onOpenDriving: () -> Unit = {},
     modifier: Modifier = Modifier,
     artAlbum: Album = state.album,
     artist: String = state.track.artist ?: state.album.artist,
@@ -132,6 +134,14 @@ fun PlayerOptionsSheet(
         }
         Spacer(Modifier.height(16.dp))
         SheetGroup {
+            SheetRow(
+                icon = Icons.Filled.DirectionsCar,
+                title = "Driving mode",
+                subtitle = "Big buttons, swipe to skip",
+                onClick = onOpenDriving,
+                trailing = { Chevron() },
+            )
+            SheetDivider()
             SheetRow(
                 icon = Icons.AutoMirrored.Filled.PlaylistPlay,
                 title = "Add to playlist",

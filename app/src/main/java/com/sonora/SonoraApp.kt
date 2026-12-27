@@ -377,6 +377,7 @@ fun SonoraApp() {
         }
         var liquidOpen by rememberSaveable { mutableStateOf(false) }
         var studioOpen by rememberSaveable { mutableStateOf(false) }
+        var drivingOpen by rememberSaveable { mutableStateOf(false) }
         var settingsOpen by rememberSaveable { mutableStateOf(false) }
         var sleepOpen by rememberSaveable { mutableStateOf(false) }
         // Seeded from the orchestrator: backing out of the app finishes
@@ -863,6 +864,7 @@ fun SonoraApp() {
                                     onOpenLiquid = { liquidOpen = true },
                                     onOpenStudio = { studioOpen = true },
                                     onSession = { session = it },
+                                    onOpenDriving = { drivingOpen = true },
                                     adoptSession = session,
                                     artistFor = { index ->
                                         queueArtAlbum(album, index, libraryAlbums).artist
@@ -958,6 +960,13 @@ fun SonoraApp() {
                             onOpenStudio = { studioOpen = true },
                             onOpenSleep = { sleepOpen = true },
                             onRescan = if (isDemo) null else ::rescan,
+                            onOpenDriving = {
+                                if (session != null) {
+                                    drivingOpen = true
+                                } else {
+                                    android.widget.Toast.makeText(appContext, "Play something first", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            },
                             albums = if (isDemo) null else libraryAlbums,
                         )
                     }
@@ -972,6 +981,15 @@ fun SonoraApp() {
                             formatLine = format?.displayLine,
                             album = shellArt,
                             accent = shellAccent,
+                        )
+                    }
+                    val driving = session
+                    if (drivingOpen && driving != null) {
+                        com.sonora.driving.DrivingScreen(
+                            state = driving,
+                            artAlbum = rememberQueueArtAlbum(driving.album, driving.trackIndex, libraryAlbums),
+                            artist = rememberQueueArtist(driving.album, driving.trackIndex, libraryAlbums),
+                            onClose = { drivingOpen = false },
                         )
                     }
                     if (liquidOpen) {

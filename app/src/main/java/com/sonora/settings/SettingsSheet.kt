@@ -91,6 +91,7 @@ fun SettingsSheet(
     onOpenStudio: () -> Unit,
     onOpenSleep: () -> Unit,
     onRescan: (() -> Unit)?,
+    onOpenDriving: () -> Unit = {},
     albums: List<Album>? = null,
 ) {
     val colors = LocalSonoraColors.current
@@ -208,7 +209,10 @@ fun SettingsSheet(
                     trailing = { GlassSwitch(gestures.enabled) { GestureConfigStore.setEnabled(it) } },
                 )
             }
-            CarSettingsGroup()
+            CarSettingsGroup(onOpenDriving = {
+                onDismiss()
+                onOpenDriving()
+            })
             if (onRescan != null) {
                 Spacer(Modifier.height(18.dp))
                 SheetGroup(title = "Library") {
@@ -322,7 +326,7 @@ fun SettingsSheet(
 }
 
 @Composable
-private fun Chevron() {
+internal fun Chevron() {
     Icon(
         Icons.AutoMirrored.Filled.KeyboardArrowRight,
         contentDescription = null,

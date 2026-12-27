@@ -202,6 +202,7 @@ fun NowPlayingScreen(
     onOpenLiquid: () -> Unit,
     onOpenStudio: () -> Unit,
     onSession: (NowPlayingState) -> Unit,
+    onOpenDriving: () -> Unit = {},
     modifier: Modifier = Modifier,
     /**
      * Live app-scoped session to adopt (mini-player expand). For demo
@@ -548,6 +549,10 @@ fun NowPlayingScreen(
                     onOpenStudio = {
                         optionsOpen = false
                         onOpenStudio()
+                    },
+                    onOpenDriving = {
+                        optionsOpen = false
+                        onOpenDriving()
                     },
                 )
             }

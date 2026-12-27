@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -31,9 +32,13 @@ import com.sonora.theme.LocalSonoraColors
 
 /** "In the car": the cars and speakers Spindle plays on when they connect. */
 @Composable
-fun CarSettingsGroup() {
+fun CarSettingsGroup(onOpenDriving: () -> Unit) {
     val context = LocalContext.current
-    if (!CarLink.supported(context) || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    Spacer(Modifier.height(18.dp))
+    if (!CarLink.supported(context) || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        SheetGroup(title = "In the car") { DrivingRow(onOpenDriving) }
+        return
+    }
     val colors = LocalSonoraColors.current
     var devices by remember { mutableStateOf(CarLink.devices(context)) }
     fun refresh() {
@@ -50,10 +55,11 @@ fun CarSettingsGroup() {
         onFailure = { Toast.makeText(context, "No Bluetooth devices found. Is Bluetooth on?", Toast.LENGTH_LONG).show() },
     )
 
-    Spacer(Modifier.height(18.dp))
     SheetGroup(title = "In the car") {
+        DrivingRow(onOpenDriving)
+        SheetDivider()
         SheetRow(
-            icon = Icons.Filled.DirectionsCar,
+            icon = Icons.Filled.Bluetooth,
             title = "Play when connected",
             subtitle = if (devices.isEmpty()) {
                 "Pick your car or speaker and Spindle carries on where you left off when it connects"
@@ -65,7 +71,7 @@ fun CarSettingsGroup() {
         devices.forEach { device ->
             SheetDivider()
             SheetRow(
-                icon = Icons.Filled.Bluetooth,
+                icon = Icons.Filled.Speaker,
                 title = device.name,
                 trailing = {
                     IconButton(onClick = {
@@ -84,4 +90,15 @@ fun CarSettingsGroup() {
             onClick = { add() },
         )
     }
+}
+
+@Composable
+private fun DrivingRow(onOpenDriving: () -> Unit) {
+    SheetRow(
+        icon = Icons.Filled.DirectionsCar,
+        title = "Driving mode",
+        subtitle = "Big buttons and a swipe anywhere to skip",
+        onClick = onOpenDriving,
+        trailing = { Chevron() },
+    )
 }

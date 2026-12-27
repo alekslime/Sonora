@@ -14,6 +14,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.SessionError
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
@@ -65,6 +66,9 @@ import kotlinx.coroutines.withContext
  * [NowPlayingState]: the service executes cue/queue commands and reports
  * engine truth through [PlaybackHub].
  */
+// Media3 marks several session hooks used here (custom layouts, sink
+// builders, resumption) as unstable API; they are pinned to 1.4.1.
+@OptIn(UnstableApi::class)
 class SonoraPlaybackService : MediaLibraryService() {
 
     companion object {
@@ -388,7 +392,7 @@ class SonoraPlaybackService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<MediaItem>> = browse { src ->
             val parentGuess = AutoTree.root().map { it.id } + AutoTree.ALBUMS
             val node = parentGuess.asSequence().flatMap { AutoTree.children(it, src) }.firstOrNull { it.id == mediaId }
-            if (node == null) LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE) else LibraryResult.ofItem(auto.item(node), null)
+            if (node == null) LibraryResult.ofError(SessionError.ERROR_BAD_VALUE) else LibraryResult.ofItem(auto.item(node), null)
         }
 
         override fun onSearch(
@@ -467,7 +471,7 @@ class SonoraPlaybackService : MediaLibraryService() {
                 try {
                     block(auto.source())
                 } catch (_: Exception) {
-                    LibraryResult.ofError<T>(LibraryResult.RESULT_ERROR_UNKNOWN)
+                    LibraryResult.ofError<T>(SessionError.ERROR_UNKNOWN)
                 },
             )
         }

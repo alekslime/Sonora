@@ -71,7 +71,9 @@ fun StormViz(
         val budget = debt.floatValue.toInt().coerceAtLeast(0)
         debt.floatValue -= budget
         repeat(budget) {
-            if (pool.size >= STORM_MAX) pool.removeFirst()
+            // removeAt(0), not removeFirst(): on API 35+ SDKs that binds to a
+            // Java 21 method missing before Android 15, and crashes there.
+            if (pool.size >= STORM_MAX) pool.removeAt(0)
             pool.add(spawnParticle(spectrum, center, unit, random))
         }
         val accent = preset.accent

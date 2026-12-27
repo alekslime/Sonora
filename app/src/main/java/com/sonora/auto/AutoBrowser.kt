@@ -12,6 +12,7 @@ import com.sonora.nowplaying.PlaylistsStore
 import com.sonora.nowplaying.StoreBoot
 
 /** Turns [AutoTree] nodes into the media items the car shows. */
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class AutoBrowser(private val context: Context) {
 
     companion object {

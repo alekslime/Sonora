@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -12,36 +13,24 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
-import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.session.SessionError
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.session.DefaultMediaNotificationProvider
-import androidx.media3.session.MediaSession
-import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
-import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
-import androidx.media3.session.SessionCommands
-import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
-import com.google.common.util.concurrent.Futures
-import com.google.common.util.concurrent.ListenableFuture
-import com.google.common.util.concurrent.SettableFuture
-import com.sonora.auto.AutoBrowser
-import com.sonora.auto.AutoSource
-import com.sonora.auto.AutoTree
-import com.sonora.auto.VoicePlay
 import com.sonora.MainActivity
 import com.sonora.R
 import com.sonora.data.Album
 import com.sonora.data.PlaybackSnapshot
 import com.sonora.data.SonoraPrefs
+import com.sonora.i18n.tr
 import com.sonora.nowplaying.EngineHandle
 import com.sonora.nowplaying.NowPlayingState
 import com.sonora.nowplaying.RepeatMode
@@ -57,8 +46,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.sonora.i18n.tr
-import androidx.compose.ui.graphics.asAndroidBitmap
 
 /**
  * M6 background playback. Owns both players (front for output, back as the
@@ -83,13 +70,10 @@ class SonoraPlaybackService : MediaLibraryService() {
         private const val SNAPSHOT_TICKS = 100
         private const val ART_TIMEOUT_MS = 400L
         private const val RG_CACHE_CAP = 32
-        private const val ART_CACHE_CAP = 8
         private const val LIKE_TICKS = 10
-        private const val LOCK_ART_PX = 512
     }
 
     private lateinit var session: MediaLibrarySession
-    private val auto by lazy { AutoBrowser(this) }
     private lateinit var front: ExoPlayer
     private lateinit var back: ExoPlayer
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -106,7 +90,7 @@ class SonoraPlaybackService : MediaLibraryService() {
     private var frontUri: String? = null
     private var backUri: String? = null
     private val rgCache = LinkedHashMap<String, ReplayGainTags?>(RG_CACHE_CAP, 0.75f, true)
-    private val artCache = LinkedHashMap<String, ByteArray>(ART_CACHE_CAP, 0.75f, true)
+    private val art by lazy { SessionArt(applicationContext) }
 
     private var effectsFront = StudioEffects()
     private var effectsBack = StudioEffects()
@@ -132,7 +116,7 @@ class SonoraPlaybackService : MediaLibraryService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaLibrarySession.Builder(this, front, sessionCallback)
+        session = MediaLibrarySession.Builder(this, front, SessionCallback(this, scope, sessionCommands))
             .setId("sonora")
             .setSessionActivity(contentIntent)
             .build()
@@ -278,215 +262,22 @@ class SonoraPlaybackService : MediaLibraryService() {
         super.onDestroy()
     }
 
-    // --- Session callbacks --------------------------------------------------
+    // --- Session commands ---------------------------------------------------
 
-    private val sessionCallback = object : MediaLibrarySession.Callback {
-        override fun onConnect(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo,
-        ): MediaSession.ConnectionResult {
-            val playerCommands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS
-                .buildUpon()
-                .add(Player.COMMAND_SEEK_TO_NEXT)
-                .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
-                .add(Player.COMMAND_SEEK_TO_PREVIOUS)
-                .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
-                .build()
-            // Browsing for everyone (the car); Spindle's own queue and
-            // studio commands only for Spindle itself.
-            val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
-                .buildUpon()
-                // The heart: lock screen, notification and car may all tap it.
-                .add(SessionCommand(PlaybackCommands.LIKE, Bundle.EMPTY))
-                .apply {
-                    if (controller.packageName == packageName) {
-                        add(SessionCommand(PlaybackCommands.CUE, Bundle.EMPTY))
-                        add(SessionCommand(PlaybackCommands.QUEUE, Bundle.EMPTY))
-                        add(SessionCommand(PlaybackCommands.QUEUE_EDIT, Bundle.EMPTY))
-                        add(SessionCommand(PlaybackCommands.STUDIO, Bundle.EMPTY))
-                        add(SessionCommand(PlaybackCommands.REPEAT_ONE, Bundle.EMPTY))
-                    }
-                }
-                .build()
-            return MediaSession.ConnectionResult.accept(sessionCommands, playerCommands)
+    private val sessionCommands = object : SessionCommandHandler {
+        override fun cue(args: Bundle) = handleCue(args)
+        override fun queue(args: Bundle) = handleQueue(args)
+        override fun queueEdit(uris: List<String>, titles: List<String>, artists: List<String>, index: Int) =
+            handleQueueEdit(uris, titles, artists, index)
+        override fun studio(args: Bundle) = handleStudio(args)
+        override fun repeatOne(enabled: Boolean) {
+            front.repeatMode = if (enabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         }
-
-        // Interception (not gating): next/prev execute state-machine
-        // policy instead of raw player seeks. The return is a result code
-        // (SUCCESS forwards, anything else drops); the deprecation points
-        // at setAvailableCommands, which can only remove buttons, not
-        // redirect them.
-        @Suppress("DEPRECATION")
-        override fun onPlayerCommandRequest(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            playerCommand: Int,
-        ): Int {
-            // Notification/lock-screen transport runs through the state
-            // machine, never around it.
-            return when (playerCommand) {
-                Player.COMMAND_SEEK_TO_NEXT,
-                Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-                -> {
-                    PlaybackOrchestrator.state?.next()
-                    SessionResult.RESULT_ERROR_NOT_SUPPORTED
-                }
-                Player.COMMAND_SEEK_TO_PREVIOUS,
-                Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-                -> {
-                    PlaybackOrchestrator.state?.prev()
-                    SessionResult.RESULT_ERROR_NOT_SUPPORTED
-                }
-                else -> SessionResult.RESULT_SUCCESS
-            }
-        }
-
-        override fun onCustomCommand(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            command: SessionCommand,
-            args: Bundle,
-        ): com.google.common.util.concurrent.ListenableFuture<SessionResult> {
-            when (command.customAction) {
-                PlaybackCommands.CUE -> handleCue(args)
-                PlaybackCommands.QUEUE -> handleQueue(args)
-                PlaybackCommands.QUEUE_EDIT -> handleQueueEdit(
-                    uris = args.getStringArrayList(PlaybackCommands.EXTRA_URIS)?.toList().orEmpty(),
-                    titles = args.getStringArrayList(PlaybackCommands.EXTRA_TITLES)?.toList().orEmpty(),
-                    artists = args.getStringArrayList(PlaybackCommands.EXTRA_ARTISTS)?.toList().orEmpty(),
-                    index = args.getInt(PlaybackCommands.EXTRA_INDEX),
-                )
-                PlaybackCommands.STUDIO -> handleStudio(args)
-                PlaybackCommands.LIKE -> toggleLike()
-                PlaybackCommands.REPEAT_ONE -> {
-                    front.repeatMode = if (args.getBoolean(PlaybackCommands.EXTRA_ENABLED)) {
-                        Player.REPEAT_MODE_ONE
-                    } else {
-                        Player.REPEAT_MODE_OFF
-                    }
-                }
-            }
-            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-        }
-
-        // --- Android Auto: browse, search, play --------------------------
-
-        override fun onGetLibraryRoot(
-            session: MediaLibrarySession,
-            browser: MediaSession.ControllerInfo,
-            params: LibraryParams?,
-        ): ListenableFuture<LibraryResult<MediaItem>> =
-            Futures.immediateFuture(LibraryResult.ofItem(auto.rootItem(), auto.rootParams()))
-
-        override fun onGetChildren(
-            session: MediaLibrarySession,
-            browser: MediaSession.ControllerInfo,
-            parentId: String,
-            page: Int,
-            pageSize: Int,
-            params: LibraryParams?,
-        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = browse { src ->
-            val all = AutoTree.shown(parentId, src)
-            val from = (page.toLong() * pageSize).coerceAtMost(all.size.toLong()).toInt()
-            val to = (from.toLong() + pageSize).coerceAtMost(all.size.toLong()).toInt()
-            LibraryResult.ofItemList(all.subList(from, to).map(auto::item), params)
-        }
-
-        override fun onGetItem(
-            session: MediaLibrarySession,
-            browser: MediaSession.ControllerInfo,
-            mediaId: String,
-        ): ListenableFuture<LibraryResult<MediaItem>> = browse { src ->
-            val parentGuess = AutoTree.root().map { it.id } + AutoTree.ALBUMS
-            val node = parentGuess.asSequence().flatMap { AutoTree.children(it, src) }.firstOrNull { it.id == mediaId }
-            if (node == null) LibraryResult.ofError(SessionError.ERROR_BAD_VALUE) else LibraryResult.ofItem(auto.item(node), null)
-        }
-
-        override fun onSearch(
-            session: MediaLibrarySession,
-            browser: MediaSession.ControllerInfo,
-            query: String,
-            params: LibraryParams?,
-        ): ListenableFuture<LibraryResult<Void>> = browse { src ->
-            session.notifySearchResultChanged(browser, query, searchRows(query, src).size, params)
-            LibraryResult.ofVoid()
-        }
-
-        override fun onGetSearchResult(
-            session: MediaLibrarySession,
-            browser: MediaSession.ControllerInfo,
-            query: String,
-            page: Int,
-            pageSize: Int,
-            params: LibraryParams?,
-        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = browse { src ->
-            val all = searchRows(query, src)
-            val from = (page.toLong() * pageSize).coerceAtMost(all.size.toLong()).toInt()
-            val to = (from.toLong() + pageSize).coerceAtMost(all.size.toLong()).toInt()
-            LibraryResult.ofItemList(all.subList(from, to).map(auto::item), params)
-        }
-
-        /**
-         * A pick or a voice request from the car. Spindle plays it through
-         * its own queue (the same one the phone screen drives), so the
-         * items are never handed to the player directly: the failed
-         * future tells Media3 there is nothing more to do.
-         */
-        override fun onSetMediaItems(
-            mediaSession: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            mediaItems: MutableList<MediaItem>,
-            startIndex: Int,
-            startPositionMs: Long,
-        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-            val item = mediaItems.getOrNull(startIndex.coerceAtLeast(0)) ?: mediaItems.firstOrNull()
-            if (item != null) {
-                val query = item.requestMetadata.searchQuery
-                val hints = item.requestMetadata.extras
-                scope.launch {
-                    if (query != null) {
-                        VoicePlay.play(this@SonoraPlaybackService, VoicePlay.request(query, hints))
-                    } else {
-                        AutoTree.resolve(item.mediaId, auto.source())?.let { VoicePlay.start(this@SonoraPlaybackService, it) }
-                    }
-                }
-            }
-            return Futures.immediateFailedFuture(UnsupportedOperationException("Played through Spindle's queue"))
-        }
-
-        override fun onAddMediaItems(
-            mediaSession: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            mediaItems: MutableList<MediaItem>,
-        ): ListenableFuture<MutableList<MediaItem>> =
-            Futures.immediateFailedFuture(UnsupportedOperationException("Played through Spindle's queue"))
-
-        /** Play pressed in the car with nothing loaded: carry on from last time. */
-        override fun onPlaybackResumption(
-            mediaSession: MediaSession,
-            controller: MediaSession.ControllerInfo,
-        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-            scope.launch { resumeLast() }
-            return Futures.immediateFailedFuture(UnsupportedOperationException("Resumed through Spindle's queue"))
+        override fun toggleLike() = this@SonoraPlaybackService.toggleLike()
+        override fun resumeLast() {
+            scope.launch { this@SonoraPlaybackService.resumeLast() }
         }
     }
-
-    private fun <T : Any> browse(block: (AutoSource) -> LibraryResult<T>): ListenableFuture<LibraryResult<T>> {
-        val future = SettableFuture.create<LibraryResult<T>>()
-        scope.launch {
-            future.set(
-                try {
-                    block(auto.source())
-                } catch (_: Exception) {
-                    LibraryResult.ofError<T>(SessionError.ERROR_UNKNOWN)
-                },
-            )
-        }
-        return future
-    }
-
-    /** Text search in the car: the best match first, then songs whose title or artist fits. */
-    private fun searchRows(query: String, src: AutoSource) = AutoTree.searchRows(query, src)
 
     private suspend fun resumeLast() {
         ensureStudio()
@@ -538,7 +329,7 @@ class SonoraPlaybackService : MediaLibraryService() {
         // Prepare waits briefly for cover art so the notification is
         // complete from the first frame; playback never waits longer.
         scope.launch(Dispatchers.IO) {
-            val bytes = artFor(uris[safeIndex])
+            val bytes = art.artFor(uris[safeIndex])
             withContext(Dispatchers.Main.immediate) {
                 if (generation != queueGeneration) return@withContext
                 // Never enrich a playing item: replacing it would restart
@@ -615,7 +406,7 @@ class SonoraPlaybackService : MediaLibraryService() {
             front.setMediaItem(buildItem(uri, index))
             frontUri = uri
             scope.launch(Dispatchers.IO) {
-                val bytes = artFor(uri)
+                val bytes = art.artFor(uri)
                 withContext(Dispatchers.Main.immediate) {
                     if (generation != queueGeneration) return@withContext
                     if (bytes != null && !front.isPlaying) enrichItem(index, bytes)
@@ -832,7 +623,7 @@ class SonoraPlaybackService : MediaLibraryService() {
         fade = FadeRun(target, uri, fadeMs)
         backUri = uri
         back.setMediaItem(buildItem(uri, target))
-        artCache[uri]?.let { enrichPlayerItem(back, 0, it) }
+        art.cached(uri)?.let { enrichPlayerItem(back, 0, it) }
         back.seekTo(0L)
         // Silence before the first tick: prepare+play would otherwise
         // blip the incoming track at full volume for up to one poll.
@@ -967,7 +758,7 @@ class SonoraPlaybackService : MediaLibraryService() {
     }
 
     private fun buildItem(uri: String, queueIndex: Int): MediaItem {
-        val album = albumFor(uri)
+        val album = art.albumFor(uri)
         val metadata = MediaMetadata.Builder()
             .setAlbumTitle(album?.title)
             .setAlbumArtist(album?.artist)
@@ -1015,39 +806,6 @@ class SonoraPlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun artFor(uri: String): ByteArray? {
-        artCache[uri]?.let { return it }
-        // Embedded art first; else the cover Spindle shows for the album
-        // (a folder image or its own drawn cover), so the lock screen is
-        // never blank.
-        val bytes = embeddedArt(uri) ?: albumArt(uri) ?: return null
-        artCache[uri] = bytes
-        while (artCache.size > ART_CACHE_CAP) {
-            artCache.remove(artCache.keys.first())
-        }
-        return bytes
-    }
-
-    private fun albumArt(uri: String): ByteArray? = runCatching {
-        val album = albumFor(uri) ?: return null
-        val bitmap = com.sonora.data.ArtworkCache.getOrLoad(applicationContext, album, LOCK_ART_PX)
-            .asAndroidBitmap()
-        java.io.ByteArrayOutputStream().use { out ->
-            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, out)
-            out.toByteArray()
-        }
-    }.getOrNull()
-
-    /** The library album a queued file belongs to, also inside mixed queues (liked, playlists). */
-    private fun albumFor(uri: String): Album? {
-        val library = com.sonora.data.LibraryHolder.albums
-        val queue = PlaybackOrchestrator.state?.album
-        val track = queue?.tracks?.firstOrNull { it.uri == uri }
-        track?.albumId?.let { id -> library?.firstOrNull { it.id == id }?.let { return it } }
-        if (queue != null && track != null && !com.sonora.nowplaying.QueueIds.isQueue(queue.id)) return queue
-        return library?.firstOrNull { a -> a.tracks.any { it.uri == uri } }
-    }
-
     // --- The heart -----------------------------------------------------------
 
     private var likeShown: Pair<String, Boolean>? = null
@@ -1077,22 +835,6 @@ class SonoraPlaybackService : MediaLibraryService() {
         session.setCustomLayout(ImmutableList.of(button))
     }
 
-    private fun embeddedArt(uri: String): ByteArray? {
-        val retriever = android.media.MediaMetadataRetriever()
-        return try {
-            retriever.setDataSource(applicationContext, android.net.Uri.parse(uri))
-            retriever.embeddedPicture
-        } catch (_: Exception) {
-            null
-        } finally {
-            try {
-                retriever.release()
-            } catch (_: Exception) {
-                // Best effort.
-            }
-        }
-    }
-
     private fun prefetchNextArt(fromIndex: Int) {
         val state = PlaybackOrchestrator.state
         val next = (
@@ -1111,12 +853,12 @@ class SonoraPlaybackService : MediaLibraryService() {
                 if (ReplayGain.readTags(applicationContext.contentResolver, uri) == null) com.sonora.studio.LoudnessScan.request(uri)
             }
         }
-        if (artCache.containsKey(uri)) {
-            if (!singleQueue && next != currentAlbumIndex()) enrichItem(next, artCache[uri]!!)
+        art.cached(uri)?.let { bytes ->
+            if (!singleQueue && next != currentAlbumIndex()) enrichItem(next, bytes)
             return
         }
         scope.launch(Dispatchers.IO) {
-            val bytes = artFor(uri) ?: return@launch
+            val bytes = art.artFor(uri) ?: return@launch
             withContext(Dispatchers.Main.immediate) {
                 if (!singleQueue && next != currentAlbumIndex()) enrichItem(next, bytes)
             }

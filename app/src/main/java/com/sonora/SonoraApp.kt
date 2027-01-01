@@ -1,95 +1,64 @@
 package com.sonora
 
-import com.sonora.home.ChromeWideWidth
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.animation.core.animateFloatAsState
-import com.sonora.components.rememberMusicEnergy
-import com.sonora.nowplaying.LocalNowPlaying
-import com.sonora.components.LocalSharedScope
-import com.sonora.components.LocalNavScope
-import com.sonora.components.LocalSharedArtEnabled
-
-import com.sonora.theme.SonoraColors
-import androidx.compose.ui.Alignment
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import com.sonora.home.chromeHeight
-import com.sonora.home.GlassChrome
-import com.sonora.components.LocalChromeInset
-import com.sonora.components.LocalHazeState
-import dev.chrisbanes.haze.haze
-import dev.chrisbanes.haze.HazeState
-import androidx.compose.runtime.CompositionLocalProvider
-import com.sonora.data.rememberAlbumAccent
-import com.sonora.components.LocalGlassTint
-import com.sonora.components.ArtBackdrop
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.activity.BackEventCompat
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.activity.BackEventCompat
-import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import android.app.Activity
-import android.content.pm.PackageManager
-import android.widget.Toast
 import com.sonora.browse.ArtistDetailScreen
 import com.sonora.browse.BrowseScreen
 import com.sonora.browse.EmptyLibraryScreen
@@ -98,28 +67,40 @@ import com.sonora.browse.LibraryFailedScreen
 import com.sonora.browse.LibraryGateScreen
 import com.sonora.browse.LikedScreen
 import com.sonora.browse.PlaylistDetailScreen
+import com.sonora.components.ArtBackdrop
+import com.sonora.components.LocalChromeInset
+import com.sonora.components.LocalGlassTint
+import com.sonora.components.LocalHazeState
+import com.sonora.components.LocalNavScope
+import com.sonora.components.LocalSharedArtEnabled
+import com.sonora.components.LocalSharedScope
+import com.sonora.components.rememberMusicEnergy
 import com.sonora.data.Album
 import com.sonora.data.LibraryIndex
-import com.sonora.data.LibraryLists
 import com.sonora.data.MediaLibrary
 import com.sonora.data.PlaybackSnapshot
 import com.sonora.data.SonoraPrefs
 import com.sonora.data.audioLibraryPermission
+import com.sonora.data.rememberAlbumAccent
 import com.sonora.detail.AlbumDetailScreen
-import com.sonora.home.HomeScreen
-import com.sonora.home.HomeTab
 import com.sonora.gesture.GestureAction
 import com.sonora.gesture.GestureConfigStore
 import com.sonora.gesture.GestureContext
 import com.sonora.gesture.SonoraGestureLayer
 import com.sonora.gesture.isAssistiveTouchActive
+import com.sonora.home.ChromeWideWidth
+import com.sonora.home.GlassChrome
+import com.sonora.home.HomeScreen
+import com.sonora.home.HomeTab
+import com.sonora.home.chromeHeight
+import com.sonora.i18n.tr
 import com.sonora.liquid.LiquidOverlay
 import com.sonora.nowplaying.LikedEntry
 import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.ListeningStats
+import com.sonora.nowplaying.LocalNowPlaying
 import com.sonora.nowplaying.MiniPlayer
 import com.sonora.nowplaying.NowPlayingScreen
-import com.sonora.nowplaying.NowPlayingState
 import com.sonora.nowplaying.PlayHistory
 import com.sonora.nowplaying.PlaylistsStore
 import com.sonora.nowplaying.QueueIds
@@ -131,139 +112,20 @@ import com.sonora.nowplaying.rebuildQueue
 import com.sonora.nowplaying.rememberQueueArtAlbum
 import com.sonora.nowplaying.rememberQueueArtist
 import com.sonora.playback.PlaybackHub
-import com.sonora.settings.SettingsSheet
 import com.sonora.playback.PlaybackOrchestrator
+import com.sonora.settings.SettingsSheet
 import com.sonora.studio.AudioStudioScreen
 import com.sonora.studio.AudioStudioStore
 import com.sonora.theme.LocalSonoraColors
+import com.sonora.theme.SonoraColors
 import com.sonora.theme.SonoraMotion
 import com.sonora.theme.SonoraTheme
 import com.sonora.theme.ThemeStore
-import kotlinx.coroutines.launch
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import kotlin.random.Random
-import com.sonora.i18n.tr
-
-private sealed interface Destination {
-    data object Home : Destination
-    data object Browse : Destination
-    data object Liked : Destination
-    data class Detail(val albumId: String) : Destination
-    data class ArtistPage(val name: String) : Destination
-    data class PlaylistPage(val id: String) : Destination
-    data object FavoriteParts : Destination
-    data class SmartPage(val id: String) : Destination
-    data class NowPlaying(val albumId: String, val startTrackIndex: Int) : Destination
-}
-
-private val DestinationSaver = Saver<Destination, String>(
-    save = {
-        when (it) {
-            Destination.Home -> "home"
-            Destination.Browse -> "browse"
-            Destination.Liked -> "liked"
-            is Destination.Detail -> "detail:${it.albumId}"
-            is Destination.ArtistPage -> "artist:${it.name}"
-            is Destination.PlaylistPage -> "playlist:${it.id}"
-            Destination.FavoriteParts -> "parts"
-            is Destination.SmartPage -> "smart:${it.id}"
-            is Destination.NowPlaying -> "nowplaying:${it.albumId}:${it.startTrackIndex}"
-        }
-    },
-    restore = { route ->
-        when {
-            route == "home" -> Destination.Home
-            route == "browse" || route == "shelf" -> Destination.Browse
-            route == "liked" -> Destination.Liked
-            route == "parts" -> Destination.FavoriteParts
-            route.startsWith("smart:") -> Destination.SmartPage(route.removePrefix("smart:"))
-            route.startsWith("detail:") -> Destination.Detail(route.removePrefix("detail:"))
-            route.startsWith("artist:") -> Destination.ArtistPage(route.removePrefix("artist:"))
-            route.startsWith("playlist:") -> Destination.PlaylistPage(route.removePrefix("playlist:"))
-            route.startsWith("nowplaying:") -> {
-                val parts = route.removePrefix("nowplaying:").split(":")
-                Destination.NowPlaying(parts[0], parts.getOrNull(1)?.toIntOrNull() ?: 0)
-            }
-            else -> Destination.Home
-        }
-    },
-)
-
-private val Destination.isTab: Boolean
-    get() = this == Destination.Home || this == Destination.Browse || this == Destination.Liked
-
-/** Saver scope for turning a destination into its route key outside rememberSaveable. */
-private object SaverScopeStub : androidx.compose.runtime.saveable.SaverScope {
-    override fun canBeSaved(value: Any): Boolean = true
-}
-
-/** Stable string key for a destination (its saved route). */
-private fun routeOf(d: Destination): String = with(DestinationSaver) { SaverScopeStub.save(d) }!!
-
-/** Left-to-right order of the root tabs, for directional tab slides. */
-private val Destination.tabOrder: Int
-    get() = when (this) {
-        Destination.Home -> 0
-        Destination.Browse -> 1
-        Destination.Liked -> 2
-        else -> -1
-    }
-
-/**
- * Directional, spring-driven transitions. Pushes glide in from the right
- * while the page beneath recedes; pops reverse it with the leaving page on
- * top. Tabs slide a little toward the tab you picked. Now Playing rises
- * from below. Slides run on [SonoraMotion.pageSpring], so a transition
- * interrupted mid-flight (a quick back after a push) continues from where
- * it is rather than jumping. [predictive] means the leaving page already
- * shrank under the back gesture: it just lets go, and the page behind
- * comes forward.
- */
-private fun navTransition(
-    from: Destination,
-    to: Destination,
-    forward: Boolean,
-    predictive: Boolean,
-): ContentTransform {
-    val page = SonoraMotion.pageSpring()
-    val fadeInPage = fadeIn(tween(SonoraMotion.PUSH_MILLIS, delayMillis = 30))
-    val fadeOutPage = fadeOut(tween(SonoraMotion.PUSH_MILLIS))
-    val recede = scaleOut(tween(SonoraMotion.PUSH_MILLIS + 60), targetScale = 0.96f)
-    val comeForward = scaleIn(SonoraMotion.pageSpringOf(), initialScale = 0.96f)
-    return when {
-        predictive -> ContentTransform(
-            targetContentEnter = fadeIn(tween(SonoraMotion.PUSH_MILLIS)) + comeForward,
-            initialContentExit = fadeOut(tween(SonoraMotion.TAB_MILLIS + 40)),
-            targetContentZIndex = -1f,
-        )
-        to is Destination.NowPlaying -> ContentTransform(
-            targetContentEnter = slideInVertically(page) { it / 6 } + fadeInPage,
-            initialContentExit = fadeOutPage + recede,
-        )
-        from is Destination.NowPlaying -> ContentTransform(
-            targetContentEnter = fadeIn(tween(SonoraMotion.PUSH_MILLIS)) + comeForward,
-            initialContentExit = slideOutVertically(page) { it / 6 } + fadeOutPage,
-            targetContentZIndex = -1f,
-        )
-        from.isTab && to.isTab -> {
-            val dir = if (to.tabOrder >= from.tabOrder) 1 else -1
-            ContentTransform(
-                targetContentEnter = slideInHorizontally(page) { dir * it / 14 } +
-                    fadeIn(tween(SonoraMotion.TAB_MILLIS + 40, delayMillis = 20)),
-                initialContentExit = slideOutHorizontally(page) { -dir * it / 20 } +
-                    fadeOut(tween(SonoraMotion.TAB_MILLIS)),
-            )
-        }
-        forward -> ContentTransform(
-            targetContentEnter = slideInHorizontally(page) { it / 5 } + fadeInPage,
-            initialContentExit = slideOutHorizontally(page) { -it / 10 } + fadeOutPage + recede,
-        )
-        else -> ContentTransform(
-            targetContentEnter = slideInHorizontally(page) { -it / 10 } + fadeInPage + comeForward,
-            initialContentExit = slideOutHorizontally(page) { it / 5 } + fadeOutPage,
-            targetContentZIndex = -1f,
-        )
-    }
-}
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -273,11 +135,6 @@ private fun AppSleepSheet(onDismiss: () -> Unit) {
         com.sonora.nowplaying.SleepSheet(onDone = onDismiss)
     }
 }
-
-private val StackSaver = Saver<List<Destination>, ArrayList<String>>(
-    save = { stack -> ArrayList(stack.map { with(DestinationSaver) { save(it)!! } }) },
-    restore = { routes -> routes.map { DestinationSaver.restore(it)!! } },
-)
 
 /** Lets the splash screen hold until the first real frame is ready. */
 object AppStartup {
@@ -1152,24 +1009,3 @@ fun SonoraApp() {
         }
     }
 }
-
-/**
- * Fades the content to transparent over the top [height]: an alpha mask,
- * not a colour, so whatever sits behind (the backdrop) shows through.
- */
-private fun Modifier.topFade(height: androidx.compose.ui.unit.Dp): Modifier = this
-    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val h = height.toPx().coerceAtMost(size.height)
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color.Transparent,
-                1f to Color.Black,
-                startY = 0f,
-                endY = h,
-            ),
-            size = androidx.compose.ui.geometry.Size(size.width, h),
-            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-        )
-    }

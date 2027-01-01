@@ -55,15 +55,15 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 <img src="art/readme/row-browse.jpg" alt="Home with Continue listening on Schism and recent metal albums, the Lateralus album page with side A, and the TOOL artist page">
 
 - **Home** picks up where you left off: the record slides out of the cover on the Continue listening card and turns while it plays.
-- **Album pages** are laid out like a sleeve. The record slides out of the cover, the songs are split into side A and side B (A1, A2… B1…), and the playing song swaps its number for a small turning record.
-- **Artist and playlist pages** follow the same style, with orange section labels. Covers fly in from the tile you tapped and the title bar comes in as you scroll.
+- **Album pages** are laid out like a sleeve. The record slides out of the cover, the songs are split into side A and side B (A1, A2… B1…), a second disc gets sides C and D, and the playing song swaps its number for a small turning record.
+- **Artist and playlist pages** follow the same style, with orange section labels. An artist's page also lists the records they are a guest on. Covers fly in from the tile you tapped and the title bar comes in as you scroll.
 - **Search** groups songs, albums and artists as you type. Every song row has a ⋯ menu and a long-press.
 
 ## Side C · Your library
 
 <img src="art/readme/row-library.jpg" alt="Library search showing TOOL's albums, the tool playlist with a record sliding out of its cover, and Home in the light theme">
 
-- **The library** has songs, albums, artists, playlists and folders, with sorting and a fast scroller. Folders follow the phone's own folders, handy when tags are a mess, and play everything inside them as one queue. Wherever the playing song shows up in a list, a record turns on its cover.
+- **The library** has songs, albums, artists, playlists and folders, with sorting and a fast scroller. Music you copy to the phone shows up by itself. Folders follow the phone's own folders, handy when tags are a mess, and play everything inside them as one queue. Wherever the playing song shows up in a list, a record turns on its cover.
 - **Playlists** keep your order, take a description and can be shuffled or played whole. They also move in and out as `.m3u` files: import one from the Playlists tab, or save one from its page for other players and computers.
 - **The home-screen widget** shows the cover with the record slid out (further while it plays), the song, and play and skip buttons. With nothing loaded it shows the last session, and Play carries on from there.
 - **Speaks your language:** English, German, Spanish and Albanian, following the phone or Android 13's per-app language setting (Settings → Language).
@@ -109,7 +109,7 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 
 ## Build
 
-Requires JDK 17 and the Android SDK (platform 34, build-tools 34.0.0).
+Requires JDK 17 and the Android SDK (platform 36, build-tools 34.0.0).
 
 ```sh
 ./gradlew assembleDebug                 # debug APK

@@ -20,6 +20,7 @@
     <string name="shuffle_x">Shuffle %1$s</string>
     <string name="songs">Songs</string>
     <string name="albums">Albums</string>
+    <string name="appears_on">Appears on</string>
     <string name="artists">Artists</string>
     <string name="playlists">Playlists</string>
     <string name="folders">Folders</string>

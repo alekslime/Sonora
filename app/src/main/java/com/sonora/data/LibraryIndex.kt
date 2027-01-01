@@ -79,6 +79,23 @@ class LibraryIndex private constructor(val albums: List<Album>) {
             .sortedBy { it.name.lowercase() }
     }
 
+    private val albumsByCredit: Map<String, List<Album>> by lazy {
+        val out = HashMap<String, MutableList<Album>>()
+        for (album in albums) for (track in album.tracks) {
+            for (key in Credits.everyone(track.artist ?: album.artist, track.title)) {
+                val list = out.getOrPut(key) { mutableListOf() }
+                if (list.lastOrNull() !== album) list += album
+            }
+        }
+        out
+    }
+
+    /** Other artists' albums and compilations with a song by, or with, [artist]. */
+    fun appearsOn(artist: String): List<Album> {
+        val key = LibraryCheck.artistKey(artist)
+        return albumsByCredit[key].orEmpty().filter { LibraryCheck.artistKey(it.artist) != key }
+    }
+
     val artistByName: Map<String, ArtistEntry> by lazy { artists.associateBy { it.name } }
 
     companion object {

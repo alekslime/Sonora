@@ -842,6 +842,7 @@ fun SonoraApp() {
                                         onPlaySong = { song, context -> playQueue(song, context, spec) },
                                         session = session,
                                         onOpenAlbum = { push(Destination.Detail(it.id)) },
+                                        appearsOn = remember(entry) { LibraryIndex.of(libraryAlbums).appearsOn(entry.name) },
                                     )
                                 }
                             }

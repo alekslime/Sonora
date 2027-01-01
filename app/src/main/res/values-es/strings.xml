@@ -18,6 +18,7 @@
     <string name="shuffle_x">Reproducir %1$s en aleatorio</string>
     <string name="songs">Canciones</string>
     <string name="albums">Álbumes</string>
+    <string name="appears_on">Aparece en</string>
     <string name="artists">Artistas</string>
     <string name="playlists">Listas</string>
     <string name="folders">Carpetas</string>

@@ -85,8 +85,9 @@ import com.sonora.R
 /**
  * Artist page in the glass music style: their cover edge to edge with
  * the name large on the fade and a play button beside it, then their
- * songs (cover, title, album · year, ⋯) and an albums rail, all on the
- * vivid blur of the same cover. Shuffle floats at the top right.
+ * songs (cover, title, album · year, ⋯), an albums rail and the records
+ * they are a guest on, all on the vivid blur of the same cover. Shuffle
+ * floats at the top right.
  */
 @Composable
 fun ArtistDetailScreen(
@@ -98,6 +99,8 @@ fun ArtistDetailScreen(
     modifier: Modifier = Modifier,
     session: NowPlayingState? = null,
     onOpenAlbum: ((Album) -> Unit)? = null,
+    /** Other artists' albums with a song by or with this one. */
+    appearsOn: List<Album> = emptyList(),
 ) {
     val type = LocalSonoraTypography.current
     val songs = remember(entry) { LibraryLists.artistSongs(entry) }
@@ -191,17 +194,9 @@ fun ArtistDetailScreen(
                 }
             }
             if (onOpenAlbum != null) {
-                item(key = "albums") {
-                    Spacer(Modifier.height(18.dp))
-                    ArtSectionTitle(tr(R.string.albums))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        items(entry.albums, key = { it.id }) { album ->
-                            AlbumTile(album, onOpen = { onOpenAlbum(album) }, modifier = Modifier.width(150.dp))
-                        }
-                    }
+                item(key = "albums") { AlbumRail(tr(R.string.albums), entry.albums, onOpenAlbum) }
+                if (appearsOn.isNotEmpty()) {
+                    item(key = "appears-on") { AlbumRail(tr(R.string.appears_on), appearsOn, onOpenAlbum) }
                 }
             }
         }
@@ -228,6 +223,21 @@ fun ArtistDetailScreen(
                     onOpenArtist = null,
                 )
             }
+        }
+    }
+}
+
+/** A titled row of covers to swipe through. */
+@Composable
+private fun AlbumRail(title: String, albums: List<Album>, onOpenAlbum: (Album) -> Unit) {
+    Spacer(Modifier.height(18.dp))
+    ArtSectionTitle(title)
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        items(albums, key = { it.id }) { album ->
+            AlbumTile(album, onOpen = { onOpenAlbum(album) }, modifier = Modifier.width(150.dp))
         }
     }
 }

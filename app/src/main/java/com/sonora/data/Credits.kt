@@ -40,6 +40,18 @@ object Credits {
         return spellings.groupingBy { it }.eachCount().maxByOrNull { it.value }!!.key
     }
 
+    /** Keys ([LibraryCheck.artistKey]) of everyone credited on a song, guests in its title included. */
+    fun everyone(artist: String, title: String): Set<String> {
+        val names = mutableListOf(artist, lead(artist))
+        names += BETWEEN.split(lead(artist))
+        for (text in listOf(artist, title)) {
+            val guests = GUESTS.find(text)?.groupValues?.get(1)?.substringBefore(')')?.substringBefore(']') ?: continue
+            names += guests
+            names += BETWEEN.split(guests)
+        }
+        return names.mapTo(HashSet()) { LibraryCheck.artistKey(it) }.apply { remove("") }
+    }
+
     /** "TOOL & Somebody" on a TOOL album. */
     private fun startsWithName(full: String, name: String): Boolean =
         full.length > name.length && full.startsWith(name, ignoreCase = true) &&

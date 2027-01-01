@@ -1,6 +1,7 @@
 package com.sonora.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CreditsTest {
@@ -56,5 +57,20 @@ class CreditsTest {
         val tracks = MediaLibrary.groupIntoAlbums(rows).single().tracks
         assertEquals(listOf(1, 2, 3, 1), tracks.map { it.number })
         assertEquals(listOf(1, 0, 1, 2), tracks.map { it.disc })
+    }
+
+    @Test fun appearsOnFindsGuestSpotsAndCompilations() {
+        val albums = MediaLibrary.groupIntoAlbums(
+            listOf(
+                row("TOOL", albumId = 1L),
+                row("Other", track = 1, albumId = 2L), row("Other feat. Tool", track = 2, albumId = 2L),
+                row("Tool", "Various Artists", 1, albumId = 3L), row("B", "Various Artists", 2, albumId = 3L),
+                row("Third", track = 1, title = "Song (feat. TOOL & X)", albumId = 4L),
+                row("Toolbox", albumId = 5L),
+            ),
+        )
+        val on = LibraryIndex.of(albums).appearsOn("TOOL").map { it.id }
+        assertEquals(setOf("media-2", "media-3", "media-4"), on.toSet())
+        assertTrue(LibraryIndex.of(albums).appearsOn("Toolbox").isEmpty())
     }
 }

@@ -33,6 +33,7 @@ object SonoraPrefs {
     private val GAPLESS = booleanPreferencesKey("gapless")
     private val XFADE_ENABLED = booleanPreferencesKey("xfade_enabled")
     private val XFADE_SECS = intPreferencesKey("xfade_secs")
+    private val CRACKLE = booleanPreferencesKey("vinyl_crackle")
     private val VINYL = booleanPreferencesKey("vinyl_stops")
     private val SPEED = floatPreferencesKey("speed")
     private val PITCH = intPreferencesKey("pitch_semitones")
@@ -75,6 +76,7 @@ object SonoraPrefs {
                 .coerceIn(AudioStudioConfig.MIN_CROSSFADE_SECS, AudioStudioConfig.MAX_CROSSFADE_SECS),
             // Someone who chose crossfade before this existed keeps it.
             vinylStops = prefs[VINYL] ?: (prefs[XFADE_ENABLED] != true),
+            vinylCrackle = prefs[CRACKLE] ?: defaults.vinylCrackle,
             speed = AudioStudioConfig.clampSpeed(prefs[SPEED] ?: defaults.speed),
             pitchSemitones = AudioStudioConfig.clampPitch(prefs[PITCH] ?: defaults.pitchSemitones),
         )
@@ -91,6 +93,7 @@ object SonoraPrefs {
             prefs[GAPLESS] = config.gapless
             prefs[XFADE_ENABLED] = config.crossfadeEnabled
             prefs[XFADE_SECS] = config.crossfadeSecs
+            prefs[CRACKLE] = config.vinylCrackle
             prefs[VINYL] = config.vinylStops
             prefs[SPEED] = config.speed
             prefs[PITCH] = config.pitchSemitones

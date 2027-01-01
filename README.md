@@ -77,7 +77,7 @@ Spindle plays the music already on your phone and dresses it like a record. The 
 
 <img src="art/readme/row-tune.jpg" alt="Audio Studio with a bass boost curve, the sleep timer sheet, and Settings in the light theme">
 
-- **Audio Studio** has a 10-band equalizer with presets, a preamp, ReplayGain volume normalization, gapless playback, crossfade, and a vinyl start and stop (songs spin up and slow down like a record, albums only at the end of each side), and shows the format of the playing file.
+- **Audio Studio** has a 10-band equalizer with presets, a preamp, ReplayGain volume normalization, gapless playback, crossfade, and a vinyl scratch (songs start and end with a DJ scratch and slow down like a record, albums only at the end of each side), and shows the format of the playing file.
 - **The sleep timer** stops after a set time or at the end of the current song, easing the volume down first.
 - **Crash reports** are written on the phone and stay there until you choose to share one from Settings.
 - **Three-finger gestures**: hold anywhere for the visualizer, or swipe up in the player for Audio Studio. Reduce motion calms the visualizer and animations.

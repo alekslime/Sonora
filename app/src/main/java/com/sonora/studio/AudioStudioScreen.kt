@@ -257,6 +257,15 @@ private fun PlaybackSection() {
             subtitle = tr(R.string.vinyl_stops_hint),
             trailing = { GlassSwitch(config.vinylStops, label = tr(R.string.vinyl_stops)) { AudioStudioStore.setVinylStops(it) } },
         )
+        if (config.vinylStops) {
+            SheetDivider()
+            SheetRow(
+                icon = Icons.Filled.GraphicEq,
+                title = tr(R.string.vinyl_crackle),
+                subtitle = tr(R.string.vinyl_crackle_hint),
+                trailing = { GlassSwitch(config.vinylCrackle, label = tr(R.string.vinyl_crackle)) { AudioStudioStore.setVinylCrackle(it) } },
+            )
+        }
         SheetDivider()
         SheetRow(
             icon = Icons.Filled.Waves,

@@ -446,6 +446,7 @@ class SonoraPlaybackService : MediaLibraryService() {
             crossfadeEnabled = args.getBoolean(
                 PlaybackCommands.EXTRA_XFADE_ENABLED, studio.crossfadeEnabled,
             ),
+            vinylCrackle = args.getBoolean(PlaybackCommands.EXTRA_CRACKLE, studio.vinylCrackle),
             vinylStops = args.getBoolean(PlaybackCommands.EXTRA_VINYL, studio.vinylStops),
             crossfadeSecs = args.getInt(PlaybackCommands.EXTRA_XFADE_SECS, studio.crossfadeSecs)
                 .coerceIn(AudioStudioConfig.MIN_CROSSFADE_SECS, AudioStudioConfig.MAX_CROSSFADE_SECS),
@@ -685,6 +686,7 @@ class SonoraPlaybackService : MediaLibraryService() {
 
     /** Keeps the record's starts and stops in line with the queue; cheap when nothing changed. */
     private fun refreshVinyl() {
+        VinylPlan.crackle = studio.vinylCrackle
         val state = PlaybackOrchestrator.state
         val queue = state?.album?.takeIf { studio.vinylStops }
         if (state == null || queue == null) {

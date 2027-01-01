@@ -44,6 +44,7 @@ object PlaybackCommands {
     const val EXTRA_XFADE_ENABLED = "xfade_enabled"
     const val EXTRA_XFADE_SECS = "xfade_secs"
     const val EXTRA_VINYL = "vinyl"
+    const val EXTRA_CRACKLE = "vinyl_crackle"
     const val EXTRA_SPEED = "speed"
     const val EXTRA_PITCH = "pitch"
 }

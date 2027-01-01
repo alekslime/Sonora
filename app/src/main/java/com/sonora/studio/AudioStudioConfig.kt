@@ -32,6 +32,8 @@ data class AudioStudioConfig(
     val crossfadeSecs: Int = 4,
     /** Songs start and stop like a record; takes the place of [crossfadeEnabled]. */
     val vinylStops: Boolean = true,
+    /** Needle noise around those starts and stops. */
+    val vinylCrackle: Boolean = true,
     /** Playback speed, 1 = as recorded. */
     val speed: Float = 1f,
     /** Pitch shift in semitones, independent of [speed]. */
@@ -162,6 +164,10 @@ object AudioStudioStore {
 
     fun setCrossfadeEnabled(enabled: Boolean) {
         config = config.copy(crossfadeEnabled = enabled, vinylStops = config.vinylStops && !enabled)
+    }
+
+    fun setVinylCrackle(enabled: Boolean) {
+        config = config.copy(vinylCrackle = enabled)
     }
 
     /** A song either slows to a stop or blends into the next: turning one on turns the other off. */

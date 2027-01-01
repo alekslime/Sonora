@@ -16,9 +16,12 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -144,11 +147,29 @@ class SonoraPlaybackService : MediaLibraryService() {
                 context: android.content.Context,
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
-            ): AudioSink = DefaultAudioSink.Builder(context)
-                .setEnableFloatOutput(enableFloatOutput)
-                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioProcessors(arrayOf(TeeAudioProcessor(tap)))
-                .build()
+            ): AudioSink = VinylSink(
+                DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(TeeAudioProcessor(tap)))
+                    .build(),
+            )
+
+            override fun buildAudioRenderers(
+                context: android.content.Context,
+                extensionRendererMode: Int,
+                mediaCodecSelector: MediaCodecSelector,
+                enableDecoderFallback: Boolean,
+                audioSink: AudioSink,
+                eventHandler: android.os.Handler,
+                eventListener: AudioRendererEventListener,
+                out: ArrayList<Renderer>,
+            ) {
+                out += VinylAudioRenderer(
+                    context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback,
+                    eventHandler, eventListener, audioSink as VinylSink,
+                )
+            }
         }
         return ExoPlayer.Builder(this, renderers)
             // Only the audible player holds audio focus. Android treats two
@@ -312,6 +333,7 @@ class SonoraPlaybackService : MediaLibraryService() {
         queueTitles = titles.takeIf { it.size == uris.size } ?: List(uris.size) { "" }
         queueArtists = artists.takeIf { it.size == uris.size } ?: List(uris.size) { "" }
         this.singleQueue = singleQueue
+        refreshVinyl()
         val safeIndex = index.coerceIn(uris.indices)
         val position = positionMs.coerceAtLeast(0L)
         val generation = ++queueGeneration
@@ -462,6 +484,7 @@ class SonoraPlaybackService : MediaLibraryService() {
             crossfadeEnabled = args.getBoolean(
                 PlaybackCommands.EXTRA_XFADE_ENABLED, studio.crossfadeEnabled,
             ),
+            vinylStops = args.getBoolean(PlaybackCommands.EXTRA_VINYL, studio.vinylStops),
             crossfadeSecs = args.getInt(PlaybackCommands.EXTRA_XFADE_SECS, studio.crossfadeSecs)
                 .coerceIn(AudioStudioConfig.MIN_CROSSFADE_SECS, AudioStudioConfig.MAX_CROSSFADE_SECS),
             speed = AudioStudioConfig.clampSpeed(args.getFloat(PlaybackCommands.EXTRA_SPEED, studio.speed)),
@@ -567,6 +590,7 @@ class SonoraPlaybackService : MediaLibraryService() {
     private var pollTicks = 0
 
     private fun poll() {
+        refreshVinyl()
         if (front.isPlaying) PlaybackHub.publishPosition(front.currentPosition)
         if (pollTicks % LIKE_TICKS == 0) {
             refreshLikeButton()
@@ -689,6 +713,42 @@ class SonoraPlaybackService : MediaLibraryService() {
         back.stop()
         applyVolumes()
         publishPlaying()
+    }
+
+    // --- Record starts and stops ------------------------------------------------
+
+    /** What [VinylPlan] was last worked out from. */
+    private var vinylFrom: List<Any?> = emptyList()
+    private val tailsTried = HashSet<String>()
+
+    /** Keeps the record's starts and stops in line with the queue; cheap when nothing changed. */
+    private fun refreshVinyl() {
+        val state = PlaybackOrchestrator.state
+        val queue = state?.album?.takeIf { studio.vinylStops }
+        if (state == null || queue == null) {
+            if (VinylPlan.edges.isNotEmpty()) VinylPlan.edges = emptyMap()
+            vinylFrom = emptyList()
+            return
+        }
+        val library = com.sonora.data.LibraryHolder.albums.orEmpty()
+        // Album shuffle plays each record in order.
+        val shuffled = state.shuffle && !state.shuffleAlbums
+        val from = vinylFrom
+        if (from.size != 3 || from[0] !== queue || from[1] !== library || from[2] != shuffled) {
+            vinylFrom = listOf(queue, library, shuffled)
+            VinylPlan.edges = VinylEdges.of(queue, shuffled, library)
+        }
+        findTail(queue, state.trackIndex)
+        if (pollTicks % LIKE_TICKS == 0) state.previewNext()?.let { findTail(queue, it) }
+    }
+
+    /** Looks up where the song at [index] goes quiet, if the record stops with it. */
+    private fun findTail(queue: Album, index: Int) {
+        val uri = queue.tracks.getOrNull(index)?.uri ?: return
+        if (VinylPlan.edges[uri]?.stops != true || !tailsTried.add(uri)) return
+        scope.launch(Dispatchers.IO) {
+            SongTail.scan(applicationContext, uri)?.let { VinylPlan.audibleEndsUs[uri] = it }
+        }
     }
 
     // --- Gains, format, artwork -------------------------------------------------

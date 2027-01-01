@@ -390,6 +390,8 @@
     <string name="normalization_hint">Iguala las canciones fuertes y suaves. Spindle mide las que no tienen etiquetas ReplayGain, sobre todo mientras el móvil se carga</string>
     <string name="gapless">Reproducción sin pausas</string>
     <string name="gapless_hint">Sin silencios entre pistas seguidas de un álbum</string>
+    <string name="vinyl_stops">Arranque y parada de vinilo</string>
+    <string name="vinyl_stops_hint">Las canciones arrancan y se frenan como un disco; en los álbumes, solo al final de cada cara. Sustituye al fundido</string>
     <string name="crossfade">Fundido</string>
     <string name="crossfade_hint">Funde los saltos y el aleatorio; los álbumes siguen sin pausas</string>
     <string name="crossfade_length">Duración del fundido</string>

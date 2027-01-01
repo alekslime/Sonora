@@ -379,6 +379,8 @@
     <string name="normalization_hint">Gleicht laute und leise Songs an. Songs ohne ReplayGain-Tags misst Spindle selbst, meist während das Handy lädt</string>
     <string name="gapless">Lückenlose Wiedergabe</string>
     <string name="gapless_hint">Keine Pausen zwischen aufeinanderfolgenden Albumtiteln</string>
+    <string name="vinyl_stops">Anlaufen und Auslaufen</string>
+    <string name="vinyl_stops_hint">Songs laufen an und aus wie eine Schallplatte; bei Alben nur am Ende jeder Seite. Ersetzt das Überblenden</string>
     <string name="crossfade">Überblenden</string>
     <string name="crossfade_hint">Blendet beim Überspringen und im Zufallsmodus über; Alben bleiben lückenlos</string>
     <string name="crossfade_length">Überblenddauer</string>

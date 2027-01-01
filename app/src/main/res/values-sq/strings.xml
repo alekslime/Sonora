@@ -379,6 +379,8 @@
     <string name="normalization_hint">Barazon këngët e forta dhe të qeta. Këngët pa etiketa ReplayGain i mat vetë Spindle, kryesisht kur telefoni karikohet</string>
     <string name="gapless">Luajtje pa ndërprerje</string>
     <string name="gapless_hint">Pa boshllëqe midis këngëve të njëpasnjëshme të albumit</string>
+    <string name="vinyl_stops">Nisje dhe ndalim si vinil</string>
+    <string name="vinyl_stops_hint">Këngët nisin dhe ngadalësohen si një pllakë; te albumet vetëm në fund të çdo ane. Zëvendëson kalimin e butë</string>
     <string name="crossfade">Kalim i butë</string>
     <string name="crossfade_hint">Zbut kapërcimet dhe rastësinë; albumet mbeten pa ndërprerje</string>
     <string name="crossfade_length">Kohëzgjatja e kalimit</string>

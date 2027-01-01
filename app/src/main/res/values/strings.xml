@@ -381,6 +381,8 @@
     <string name="normalization_hint">Evens out loud and quiet songs. Songs without ReplayGain tags are measured by Spindle, mostly while the phone charges</string>
     <string name="gapless">Gapless playback</string>
     <string name="gapless_hint">No gaps between consecutive album tracks</string>
+    <string name="vinyl_stops">Vinyl start and stop</string>
+    <string name="vinyl_stops_hint">Songs spin up and slow to a stop like a record; albums only at the end of each side. Replaces crossfade</string>
     <string name="crossfade">Crossfade</string>
     <string name="crossfade_hint">Fades skips and shuffle; album flow stays gapless</string>
     <string name="crossfade_length">Crossfade length</string>

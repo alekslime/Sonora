@@ -72,4 +72,16 @@ class AudioStudioConfigTest {
         assertEquals("USB audio", OutputRoutes.typeName(AudioDeviceInfo.TYPE_USB_DEVICE))
         assertEquals("Audio output", OutputRoutes.typeName(-12345))
     }
+
+    @Test
+    fun vinylStopsAndCrossfadeExcludeEachOther() {
+        val before = AudioStudioStore.config
+        AudioStudioStore.setCrossfadeEnabled(true)
+        assertEquals(false, AudioStudioStore.config.vinylStops)
+        AudioStudioStore.setVinylStops(true)
+        assertEquals(false, AudioStudioStore.config.crossfadeEnabled)
+        AudioStudioStore.setVinylStops(false)
+        assertEquals(false, AudioStudioStore.config.crossfadeEnabled)
+        AudioStudioStore.replace(before)
+    }
 }

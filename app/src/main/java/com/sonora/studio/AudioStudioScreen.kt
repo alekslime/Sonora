@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.SwipeUp
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Waves
@@ -248,6 +249,13 @@ private fun PlaybackSection() {
             title = tr(R.string.gapless),
             subtitle = tr(R.string.gapless_hint),
             trailing = { GlassSwitch(config.gapless, label = tr(R.string.gapless)) { AudioStudioStore.setGapless(it) } },
+        )
+        SheetDivider()
+        SheetRow(
+            icon = Icons.Filled.Album,
+            title = tr(R.string.vinyl_stops),
+            subtitle = tr(R.string.vinyl_stops_hint),
+            trailing = { GlassSwitch(config.vinylStops, label = tr(R.string.vinyl_stops)) { AudioStudioStore.setVinylStops(it) } },
         )
         SheetDivider()
         SheetRow(

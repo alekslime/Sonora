@@ -183,6 +183,7 @@ class ServiceEngine private constructor(appContext: Context) : EngineHandle {
                 PlaybackCommands.EXTRA_GAPLESS to config.gapless,
                 PlaybackCommands.EXTRA_XFADE_ENABLED to config.crossfadeEnabled,
                 PlaybackCommands.EXTRA_XFADE_SECS to config.crossfadeSecs,
+                PlaybackCommands.EXTRA_VINYL to config.vinylStops,
                 PlaybackCommands.EXTRA_SPEED to config.speed,
                 PlaybackCommands.EXTRA_PITCH to config.pitchSemitones,
             ),

@@ -503,7 +503,7 @@ fun NowPlayingScreen(
                 artAlbum = artAlbum,
                 artist = artistFor(state.trackIndex),
                 accent = glassTint,
-                positionMs = { state.positionMs },
+                positionMs = { (state.positionMs - com.sonora.playback.VinylPlan.behindMs).coerceAtLeast(0L) },
                 isPlaying = { state.isPlaying },
                 onSeek = { state.seekTo(it) },
                 onDismiss = { lyricsOpen = false },

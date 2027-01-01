@@ -511,6 +511,9 @@ fun SonoraApp() {
             }
         }
         fun pop() = popStack(predictive = false)
+        /** What this page showed is gone; only leaves if the page is still on top. */
+        @Composable
+        fun LeaveGonePage(page: Destination) = LaunchedEffect(page) { if (stack.last() == page) pop() }
         fun selectTab(tab: HomeTab) {
             navForward = true
             predictivePop = false
@@ -645,7 +648,7 @@ fun SonoraApp() {
              * [forPlayer]: the player shows the live queue, which may have
              * been edited away from the library album of the same id.
              */
-            fun resolveAlbum(id: String, forPlayer: Boolean = false): Album {
+            fun findAlbum(id: String, forPlayer: Boolean = false): Album? {
                 if (forPlayer) session?.album?.takeIf { it.id == id }?.let { return it }
                 libraryAlbums.firstOrNull { it.id == id }?.let { return it }
                 session?.album?.takeIf { it.id == id }?.let { return it }
@@ -656,7 +659,7 @@ fun SonoraApp() {
                         PlaylistsStore.lists, PlayHistory.entries,
                     )?.let { return it }
                 }
-                return libraryAlbums.first()
+                return null
             }
             val exitDemo: (() -> Unit)? = if (isDemo) {
                 { scope.launch { source.load() } }
@@ -828,7 +831,7 @@ fun SonoraApp() {
                             is Destination.ArtistPage -> {
                                 val entry = LibraryIndex.of(libraryAlbums).artistByName[destination.name]
                                 if (entry == null) {
-                                    LaunchedEffect(destination.name) { pop() }
+                                    LeaveGonePage(destination)
                                 } else {
                                     val spec = QueueSpecs.artist(entry.name, entry.songCount)
                                     ArtistDetailScreen(
@@ -845,7 +848,7 @@ fun SonoraApp() {
                             is Destination.SmartPage -> {
                                 val smart = com.sonora.nowplaying.SmartPlaylistsStore.lists.firstOrNull { it.id == destination.id }
                                 if (smart == null) {
-                                    LaunchedEffect(destination.id) { pop() }
+                                    LeaveGonePage(destination)
                                 } else {
                                     var editingSmart by remember(smart.id) { mutableStateOf(false) }
                                     var smartMenu by remember(smart.id) { mutableStateOf<LikedEntry?>(null) }
@@ -913,7 +916,7 @@ fun SonoraApp() {
                             is Destination.PlaylistPage -> {
                                 val playlist = PlaylistsStore.lists.firstOrNull { it.id == destination.id }
                                 if (playlist == null) {
-                                    LaunchedEffect(destination.id) { pop() }
+                                    LeaveGonePage(destination)
                                 } else {
                                     val songs = LikedStore.resolveOrdered(playlist.keys, libraryAlbums)
                                     val spec = QueueSpecs.playlist(playlist.id, playlist.name, songs.size)
@@ -936,8 +939,9 @@ fun SonoraApp() {
                                 }
                             }
                             is Destination.Detail -> {
-                                val album = resolveAlbum(destination.albumId)
-                                AlbumDetailScreen(
+                                val album = findAlbum(destination.albumId)
+                                // Its files were deleted, or an edit moved its songs to another album.
+                                if (album == null) LeaveGonePage(destination) else AlbumDetailScreen(
                                     album = album,
                                     session = session,
                                     onOpenArtist = { name ->
@@ -975,7 +979,7 @@ fun SonoraApp() {
                                 )
                             }
                             is Destination.NowPlaying -> {
-                                val album = resolveAlbum(destination.albumId, forPlayer = true)
+                                val album = findAlbum(destination.albumId, forPlayer = true) ?: libraryAlbums.first()
                                 // The player always sits on its cover in the dark palette.
                                 CompositionLocalProvider(LocalSonoraColors provides SonoraColors()) {
                                 NowPlayingScreen(

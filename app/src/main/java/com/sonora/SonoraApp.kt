@@ -59,14 +59,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import com.sonora.browse.ArtistDetailScreen
 import com.sonora.browse.BrowseScreen
 import com.sonora.browse.EmptyLibraryScreen
-import com.sonora.browse.FavoritePartsScreen
 import com.sonora.browse.LibraryFailedScreen
 import com.sonora.browse.LibraryGateScreen
 import com.sonora.browse.LikedScreen
-import com.sonora.browse.PlaylistDetailScreen
 import com.sonora.components.ArtBackdrop
 import com.sonora.components.LocalChromeInset
 import com.sonora.components.LocalGlassTint
@@ -82,7 +79,6 @@ import com.sonora.data.PlaybackSnapshot
 import com.sonora.data.SonoraPrefs
 import com.sonora.data.audioLibraryPermission
 import com.sonora.data.rememberAlbumAccent
-import com.sonora.detail.AlbumDetailScreen
 import com.sonora.gesture.GestureAction
 import com.sonora.gesture.GestureConfigStore
 import com.sonora.gesture.GestureContext
@@ -373,9 +369,6 @@ fun SonoraApp() {
             }
         }
         fun pop() = popStack(predictive = false)
-        /** What this page showed is gone; only leaves if the page is still on top. */
-        @Composable
-        fun LeaveGonePage(page: Destination) = LaunchedEffect(page) { if (stack.last() == page) pop() }
         fun selectTab(tab: HomeTab) {
             navForward = true
             predictivePop = false
@@ -422,6 +415,22 @@ fun SonoraApp() {
                 pauseOtherSource(startingReal = false)
             }
             push(Destination.NowPlaying(album.id, start))
+        }
+        fun playAlbum(album: Album, trackIndex: Int, positionMs: Long, shuffle: Boolean) {
+            pauseOtherSource(startingReal = album.isReal)
+            if (album.isReal) {
+                PlaybackOrchestrator.startAlbum(appContext, album, trackIndex, positionMs = positionMs, shuffle = shuffle)
+            }
+            push(Destination.NowPlaying(album.id, trackIndex))
+        }
+        val pages = remember {
+            PageActions(
+                push = ::push,
+                pop = ::pop,
+                leave = { page -> if (stack.last() == page) pop() },
+                playQueue = ::playQueue,
+                playAlbum = ::playAlbum,
+            )
         }
         var resumedVirtual by remember { mutableStateOf<Album?>(null) }
         fun resumeSnapshot(album: Album, trackIndex: Int, positionMs: Long, shuffle: Boolean) {
@@ -690,157 +699,11 @@ fun SonoraApp() {
                                     onOpenArtist = { push(Destination.ArtistPage(it)) },
                                 )
                             }
-                            is Destination.ArtistPage -> {
-                                val entry = LibraryIndex.of(libraryAlbums).artistByName[destination.name]
-                                if (entry == null) {
-                                    LeaveGonePage(destination)
-                                } else {
-                                    val spec = QueueSpecs.artist(entry.name, entry.songCount)
-                                    ArtistDetailScreen(
-                                        entry = entry,
-                                        onBack = ::pop,
-                                        onPlayAll = { playQueue(it.first(), it, spec) },
-                                        onShuffle = { playQueue(it.first(), it, spec, shuffle = true) },
-                                        onPlaySong = { song, context -> playQueue(song, context, spec) },
-                                        session = session,
-                                        onOpenAlbum = { push(Destination.Detail(it.id)) },
-                                        appearsOn = remember(entry) { LibraryIndex.of(libraryAlbums).appearsOn(entry.name) },
-                                    )
-                                }
-                            }
-                            is Destination.SmartPage -> {
-                                val smart = com.sonora.nowplaying.SmartPlaylistsStore.lists.firstOrNull { it.id == destination.id }
-                                if (smart == null) {
-                                    LeaveGonePage(destination)
-                                } else {
-                                    var editingSmart by remember(smart.id) { mutableStateOf(false) }
-                                    var smartMenu by remember(smart.id) { mutableStateOf<LikedEntry?>(null) }
-                                    com.sonora.browse.SmartPlaylistScreen(
-                                        playlist = smart,
-                                        albums = libraryAlbums,
-                                        onBack = ::pop,
-                                        onPlay = { entry, songs, shuffle ->
-                                            playQueue(entry, songs, QueueSpecs.smart(smart.id, smart.name, songs.size), shuffle = shuffle)
-                                        },
-                                        onMore = { smartMenu = it },
-                                        onEdit = { editingSmart = true },
-                                        onDelete = {
-                                            com.sonora.nowplaying.SmartPlaylistsStore.delete(smart.id)
-                                            pop()
-                                        },
-                                        session = session,
-                                    )
-                                    if (editingSmart) {
-                                        com.sonora.components.GlassSheet(onDismiss = { editingSmart = false }, expanded = true) {
-                                            com.sonora.browse.SmartPlaylistEditor(smart, libraryAlbums) { editingSmart = false }
-                                        }
-                                    }
-                                    smartMenu?.let { entry ->
-                                        com.sonora.browse.SongMenuSheet(
-                                            entry = entry,
-                                            onDismiss = { smartMenu = null },
-                                            onOpenAlbum = { push(Destination.Detail(it.id)) },
-                                            onOpenArtist = { push(Destination.ArtistPage(it)) },
-                                        )
-                                    }
-                                }
-                            }
-                            Destination.FavoriteParts -> {
-                                FavoritePartsScreen(
-                                    albums = libraryAlbums,
-                                    onBack = ::pop,
-                                    onPlayParts = { parts, start ->
-                                        val id = if (parts.size == 1) {
-                                            com.sonora.nowplaying.FavoriteParts.queueOne(parts[0].id)
-                                        } else {
-                                            com.sonora.nowplaying.FavoriteParts.QUEUE_ALL
-                                        }
-                                        val album = com.sonora.nowplaying.FavoriteParts.album(
-                                            id,
-                                            tr(R.string.favorite_parts),
-                                            com.sonora.nowplaying.FavoriteParts.resolve(parts, libraryAlbums),
-                                        )
-                                        if (album != null && album.isReal) {
-                                            pauseOtherSource(startingReal = true)
-                                            PlaybackOrchestrator.startAlbum(appContext, album, start)
-                                            push(Destination.NowPlaying(album.id, start))
-                                        }
-                                    },
-                                    onPlayMoment = { mark ->
-                                        val entry = LibraryIndex.of(libraryAlbums).entryFor(mark.key)
-                                        if (entry != null && entry.album.isReal) {
-                                            pauseOtherSource(startingReal = true)
-                                            PlaybackOrchestrator.startAlbum(appContext, entry.album, entry.trackIndex, positionMs = mark.startMs)
-                                            push(Destination.NowPlaying(entry.album.id, entry.trackIndex))
-                                        }
-                                    },
-                                )
-                            }
-                            is Destination.PlaylistPage -> {
-                                val playlist = PlaylistsStore.lists.firstOrNull { it.id == destination.id }
-                                if (playlist == null) {
-                                    LeaveGonePage(destination)
-                                } else {
-                                    val songs = LikedStore.resolveOrdered(playlist.keys, libraryAlbums)
-                                    val spec = QueueSpecs.playlist(playlist.id, playlist.name, songs.size)
-                                    PlaylistDetailScreen(
-                                        playlist = playlist,
-                                        albums = libraryAlbums,
-                                        onBack = ::pop,
-                                        onPlayAll = { playQueue(it.first(), it, spec) },
-                                        onShuffle = { playQueue(it.first(), it, spec, shuffle = true) },
-                                        onPlaySong = { song, context -> playQueue(song, context, spec) },
-                                        onRemove = { PlaylistsStore.removeTrack(playlist.id, it) },
-                                        onDelete = {
-                                            PlaylistsStore.delete(playlist.id)
-                                            pop()
-                                        },
-                                        session = session,
-                                        onOpenAlbum = { push(Destination.Detail(it.id)) },
-                                        onOpenArtist = { push(Destination.ArtistPage(it)) },
-                                    )
-                                }
-                            }
-                            is Destination.Detail -> {
-                                val album = findAlbum(destination.albumId)
-                                // Its files were deleted, or an edit moved its songs to another album.
-                                if (album == null) LeaveGonePage(destination) else AlbumDetailScreen(
-                                    album = album,
-                                    session = session,
-                                    onOpenArtist = { name ->
-                                        if (LibraryIndex.of(libraryAlbums).artistByName[name] != null) {
-                                            push(Destination.ArtistPage(name))
-                                        }
-                                    },
-                                    onBack = { pop() },
-                                    onPlayAlbum = { shuffle ->
-                                        val start = if (shuffle) Random.nextInt(album.tracks.size) else 0
-                                        if (album.isReal) {
-                                            pauseOtherSource(startingReal = true)
-                                            PlaybackOrchestrator.startAlbum(
-                                                appContext, album, start, shuffle = shuffle,
-                                            )
-                                        } else {
-                                            pauseOtherSource(startingReal = false)
-                                        }
-                                        push(Destination.NowPlaying(album.id, start))
-                                    },
-                                    onPlayTrack = { index ->
-                                        if (album.isReal) {
-                                            pauseOtherSource(startingReal = true)
-                                            PlaybackOrchestrator.startAlbum(appContext, album, index)
-                                        } else {
-                                            pauseOtherSource(startingReal = false)
-                                        }
-                                        push(Destination.NowPlaying(album.id, index))
-                                    },
-                                    onResume = if (!album.isReal) null else { index, positionMs ->
-                                        pauseOtherSource(startingReal = true)
-                                        PlaybackOrchestrator.startAlbum(appContext, album, index, positionMs)
-                                        push(Destination.NowPlaying(album.id, index))
-                                    },
-                                )
-                            }
+                            is Destination.ArtistPage -> ArtistRoute(destination, libraryAlbums, pages, session)
+                            is Destination.SmartPage -> SmartPlaylistRoute(destination, libraryAlbums, pages, session)
+                            Destination.FavoriteParts -> FavoritePartsRoute(libraryAlbums, pages)
+                            is Destination.PlaylistPage -> PlaylistRoute(destination, libraryAlbums, pages, session)
+                            is Destination.Detail -> AlbumRoute(destination, findAlbum(destination.albumId), libraryAlbums, pages, session)
                             is Destination.NowPlaying -> {
                                 val album = findAlbum(destination.albumId, forPlayer = true) ?: libraryAlbums.first()
                                 // The player always sits on its cover in the dark palette.

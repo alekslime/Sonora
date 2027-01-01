@@ -1,51 +1,27 @@
 package com.sonora.browse
 
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.sonora.data.PlaylistFiles
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.foundation.layout.ColumnScope
-import com.sonora.components.sharedAlbumArt
-import com.sonora.theme.SonoraMotion
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.ContentTransform
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import com.sonora.components.pressScale
-import com.sonora.components.rememberPressScale
-import androidx.compose.foundation.LocalIndication
-import com.sonora.components.LocalChromeInset
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -54,82 +30,67 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sonora.components.CoverArt
+import com.sonora.R
 import com.sonora.components.EmptyState
 import com.sonora.components.FastScroller
 import com.sonora.components.HeaderIconButton
+import com.sonora.components.LocalChromeInset
 import com.sonora.components.PageInset
-import com.sonora.components.SectionTitle
-import com.sonora.data.ArtistEntry
-
 import com.sonora.components.PillTabs
 import com.sonora.components.PlayShuffleButtons
 import com.sonora.components.ScreenHeader
 import com.sonora.components.SearchField
 import com.sonora.components.SortMenu
-import com.sonora.components.rememberTapTick
 import com.sonora.data.Album
 import com.sonora.data.AlbumSort
-import com.sonora.data.ArtSize
 import com.sonora.data.ArtistSort
-import com.sonora.data.FolderNode
-import com.sonora.data.FolderTree
-import com.sonora.nowplaying.QueueSpec
-import com.sonora.nowplaying.QueueSpecs
 import com.sonora.data.LibraryIndex
 import com.sonora.data.LibraryLists
 import com.sonora.data.LibrarySort
+import com.sonora.data.PlaylistFiles
 import com.sonora.data.SongSort
 import com.sonora.data.artistOf
-import com.sonora.data.rememberAlbumArtwork
+import com.sonora.i18n.tr
+import com.sonora.i18n.trCount
 import com.sonora.nowplaying.LikedEntry
 import com.sonora.nowplaying.LikedStore
 import com.sonora.nowplaying.NowPlayingState
-import com.sonora.nowplaying.Playlist
 import com.sonora.nowplaying.PlaylistsStore
+import com.sonora.nowplaying.QueueSpec
 import com.sonora.theme.LocalSonoraColors
 import com.sonora.theme.LocalSonoraTypography
-import com.sonora.theme.SonoraShapes
+import com.sonora.theme.SonoraMotion
 import com.sonora.theme.content
 import com.sonora.theme.field
-import com.sonora.i18n.tr
-import com.sonora.i18n.trCount
-import com.sonora.R
+import kotlinx.coroutines.launch
 
-private enum class LibraryPane(private val labelRes: Int) {
+internal enum class LibraryPane(private val labelRes: Int) {
     TRACKS(R.string.songs),
     ALBUMS(R.string.albums),
     ARTISTS(R.string.artists),
@@ -140,8 +101,6 @@ private enum class LibraryPane(private val labelRes: Int) {
     // Read on use, not stored: the language can change while the app runs.
     val label: String get() = tr(labelRes)
 }
-
-private val TileShape = RoundedCornerShape(18.dp)
 
 /** What the file picker offers for playlists; file managers label .m3u files in several ways. */
 private val M3U_TYPES = arrayOf(
@@ -557,123 +516,7 @@ fun BrowseScreen(
     }
 }
 
-private fun countLabel(n: Int, @androidx.annotation.PluralsRes id: Int) = trCount(id, n)
-
-/**
- * Match rank for search: whole-text prefix first, then a word that
- * starts with the query, then anywhere. Stable sorts keep the pane's
- * own order inside each rank.
- */
-private fun matchRank(text: String, query: String): Int {
-    val q = query.trim()
-    return when {
-        text.startsWith(q, ignoreCase = true) -> 0
-        text.split(' ', '-', '(', '/').any { it.startsWith(q, ignoreCase = true) } -> 1
-        else -> 2
-    }
-}
-
-/**
- * tr(R.string.search_top) search results: a few of the best songs, albums, artists and
- * playlists for the query, each section with See all into its pane.
- */
-@Composable
-private fun GroupedResults(
-    query: String,
-    songs: List<LikedEntry>,
-    albums: List<Album>,
-    artists: List<ArtistEntry>,
-    playlists: List<Playlist>,
-    library: List<Album>,
-    sessionKey: String?,
-    onPlaySong: (LikedEntry, List<LikedEntry>) -> Unit,
-    onMore: (LikedEntry) -> Unit,
-    onOpenAlbum: (Album) -> Unit,
-    onOpenArtist: (String) -> Unit,
-    onOpenPlaylist: (String) -> Unit,
-    onSeeAll: (LibraryPane) -> Unit,
-) {
-    val topSongs = remember(songs, query) {
-        songs.sortedBy { matchRank(it.album.tracks[it.trackIndex].title, query) }
-    }
-    val topAlbums = remember(albums, query) { albums.sortedBy { matchRank(it.title, query) } }
-    val topArtists = remember(artists, query) { artists.sortedBy { matchRank(it.name, query) } }
-    if (songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()) {
-        NoMatches(query, "")
-        return
-    }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 16.dp + LocalChromeInset.current),
-    ) {
-        fun header(key: String, title: String, total: Int, shownCount: Int, pane: LibraryPane) {
-            item(key = "h-$key") {
-                Spacer(Modifier.height(12.dp))
-                SectionTitle(
-                    title,
-                    action = if (total > shownCount) tr(R.string.see_all_n, total) else null,
-                    onAction = { onSeeAll(pane) },
-                )
-                Spacer(Modifier.height(2.dp))
-            }
-        }
-        val rowPad = Modifier.padding(horizontal = PageInset)
-        if (topArtists.isNotEmpty()) {
-            val shownArtists = topArtists.take(3)
-            header("artists", tr(R.string.artists), topArtists.size, shownArtists.size, LibraryPane.ARTISTS)
-            items(shownArtists, key = { "a-${it.name}" }) { artist ->
-                Box(Modifier.animateItem()) {
-                    Box(rowPad) {
-                        ArtistRow(
-                            name = artist.name,
-                            subtitle = countLabel(artist.songCount, R.plurals.songs),
-                            album = artist.albums.first(),
-                            onOpen = { onOpenArtist(artist.name) },
-                        )
-                    }
-                }
-            }
-        }
-        if (topSongs.isNotEmpty()) {
-            val shownSongs = topSongs.take(5)
-            header("songs", tr(R.string.songs), topSongs.size, shownSongs.size, LibraryPane.TRACKS)
-            items(shownSongs, key = { "s-${it.album.id}#${it.trackIndex}" }) { entry ->
-                Box(Modifier.animateItem()) {
-                    val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
-                    SongRow(
-                        entry = entry,
-                        onPlay = { onPlaySong(entry, topSongs) },
-                        modifier = rowPad,
-                        liked = LikedStore.isLiked(key),
-                        nowPlaying = key == sessionKey,
-                        subtitle = "${artistOf(entry)} · ${entry.album.title}",
-                        onMore = { onMore(entry) },
-                    )
-                }
-            }
-        }
-        if (topAlbums.isNotEmpty()) {
-            val shownAlbums = topAlbums.take(4)
-            header("albums", tr(R.string.albums), topAlbums.size, shownAlbums.size, LibraryPane.ALBUMS)
-            items(shownAlbums, key = { "al-${it.id}" }) { album ->
-                Box(Modifier.animateItem()) {
-                    Box(rowPad) { AlbumRow(album = album, onOpen = { onOpenAlbum(album) }) }
-                }
-            }
-        }
-        if (playlists.isNotEmpty()) {
-            val shownLists = playlists.take(3)
-            header("playlists", tr(R.string.playlists), playlists.size, shownLists.size, LibraryPane.PLAYLISTS)
-            items(shownLists, key = { "p-${it.id}" }) { playlist ->
-                Box(Modifier.animateItem()) {
-                    Box(rowPad) {
-                        PlaylistRow(playlist = playlist, albums = library, onOpen = { onOpenPlaylist(playlist.id) })
-                    }
-                }
-            }
-        }
-    }
-}
+internal fun countLabel(n: Int, @androidx.annotation.PluralsRes id: Int) = trCount(id, n)
 
 @Composable
 private fun DemoExitChip(onExitDemo: () -> Unit) {
@@ -689,390 +532,4 @@ private fun DemoExitChip(onExitDemo: () -> Unit) {
             .clickable(role = Role.Button, onClickLabel = tr(R.string.use_my_music_library), onClick = onExitDemo)
             .padding(horizontal = 14.dp, vertical = 9.dp),
     )
-}
-
-/** Count on the left, pane controls on the right; one line. */
-@Composable
-private fun PaneToolbar(count: String, controls: @Composable () -> Unit) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 60.dp)
-            .padding(horizontal = PageInset, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            count,
-            style = type.body.copy(fontWeight = FontWeight.SemiBold),
-            color = colors.ivoryDim,
-            modifier = Modifier.weight(1f),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            controls()
-        }
-    }
-}
-
-@Composable
-private fun NoMatches(query: String, emptyMessage: String) {
-    if (query.isBlank()) {
-        EmptyState(icon = Icons.Filled.LibraryMusic, title = tr(R.string.nothing_here_yet), message = emptyMessage)
-    } else {
-        EmptyState(
-            icon = Icons.Filled.SearchOff,
-            title = tr(R.string.no_matches),
-            message = tr(R.string.search_no_match, query),
-        )
-    }
-}
-
-@Composable
-private fun NewPlaylistRow(onClick: () -> Unit) = ActionRow(Icons.Filled.Add, tr(R.string.new_playlist), onClick)
-
-@Composable
-private fun ActionRow(icon: ImageVector, label: String, onClick: () -> Unit) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.content.copy(alpha = 0.08f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = colors.ivory, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Text(label, style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.ivory)
-    }
-}
-
-@Composable
-private fun PlaylistRow(playlist: Playlist, albums: List<Album>, onOpen: () -> Unit) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val first = remember(playlist.keys, albums) {
-        playlist.keys.firstNotNullOfOrNull { LibraryIndex.of(albums).entryFor(it) }
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = tr(R.string.open_x, playlist.name), onClick = onOpen)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (first != null) {
-            val art = rememberAlbumArtwork(first.album, ArtSize.THUMB)
-            CoverArt(art, "", Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
-        } else {
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.field),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = colors.ivoryDim, modifier = Modifier.size(22.dp))
-            }
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                playlist.name,
-                style = type.body.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.ivory,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                countLabel(playlist.keys.size, R.plurals.songs),
-                style = type.caption,
-                color = colors.ivoryDim,
-            )
-        }
-    }
-}
-
-@Composable
-private fun NewPlaylistDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    var draft by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = colors.charcoal,
-        title = { Text(tr(R.string.new_playlist), style = type.title, color = colors.ivory) },
-        text = {
-            TextField(
-                value = draft,
-                onValueChange = { draft = it },
-                placeholder = { Text(tr(R.string.playlist_name), style = type.body) },
-                singleLine = true,
-                shape = SonoraShapes.small,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = colors.field,
-                    unfocusedContainerColor = colors.field,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedTextColor = colors.ivory,
-                    unfocusedTextColor = colors.ivory,
-                    cursorColor = colors.ivory,
-                ),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(draft) }, enabled = draft.isNotBlank()) {
-                Text(tr(R.string.create), style = type.body.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr(R.string.cancel), style = type.body, color = colors.ivoryDim)
-            }
-        },
-    )
-}
-
-@Composable
-private fun ArtistRow(name: String, subtitle: String, album: Album, onOpen: () -> Unit) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(album, ArtSize.THUMB)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = tr(R.string.open_x, name), onClick = onOpen)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CoverArt(art = art, fallbackLetter = "", modifier = Modifier.size(48.dp).clip(CircleShape))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                name,
-                style = type.body.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.ivory,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(subtitle, style = type.caption, color = colors.ivoryDim, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun AlbumRow(album: Album, onOpen: () -> Unit) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(album, ArtSize.THUMB)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = tr(R.string.open_x, album.title), onClick = onOpen)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CoverArt(art = art, fallbackLetter = "", modifier = Modifier.sharedAlbumArt(album.id, RoundedCornerShape(8.dp)).size(56.dp).clip(RoundedCornerShape(8.dp)))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                album.title,
-                style = type.body.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.ivory,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                if (album.year > 0) "${album.artist} · ${album.year}" else album.artist,
-                style = type.caption,
-                color = colors.ivoryDim,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-/** Grid tile: square cover, title, artist. Shared with Home. */
-@Composable
-fun AlbumTile(album: Album, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val art = rememberAlbumArtwork(album, ArtSize.CARD)
-    val tick = rememberTapTick()
-    val press = rememberPressScale()
-    Column(
-        modifier
-            .pressScale(press)
-            .clip(TileShape)
-            .clickable(interactionSource = press.interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = tr(R.string.open_x, album.title)) { tick(); onOpen() },
-    ) {
-        CoverArt(
-            art = art,
-            fallbackLetter = "",
-            modifier = Modifier
-                .sharedAlbumArt(album.id, TileShape)
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(TileShape),
-        )
-        Spacer(Modifier.height(8.dp))
-        // Two lines for titles: album names were cut to "Afterglow S…".
-        Text(
-            album.title,
-            style = type.body.copy(fontWeight = FontWeight.SemiBold),
-            color = colors.ivory,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            listOfNotNull(album.artist, album.year.takeIf { it > 0 }?.toString()).joinToString(" · "),
-            style = type.caption,
-            color = colors.ivoryDim,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/**
- * The library as folders on the phone. Tap a folder to go in, back to come
- * out; songs play with everything in the folder (and below it) as the queue.
- */
-@Composable
-private fun ColumnScope.FoldersPane(
-    albums: List<Album>,
-    sessionKey: String?,
-    onPlay: (entry: LikedEntry, context: List<LikedEntry>, spec: QueueSpec, shuffle: Boolean) -> Unit,
-    onMore: (LikedEntry) -> Unit,
-) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    val tree = remember(albums) { FolderTree.build(albums) }
-    // The folders walked into, newest last; a String so it survives rotation.
-    var trail by rememberSaveable { mutableStateOf("") }
-    val stack = trail.split('\n').filter { it.isNotEmpty() }
-    val node = stack.lastOrNull()?.let { FolderTree.find(tree, it) } ?: tree
-    fun up() {
-        trail = stack.dropLast(1).joinToString("\n")
-    }
-    BackHandler(enabled = stack.isNotEmpty()) { up() }
-    val atTop = node === tree
-    val spec = QueueSpecs.folder(node.path, node.name, node.totalSongs)
-
-    PaneToolbar(
-        count = if (atTop) countLabel(node.children.size, R.plurals.folders) else countLabel(node.totalSongs, R.plurals.songs),
-    ) {
-        if (!atTop && node.totalSongs > 0) {
-            PlayShuffleButtons(
-                onPlay = { onPlay(node.allSongs.first(), node.allSongs, spec, false) },
-                onShuffle = { onPlay(node.allSongs.random(), node.allSongs, spec, true) },
-            )
-        }
-    }
-    if (tree.children.isEmpty()) {
-        EmptyState(
-            icon = Icons.Filled.Folder,
-            title = tr(R.string.folders_empty),
-            message = tr(R.string.folders_empty_hint),
-        )
-        return
-    }
-    LazyColumn(
-        modifier = Modifier.weight(1f).fillMaxWidth(),
-        contentPadding = PaddingValues(start = PageInset, end = PageInset, bottom = 16.dp + LocalChromeInset.current),
-    ) {
-        if (!atTop) {
-            item(key = "up") {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .clip(TileShape)
-                        .clickable(role = Role.Button, onClickLabel = tr(R.string.folder_up)) { up() }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.accent, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        node.name,
-                        style = type.title,
-                        color = colors.ivory,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-        items(node.children, key = { "f:" + it.path }, contentType = { "folder" }) { child ->
-            FolderRow(child) { trail = (stack + child.path).joinToString("\n") }
-        }
-        items(node.songs, key = { "s:${it.album.id}#${it.trackIndex}" }, contentType = { "song" }) { entry ->
-            val key = remember(entry) { LikedStore.keyFor(entry.album, entry.trackIndex) }
-            SongRow(
-                entry = entry,
-                onPlay = { onPlay(entry, node.allSongs, spec, false) },
-                liked = LikedStore.isLiked(key),
-                onSwipeLike = { LikedStore.toggle(key) },
-                nowPlaying = key == sessionKey,
-                onMore = { onMore(entry) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun FolderRow(folder: FolderNode, onOpen: () -> Unit) {
-    val colors = LocalSonoraColors.current
-    val type = LocalSonoraTypography.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clip(TileShape)
-            .clickable(role = Role.Button, onClickLabel = tr(R.string.open_x, folder.name), onClick = onOpen)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(colors.charcoal),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.accent, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                folder.name,
-                style = type.body.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.ivory,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val inside = buildList {
-                add(countLabel(folder.totalSongs, R.plurals.songs))
-                if (folder.children.isNotEmpty()) add(countLabel(folder.children.size, R.plurals.folders))
-                if (folder.within.isNotEmpty()) add(tr(R.string.folder_within, folder.within))
-            }.joinToString(" · ")
-            Text(inside, style = type.caption, color = colors.ivoryDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
 }

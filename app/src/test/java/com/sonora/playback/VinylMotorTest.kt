@@ -75,10 +75,27 @@ class VinylMotorTest {
         motor.start(spinUp = true)
         val song = tone(5.0)
         val out = play(motor, song, stops = false)
-        assertTrue(crossings(out, 0.0, 0.3) < crossings(song, 0.0, 0.3))
+        assertTrue(crossings(out, 0.0, 0.5) * 2 < crossings(song, 0.0, 0.5))
         val behind = (VinylMotor.SPIN_LOSS_SECS * rate).toInt()
         val lag = (behind - 3..behind + 3).first { d -> (2 * rate until 3 * rate).all { out[it] == song[it - d] } }
         assertTrue((3 * rate until out.size).all { out[it] == song[it - lag] })
+    }
+
+    @Test fun spinningUpWaitsForTheFirstSound() {
+        val motor = VinylMotor(rate, 1)
+        motor.start(spinUp = true)
+        val silence = 2 * rate
+        val out = play(motor, FloatArray(silence) { 0.001f } + tone(4.0), stops = false)
+        assertTrue((0 until silence).all { out[it] == 0.001f })
+        assertTrue(crossings(out, 2.0, 2.5) in 5..50)
+        assertTrue(crossings(out, 4.0, 5.0) in 199..201)
+    }
+
+    @Test fun aLongQuietOpeningIsLeftAlone() {
+        val motor = VinylMotor(rate, 1)
+        motor.start(spinUp = true)
+        val song = FloatArray(6 * rate) { 0.001f } + tone(3.0)
+        assertTrue(song.contentEquals(play(motor, song, stops = false)))
     }
 
     @Test fun theNextSideStartsCleanAfterAStop() {

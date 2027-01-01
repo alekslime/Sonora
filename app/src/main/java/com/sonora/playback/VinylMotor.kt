@@ -1,5 +1,6 @@
 package com.sonora.playback
 
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
@@ -11,12 +12,13 @@ import kotlin.math.sqrt
  * As many frames come out as go in, so the player's clock, the seek bar
  * and the lyrics never notice. Slowing down means falling behind the
  * incoming audio ([lag]); a stop uses the silence after the song for
- * that, and only eats into the song when there is none. Spinning up
+ * that, and only eats into the song when there is none. Most songs open
+ * with a moment of silence, so spinning up waits for the first sound; it
  * leaves the song [SPIN_LOSS_SECS] behind until it ends. Pure; one thread.
  */
 class VinylMotor(private val rate: Int, private val channels: Int) {
 
-    private enum class State { PLAYING, SPIN_UP, BRAKING, STOPPED }
+    private enum class State { PLAYING, WAITING, SPIN_UP, BRAKING, STOPPED }
 
     private var state = State.PLAYING
 
@@ -38,13 +40,16 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
         if (spinUp) {
             lag = 0.0
             written = 0L
-            begin(State.SPIN_UP, spinFrames)
+            begin(State.WAITING, (MAX_WAIT_SECS * rate).toLong())
         } else if (state == State.BRAKING || state == State.STOPPED) {
             lag = 0.0
             written = 0L
             state = State.PLAYING
         }
     }
+
+    /** How far the sound heard is behind the player's clock. */
+    val behindMs: Long get() = if (state == State.PLAYING) (lag * 1000 / rate).toLong() else 0L
 
     /** Forgets everything, as after a seek. */
     fun reset() {
@@ -69,6 +74,13 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
         val lastCall = if (end != null) (minOf(audibleEnd ?: end, end) + lag - brakeFrames * BRAKE_SHARE / 2).toLong() else 0L
         for (i in 0 until frames) {
             val pos = at + i
+            if (state == State.WAITING) {
+                if (!isSound(data, i)) {
+                    if (++step >= steps) state = State.PLAYING
+                    continue
+                }
+                begin(State.SPIN_UP, spinFrames)
+            }
             val slot = (written % ringFrames).toInt() * channels
             for (c in 0 until channels) ring[slot + c] = data[i * channels + c]
             written++
@@ -77,18 +89,29 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
                 begin(State.BRAKING, minOf(brakeFrames, end!! - pos))
             }
             // The stated length was wrong and the song goes on: so does the record.
-            if (state == State.STOPPED && end != null && pos > end + rate) start(spinUp = true).also { written = 1L }
+            if (state == State.STOPPED && end != null && pos > end + rate) {
+                begin(State.SPIN_UP, spinFrames)
+                lag = 0.0
+            }
             val speed = speed()
             lag += 1.0 - speed
             if (state == State.STOPPED) {
                 for (c in 0 until channels) data[i * channels + c] = 0f
                 continue
             }
-            val gain = if (speed >= 1.0) 1f else sqrt(speed).toFloat()
+            val gain = when (state) {
+                // Loud enough from the first turn for the rising pitch to be heard.
+                State.SPIN_UP -> speed.pow(SPIN_GAIN).toFloat()
+                State.BRAKING -> sqrt(speed).toFloat()
+                else -> 1f
+            }
             read(data, i * channels, gain)
             advance()
         }
     }
+
+    private fun isSound(data: FloatArray, frame: Int): Boolean =
+        (0 until channels).any { abs(data[frame * channels + it]) > SOUND }
 
     private fun begin(next: State, length: Long) {
         state = next
@@ -111,8 +134,8 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
     private fun speed(): Double {
         val t = step.toDouble() / steps
         return when (state) {
-            State.PLAYING -> 1.0
-            State.SPIN_UP -> 1.0 - (1.0 - t) * (1.0 - t)
+            State.PLAYING, State.WAITING -> 1.0
+            State.SPIN_UP -> 1.0 - (1.0 - t).pow(SPIN_CURVE)
             State.BRAKING -> (1.0 - t).pow(BRAKE_CURVE)
             State.STOPPED -> 0.0
         }
@@ -134,9 +157,17 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
         minOf((minOf(audibleEnd ?: end, end) + lag - brakeFrames * BRAKE_SHARE).toLong(), end - brakeFrames)
 
     companion object {
-        const val SPIN_SECS = 0.9
+        const val SPIN_SECS = 1.5
+        private const val SPIN_CURVE = 1.6
+        private const val SPIN_GAIN = 0.3
+
+        /** Quieter than this is the silence before a song (-40 dB). */
+        private const val SOUND = 0.01f
+
+        /** A song this quiet for this long is a quiet song: leave it be. */
+        private const val MAX_WAIT_SECS = 5.0
         const val BRAKE_SECS = 1.8
-        const val SPIN_LOSS_SECS = SPIN_SECS / 3
+        const val SPIN_LOSS_SECS = SPIN_SECS / (SPIN_CURVE + 1.0)
         private const val BRAKE_CURVE = 1.3
 
         /** Part of a stop's length that the song still moves on by. */

@@ -76,6 +76,14 @@ class VinylSinkTest {
         assertTrue(play(0L, 1).first() < 300)
     }
 
+    @Test fun aLengthLearnedLaterStillStopsTheSong() {
+        configure()
+        VinylPlan.edges = mapOf("song" to VinylEdge(starts = false, stops = true))
+        sink.queued(0L, "song", C.TIME_UNSET, period = "p")
+        sink.lengthsKnown { if (it == "p") 10_000_000L else null }
+        assertTrue(play(0L, 10).last() < 50)
+    }
+
     @Test fun offMeansUntouched() {
         configure()
         sink.queued(0L, "song", 5_000_000L)

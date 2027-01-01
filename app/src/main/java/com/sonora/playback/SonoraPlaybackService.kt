@@ -14,14 +14,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.Renderer
-import androidx.media3.exoplayer.audio.AudioRendererEventListener
-import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.audio.TeeAudioProcessor
-import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -140,38 +133,7 @@ class SonoraPlaybackService : MediaLibraryService() {
     @OptIn(UnstableApi::class)
     private fun buildPlayer(holdsFocus: Boolean): ExoPlayer {
         val tap = AudioTap()
-        // The tap sits in the audio sink after gapless trimming, so it
-        // sees exactly the samples that will be played.
-        val renderers = object : DefaultRenderersFactory(this) {
-            override fun buildAudioSink(
-                context: android.content.Context,
-                enableFloatOutput: Boolean,
-                enableAudioTrackPlaybackParams: Boolean,
-            ): AudioSink = VinylSink(
-                DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(enableFloatOutput)
-                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(arrayOf(TeeAudioProcessor(tap)))
-                    .build(),
-            )
-
-            override fun buildAudioRenderers(
-                context: android.content.Context,
-                extensionRendererMode: Int,
-                mediaCodecSelector: MediaCodecSelector,
-                enableDecoderFallback: Boolean,
-                audioSink: AudioSink,
-                eventHandler: android.os.Handler,
-                eventListener: AudioRendererEventListener,
-                out: ArrayList<Renderer>,
-            ) {
-                out += VinylAudioRenderer(
-                    context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback,
-                    eventHandler, eventListener, audioSink as VinylSink,
-                )
-            }
-        }
-        return ExoPlayer.Builder(this, renderers)
+        return ExoPlayer.Builder(this, VinylRenderersFactory(this, tap))
             // Only the audible player holds audio focus. Android treats two
             // focus holders in one app as rivals: the incoming crossfade
             // track took focus from the outgoing one, which paused it, and

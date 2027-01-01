@@ -8,10 +8,14 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.MediaSource
@@ -27,6 +31,10 @@ object VinylPlan {
 
     /** Where songs' sound dies away ([SongTail]), as far as known. */
     val audibleEndsUs = ConcurrentHashMap<String, Long>()
+
+    /** How far the sound is behind the player's clock after a spin-up; lyrics follow the sound. */
+    @Volatile
+    var behindMs = 0L
 }
 
 /**
@@ -36,7 +44,7 @@ object VinylPlan {
 @OptIn(UnstableApi::class)
 class VinylSink(sink: AudioSink) : ForwardingAudioSink(sink) {
 
-    private class Song(val offsetUs: Long, val uri: String?, val durationUs: Long)
+    private class Song(val offsetUs: Long, val uri: String?, var durationUs: Long, val period: Any?)
 
     private val songs = ArrayDeque<Song>()
     private var song: Song? = null
@@ -56,10 +64,15 @@ class VinylSink(sink: AudioSink) : ForwardingAudioSink(sink) {
     private var spare: ByteBuffer = ByteBuffer.allocateDirect(0)
 
     /** A song whose audio times start at [offsetUs] was lined up. */
-    fun queued(offsetUs: Long, uri: String?, durationUs: Long) {
+    fun queued(offsetUs: Long, uri: String?, durationUs: Long, period: Any? = null) {
         songs.removeAll { it.offsetUs == offsetUs }
-        songs.addLast(Song(offsetUs, uri, durationUs))
+        songs.addLast(Song(offsetUs, uri, durationUs, period))
         while (songs.size > MAX_SONGS) songs.removeFirst()
+    }
+
+    /** Lengths are often only known once a song has been opened, after it was lined up. */
+    fun lengthsKnown(durationUs: (period: Any) -> Long?) {
+        for (song in songs) song.period?.let(durationUs)?.let { song.durationUs = it }
     }
 
     override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) {
@@ -105,18 +118,23 @@ class VinylSink(sink: AudioSink) : ForwardingAudioSink(sink) {
             fresh = false
             motor.start(spinUp = edge?.starts == true && atUs < START_US)
         }
-        val long = song.durationUs == C.TIME_UNSET || song.durationUs >= MIN_SONG_US
-        val end = song.durationUs.takeIf { edge?.stops == true && it != C.TIME_UNSET && long }?.let(::frames)
-        val audible = song.uri?.let { VinylPlan.audibleEndsUs[it] }?.let(::frames)
+        val audibleUs = song.uri?.let { VinylPlan.audibleEndsUs[it] }
+        val endUs = song.durationUs.takeIf { it != C.TIME_UNSET } ?: audibleUs
+        val end = endUs?.takeIf { edge?.stops == true && it >= MIN_SONG_US }?.let(::frames)
+        val audible = audibleUs?.let(::frames)
         val count = buffer.remaining() / (Pcm.width(encoding)!! * channels)
         val at = frames(atUs)
-        if (!motor.needed(at, count, end, audible)) return null
+        if (!motor.needed(at, count, end, audible)) {
+            VinylPlan.behindMs = 0L
+            return null
+        }
 
         val n = count * channels
         if (samples.size < n) samples = FloatArray(n)
         val from = buffer.duplicate().order(ByteOrder.nativeOrder())
         for (i in 0 until n) samples[i] = Pcm.read(from, encoding)
         motor.process(samples, count, at, end, audible)
+        VinylPlan.behindMs = motor.behindMs
         if (spare.capacity() < buffer.remaining()) spare = ByteBuffer.allocateDirect(buffer.remaining()).order(ByteOrder.nativeOrder())
         spare.clear()
         for (i in 0 until n) Pcm.write(spare, encoding, samples[i])
@@ -144,8 +162,11 @@ class VinylSink(sink: AudioSink) : ForwardingAudioSink(sink) {
     }
 
     private companion object {
-        /** A song counts as begun at its start within this much. */
-        const val START_US = 50_000L
+        /**
+         * A song counts as begun at its start within this much: the player
+         * may announce a song just after its first chunk of sound.
+         */
+        const val START_US = 500_000L
 
         /** Shorter ones (skits, jingles) have no room to slow down. */
         const val MIN_SONG_US = 6_000_000L
@@ -176,8 +197,57 @@ class VinylAudioRenderer(
         if (index != C.INDEX_UNSET) {
             val period = timeline.getPeriod(index, Timeline.Period())
             val window = timeline.getWindow(period.windowIndex, Timeline.Window())
-            sink.queued(offsetUs, window.mediaItem.localConfiguration?.uri?.toString(), period.durationUs)
+            sink.queued(offsetUs, window.mediaItem.localConfiguration?.uri?.toString(), period.durationUs, mediaPeriodId.periodUid)
         }
         super.onStreamChanged(formats, startPositionUs, offsetUs, mediaPeriodId)
+    }
+
+    override fun onTimelineChanged(timeline: Timeline) {
+        super.onTimelineChanged(timeline)
+        sink.lengthsKnown { uid ->
+            timeline.getIndexOfPeriod(uid).takeIf { it != C.INDEX_UNSET }
+                ?.let { timeline.getPeriod(it, Timeline.Period()).durationUs }
+                ?.takeIf { it != C.TIME_UNSET }
+        }
+    }
+}
+
+/**
+ * Plays audio through a [VinylSink], with [tap] hearing what comes out.
+ * The tap sits after gapless trimming, so it gets exactly the samples
+ * that will be played.
+ */
+@OptIn(UnstableApi::class)
+class VinylRenderersFactory(
+    context: Context,
+    private val tap: TeeAudioProcessor.AudioBufferSink,
+) : DefaultRenderersFactory(context) {
+
+    override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioTrackPlaybackParams: Boolean,
+    ): AudioSink = VinylSink(
+        DefaultAudioSink.Builder(context)
+            .setEnableFloatOutput(enableFloatOutput)
+            .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+            .setAudioProcessors(arrayOf(TeeAudioProcessor(tap)))
+            .build(),
+    )
+
+    override fun buildAudioRenderers(
+        context: Context,
+        extensionRendererMode: Int,
+        mediaCodecSelector: MediaCodecSelector,
+        enableDecoderFallback: Boolean,
+        audioSink: AudioSink,
+        eventHandler: Handler,
+        eventListener: AudioRendererEventListener,
+        out: ArrayList<Renderer>,
+    ) {
+        out += VinylAudioRenderer(
+            context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback,
+            eventHandler, eventListener, audioSink as VinylSink,
+        )
     }
 }

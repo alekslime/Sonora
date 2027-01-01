@@ -1,0 +1,53 @@
+package com.sonora.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class CreditsTest {
+    private fun row(artist: String, albumArtist: String? = null, track: Int = 1, title: String = "Song $track", albumId: Long = 7L) =
+        AudioRow(track + albumId * 100, title, artist, "Album $albumId", albumId, 0, track, 1000L, "content://media/$albumId/$track", albumArtist = albumArtist)
+
+    private fun artistOf(vararg artists: String) = Credits.albumArtist(artists.map { row(it) })
+
+    @Test fun aGuestDoesNotMakeACompilation() {
+        assertEquals("TOOL", artistOf("TOOL", "TOOL", "TOOL feat. Somebody"))
+        assertEquals("TOOL", artistOf("TOOL feat. A", "TOOL ft. B", "TOOL (featuring C)"))
+        assertEquals("TOOL", artistOf("TOOL", "TOOL & Somebody", "TOOL, Another"))
+    }
+
+    @Test fun mostSongsDecideWithoutATag() {
+        assertEquals("Gojira", artistOf("Gojira", "Gojira", "Someone Else"))
+        assertEquals(Credits.VARIOUS, artistOf("A", "B", "C"))
+        assertEquals(Credits.VARIOUS, artistOf("A", "A", "B", "C"))
+    }
+
+    @Test fun theAlbumArtistTagWins() {
+        assertEquals("DJ", Credits.albumArtist(listOf(row("A", "DJ"), row("B", "DJ"), row("C", "DJ"))))
+        assertEquals(Credits.VARIOUS, Credits.albumArtist(listOf(row("A", "Various Artists"), row("A", "Various Artists"))))
+    }
+
+    @Test fun songsDecideTheSpelling() {
+        assertEquals("Gojira", Credits.albumArtist(listOf(row("Gojira", "GOJIRA"), row("Gojira", "GOJIRA"))))
+    }
+
+    @Test fun namesWithFeatInThemStay() {
+        assertEquals("Little Feat", Credits.lead("Little Feat"))
+        assertEquals("Daft Punk", Credits.lead("Daft Punk"))
+        assertEquals("!!!", artistOf("!!!", "!!!"))
+        assertEquals("Unknown artist", artistOf("", ""))
+        // A longer name that merely starts the same is someone else.
+        assertEquals(Credits.VARIOUS, artistOf("Sun", "Sunn O)))"))
+    }
+
+    @Test fun anEditedArtistOutranksTheTag() {
+        val rows = listOf(row("Wrong", "Wrong", 1), row("Wrong", "Wrong", 2))
+        val edits = rows.associate { it.uri to TagEdit(artist = "Right") }
+        assertEquals("Right", MediaLibrary.groupIntoAlbums(TagEdits.apply(rows, edits)).single().artist)
+    }
+
+    @Test fun renamingAnAlbumKeepsItsGuestSongs() {
+        val rows = listOf(row("TOOL", null, 1), row("TOOL feat. X", null, 2), row("Y", "TOOL", 3))
+        val edits = rows.associate { it.uri to TagEdit(album = "Lateralus") }
+        assertEquals(3, MediaLibrary.groupIntoAlbums(TagEdits.apply(rows, edits)).single().tracks.size)
+    }
+}

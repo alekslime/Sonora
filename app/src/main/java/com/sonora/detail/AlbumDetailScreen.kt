@@ -146,7 +146,7 @@ fun AlbumDetailScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 24.dp),
                     )
-                    val canOpenArtist = onOpenArtist != null && album.artist != "Various artists"
+                    val canOpenArtist = onOpenArtist != null && album.artist != com.sonora.data.Credits.VARIOUS
                     Text(
                         album.artist,
                         style = type.body.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium),

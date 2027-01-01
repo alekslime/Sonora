@@ -29,7 +29,10 @@ object TagEdits {
                 title = e.title ?: row.title,
                 artist = e.artist ?: row.artist,
                 album = e.album ?: row.album,
-                albumId = e.album?.let { albumIdFor(it, e.artist ?: row.artist) } ?: row.albumId,
+                // Filed under the album artist, so a guest's song stays with its album.
+                albumId = e.album?.let { albumIdFor(it, e.artist ?: row.albumArtist?.ifBlank { null } ?: Credits.lead(row.artist)) } ?: row.albumId,
+                // A corrected artist outranks the file's album artist tag.
+                albumArtist = if (e.artist != null) null else row.albumArtist,
             )
         }
     }

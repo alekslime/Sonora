@@ -33,6 +33,8 @@ data class AudioRow(
     val dateAdded: Long = 0L,
     /** Folder relative to the storage root, like "Music/Metal"; null when unknown. */
     val folder: String? = null,
+    /** The album artist tag; null when missing or not reported (before Android 11). */
+    val albumArtist: String? = null,
 )
 
 /**
@@ -52,12 +54,11 @@ object MediaLibrary {
                 val ordered = albumRows.sortedWith(
                     compareBy({ it.trackTag }, { it.title }),
                 )
-                val artists = ordered.map { it.artist.ifBlank { "Unknown artist" } }.distinct()
                 val years = ordered.mapNotNull { it.year.takeIf { y -> y > 0 } }
                 Album(
                     id = "media-$albumId",
                     title = ordered.first().album.ifBlank { "Unknown album" },
-                    artist = if (artists.size > 1) "Various artists" else artists.first(),
+                    artist = Credits.albumArtist(ordered),
                     year = years.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: 0,
                     label = "Local files",
                     tracks = ordered.mapIndexed { index, row ->
@@ -88,7 +89,9 @@ object MediaLibrary {
         return if (track > 0) track else null
     }
 
-    /** Reads every music file on shared storage into albums. Never throws. */
+    /**
+     * Reads every music file on shared storage into albums. Never throws.
+     */
     suspend fun scanLibrary(contentResolver: ContentResolver): List<Album> {
         return withContext(Dispatchers.IO) {
             try {
@@ -101,7 +104,7 @@ object MediaLibrary {
 
     private fun readRows(contentResolver: ContentResolver): List<AudioRow> {
         val uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        val projection = arrayOf(
+        val projection = listOfNotNull(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
@@ -114,7 +117,8 @@ object MediaLibrary {
             // Where the file sits, for the Folders tab: RELATIVE_PATH from
             // Android 10, the file path before.
             if (Build.VERSION.SDK_INT >= 29) MediaStore.Audio.Media.RELATIVE_PATH else MediaStore.Audio.Media.DATA,
-        )
+            if (Build.VERSION.SDK_INT >= 30) MediaStore.Audio.Media.ALBUM_ARTIST else null,
+        ).toTypedArray()
         val rows = mutableListOf<AudioRow>()
         val cursor: Cursor = contentResolver.query(
             uri,
@@ -133,7 +137,10 @@ object MediaLibrary {
             val trackCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
             val durationCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val addedCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
-            val folderCol = it.getColumnIndex(projection.last())
+            val folderCol = it.getColumnIndex(
+                if (Build.VERSION.SDK_INT >= 29) MediaStore.Audio.Media.RELATIVE_PATH else MediaStore.Audio.Media.DATA,
+            )
+            val albumArtistCol = if (Build.VERSION.SDK_INT >= 30) it.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST) else -1
             while (it.moveToNext()) {
                 val id = it.getLong(idCol)
                 rows += AudioRow(
@@ -148,6 +155,7 @@ object MediaLibrary {
                     uri = ContentUris.withAppendedId(uri, id).toString(),
                     dateAdded = it.getLong(addedCol),
                     folder = if (folderCol >= 0) FolderTree.normalize(it.getString(folderCol), fromFilePath = Build.VERSION.SDK_INT < 29) else null,
+                    albumArtist = if (albumArtistCol >= 0) it.getString(albumArtistCol) else null,
                 )
             }
         }

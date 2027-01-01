@@ -29,6 +29,8 @@ data class Track(
      */
     val partStartMs: Long = 0L,
     val partEndMs: Long = 0L,
+    /** Disc of a multi-disc album; 0 when the file doesn't say. */
+    val disc: Int = 0,
 ) {
     val isPart: Boolean get() = partEndMs > partStartMs
 }

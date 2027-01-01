@@ -45,14 +45,14 @@ object MediaLibrary {
 
     /**
      * Groups flat audio rows into albums sorted by artist then title, with
-     * tracks ordered by disc/track tag. Missing tags degrade gracefully:
+     * tracks ordered by disc, then track tag. Missing tags degrade gracefully:
      * unknown names, track numbers falling back to position, year 0.
      */
     fun groupIntoAlbums(rows: List<AudioRow>): List<Album> {
         return rows.groupBy { it.albumId }
             .map { (albumId, albumRows) ->
                 val ordered = albumRows.sortedWith(
-                    compareBy({ it.trackTag }, { it.title }),
+                    compareBy({ it.trackTag.disc().coerceAtLeast(1) }, { it.trackTag.normalizeTrackNumber() ?: 0 }, { it.title }),
                 )
                 val years = ordered.mapNotNull { it.year.takeIf { y -> y > 0 } }
                 Album(
@@ -69,6 +69,7 @@ object MediaLibrary {
                             uri = row.uri,
                             artist = row.artist.ifBlank { "Unknown artist" },
                             folder = row.folder,
+                            disc = row.trackTag.disc(),
                         )
                     },
                     artSeed = albumId,
@@ -88,6 +89,9 @@ object MediaLibrary {
         val track = this % 1000
         return if (track > 0) track else null
     }
+
+    /** The disc packed into a TRACK tag; 0 when the file doesn't say. */
+    fun Int.disc(): Int = if (this >= 1000) this / 1000 else 0
 
     /**
      * Reads every music file on shared storage into albums. Never throws.

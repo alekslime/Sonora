@@ -50,4 +50,11 @@ class CreditsTest {
         val edits = rows.associate { it.uri to TagEdit(album = "Lateralus") }
         assertEquals(3, MediaLibrary.groupIntoAlbums(TagEdits.apply(rows, edits)).single().tracks.size)
     }
+
+    @Test fun discsSortAndStayOnTheTrack() {
+        val rows = listOf(row("A", track = 2001), row("A", track = 2), row("A", track = 1001), row("A", track = 1003))
+        val tracks = MediaLibrary.groupIntoAlbums(rows).single().tracks
+        assertEquals(listOf(1, 2, 3, 1), tracks.map { it.number })
+        assertEquals(listOf(1, 0, 1, 2), tracks.map { it.disc })
+    }
 }

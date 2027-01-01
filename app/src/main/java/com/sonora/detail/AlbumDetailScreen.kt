@@ -103,7 +103,8 @@ fun AlbumDetailScreen(
     val art = rememberAlbumArtwork(album, ArtSize.HERO)
     val type = LocalSonoraTypography.current
     var menuFor by rememberSaveable { mutableStateOf<Int?>(null) }
-    val keys = remember(album.id) { album.tracks.indices.map { LikedStore.keyFor(album, it) } }
+    val keys = remember(album) { album.tracks.indices.map { LikedStore.keyFor(album, it) } }
+    val sides = remember(album) { Sides.of(album.tracks.map { it.disc }) }
     val allLiked = keys.isNotEmpty() && keys.all { LikedStore.isLiked(it) }
     val playingHere = session?.isPlaying == true && sessionKey != null && sessionKey in keys
 
@@ -212,9 +213,8 @@ fun AlbumDetailScreen(
                     modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 6.dp),
                 )
             }
-            val count = album.tracks.size
             album.tracks.forEachIndexed { index, track ->
-                Sides.sideStartingAt(index, count)?.let { side ->
+                sides.startingAt(index)?.let { side ->
                     item(key = "side$side") { SideHeader(side) }
                 }
                 item(key = "t$index") {
@@ -223,12 +223,12 @@ fun AlbumDetailScreen(
                         title = track.title,
                         subtitle = track.artist?.takeIf { it != album.artist },
                         number = track.number,
-                        code = Sides.code(index, count),
+                        code = sides.code(index),
                         nowPlaying = playing,
                         spinning = playing && session?.isPlaying == true,
                         onPlay = { onPlayTrack(index) },
                         onMore = { menuFor = index },
-                        divider = index < album.tracks.lastIndex && Sides.sideStartingAt(index + 1, count) == null,
+                        divider = index < album.tracks.lastIndex && sides.startingAt(index + 1) == null,
                     )
                 }
             }

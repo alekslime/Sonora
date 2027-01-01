@@ -312,6 +312,11 @@ fun SonoraApp() {
         }
         val library = source.state
 
+        // Music copied, downloaded or deleted while Spindle is open.
+        LaunchedEffect(Unit) {
+            com.sonora.data.MediaWatcher.changes(appContext.contentResolver).collect { source.mediaChanged() }
+        }
+
         // After two refusals Android stops showing the dialog and the
         // request returns at once; then only the app's settings can help.
         var deniedForGood by rememberSaveable { mutableStateOf(false) }

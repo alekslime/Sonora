@@ -91,6 +91,14 @@ internal class LibraryController(
         }
     }
 
+    /** The phone's music changed: pick it up, unless another screen has to be dealt with first. */
+    fun mediaChanged() {
+        when (state) {
+            is LibraryState.Ready, LibraryState.Empty, LibraryState.Failed -> rescan(quiet = true)
+            else -> Unit
+        }
+    }
+
     private fun accept(albums: List<Album>) {
         // Nothing new: keep the same list, and everything derived from it.
         if ((state as? LibraryState.Ready)?.albums == albums) return

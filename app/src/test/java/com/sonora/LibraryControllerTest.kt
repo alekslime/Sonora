@@ -85,6 +85,16 @@ class LibraryControllerTest {
         assertSame(first, (library.state as LibraryState.Ready).albums)
     }
 
+    @Test fun newMusicShowsUpButNeverEndsTheDemo() = runBlocking {
+        library.load()
+        answer = { albums("Lateralus") }
+        library.mediaChanged()
+        assertEquals(LibraryState.Ready(albums("Lateralus")), library.state)
+        library.showDemo()
+        library.mediaChanged()
+        assertTrue(library.state is LibraryState.Demo)
+    }
+
     @Test fun withoutPermissionNothingIsScanned() = runBlocking {
         permitted = false
         answer = { error("scanned") }

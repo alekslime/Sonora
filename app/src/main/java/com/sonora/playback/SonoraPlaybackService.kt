@@ -694,11 +694,11 @@ class SonoraPlaybackService : MediaLibraryService() {
         }
         val library = com.sonora.data.LibraryHolder.albums.orEmpty()
         // Album shuffle plays each record in order.
-        val shuffled = state.shuffle && !state.shuffleAlbums
+        val asAlbums = if (state.shuffle) state.shuffleAlbums else !com.sonora.nowplaying.QueueIds.isQueue(queue.id)
         val from = vinylFrom
-        if (from.size != 3 || from[0] !== queue || from[1] !== library || from[2] != shuffled) {
-            vinylFrom = listOf(queue, library, shuffled)
-            VinylPlan.edges = VinylEdges.of(queue, shuffled, library)
+        if (from.size != 3 || from[0] !== queue || from[1] !== library || from[2] != asAlbums) {
+            vinylFrom = listOf(queue, library, asAlbums)
+            VinylPlan.edges = VinylEdges.of(queue, asAlbums, library)
         }
         findTail(queue, state.trackIndex)
         if (pollTicks % LIKE_TICKS == 0) state.previewNext()?.let { findTail(queue, it) }

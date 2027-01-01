@@ -8,15 +8,15 @@ import com.sonora.detail.Sides
 data class VinylEdge(val starts: Boolean, val stops: Boolean)
 
 /**
- * Where the record starts and stops. A song on its own (shuffle, liked
- * songs, a playlist) does both. Songs that follow each other on an album
- * run on, wherever they are played from: the record only stops after the
- * last song of each side, and starts with the first. Pure.
+ * Where the record starts and stops. Played as an album, it only starts
+ * with the first song of each side and stops after the last. Anywhere
+ * else (an artist's songs, a playlist, liked songs, shuffle) every song
+ * is on its own and does both, also next to its album neighbours. Pure.
  */
 object VinylEdges {
 
-    /** By song address, for everything in [queue]. */
-    fun of(queue: Album, shuffled: Boolean, library: List<Album>): Map<String, VinylEdge> {
+    /** By song address, for everything in [queue]; [asAlbums] when records are being played in their own order. */
+    fun of(queue: Album, asAlbums: Boolean, library: List<Album>): Map<String, VinylEdge> {
         val records = HashMap<String, Record?>()
         val byId by lazy { library.associateBy { it.id } }
         fun record(id: String) = records.getOrPut(id) { (byId[id] ?: queue.takeIf { it.id == id })?.let(::Record) }
@@ -24,7 +24,7 @@ object VinylEdges {
         /** [b] comes right after [a] on the same side of the same record. */
         fun runsOn(a: Track, b: Track): Boolean {
             val id = a.albumId ?: queue.id
-            if (shuffled || id != (b.albumId ?: queue.id)) return false
+            if (!asAlbums || id != (b.albumId ?: queue.id)) return false
             val record = record(id) ?: return false
             val at = record.places[a.uri] ?: return false
             return record.places[b.uri] == at + 1 && record.sides.startingAt(at + 1) == null

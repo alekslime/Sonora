@@ -29,6 +29,10 @@ object VinylPlan {
     @Volatile
     var edges: Map<String, VinylEdge> = emptyMap()
 
+    /** Whether the needle is heard too. */
+    @Volatile
+    var crackle = true
+
     /** Where songs' sound dies away ([SongTail]), as far as known. */
     val audibleEndsUs = ConcurrentHashMap<String, Long>()
 
@@ -114,6 +118,7 @@ class VinylSink(sink: AudioSink) : ForwardingAudioSink(sink) {
         val song = song ?: return null
         val atUs = timeUs - song.offsetUs
         val edge = song.uri?.let { VinylPlan.edges[it] }
+        motor.crackle = VinylPlan.crackle
         if (fresh) {
             fresh = false
             motor.start(spinUp = edge?.starts == true && atUs < START_US)

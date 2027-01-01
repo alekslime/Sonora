@@ -1,24 +1,29 @@
 package com.sonora.playback
 
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.roundToLong
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * A turntable's motor for decoded sound: a song spins up to speed when
- * the record starts and slows to a stop, pitch falling, when it ends.
+ * A turntable and a DJ's hand for decoded sound. A song starts with a
+ * short scratch of its first note and spins up to speed; it ends with the
+ * record pulled back and forth twice, then slowing to a stop, pitch
+ * falling. [crackle] adds the needle's noise around both.
  *
  * As many frames come out as go in, so the player's clock, the seek bar
  * and the lyrics never notice. Slowing down means falling behind the
  * incoming audio ([lag]); a stop uses the silence after the song for
  * that, and only eats into the song when there is none. Most songs open
  * with a moment of silence, so spinning up waits for the first sound; it
- * leaves the song [SPIN_LOSS_SECS] behind until it ends. Pure; one thread.
+ * leaves the song [START_LOSS_SECS] behind until it ends. Pure; one thread.
  */
 class VinylMotor(private val rate: Int, private val channels: Int) {
 
-    private enum class State { PLAYING, WAITING, SPIN_UP, BRAKING, STOPPED }
+    private enum class State { PLAYING, WAITING, CHIRP, SPIN_UP, SCRATCH, BRAKING, STOPPED }
 
     private var state = State.PLAYING
 
@@ -27,12 +32,18 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
     private var step = 0L
     private var steps = 1L
 
+    /** Pops and surface noise while the record starts and stops. */
+    var crackle = false
+    private val needle = NeedleNoise(rate)
+
+    private val chirpFrames = (CHIRP_SECS * rate).toLong()
+    private val scratchFrames = (SCRATCH_SECS * rate).toLong()
     private val spinFrames = (SPIN_SECS * rate).toLong()
     private val brakeFrames = (BRAKE_SECS * rate).toLong()
 
     /** The last stretch of input, allocated when first needed. */
     private var ring = FloatArray(0)
-    private val ringFrames = ((SPIN_LOSS_SECS + BRAKE_SECS) * rate).toInt() + 8
+    private val ringFrames = ((START_LOSS_SECS + 2 * SCRATCH_SECS + BRAKE_SECS) * rate).toInt() + 8
     private var written = 0L
 
     /** A new song (or a new spot in one) begins; [spinUp] when the record starts with it. */
@@ -41,7 +52,7 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
             lag = 0.0
             written = 0L
             begin(State.WAITING, (MAX_WAIT_SECS * rate).toLong())
-        } else if (state == State.BRAKING || state == State.STOPPED) {
+        } else if (state == State.SCRATCH || state == State.BRAKING || state == State.STOPPED) {
             lag = 0.0
             written = 0L
             state = State.PLAYING
@@ -56,11 +67,12 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
         state = State.PLAYING
         lag = 0.0
         written = 0L
+        needle.stop()
     }
 
     /** Whether frames [at] until [at]+[frames] of the song need [process]; if not, play them untouched. */
     fun needed(at: Long, frames: Int, end: Long?, audibleEnd: Long?): Boolean =
-        state != State.PLAYING || lag > 0.0 || (end != null && at + frames > brakeAt(end, audibleEnd))
+        state != State.PLAYING || lag > 0.0 || needle.heard || (end != null && at + frames > brakeAt(end, audibleEnd))
 
     /**
      * Works on interleaved [data] in place. [at] is its place in the song;
@@ -77,16 +89,18 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
             if (state == State.WAITING) {
                 if (!isSound(data, i)) {
                     if (++step >= steps) state = State.PLAYING
+                    addNoise(data, i * channels, 1.0)
                     continue
                 }
-                begin(State.SPIN_UP, spinFrames)
+                begin(State.CHIRP, chirpFrames)
             }
             val slot = (written % ringFrames).toInt() * channels
             for (c in 0 until channels) ring[slot + c] = data[i * channels + c]
             written++
             // Joined too late (a seek into the last moment): let it just end.
             if (state == State.PLAYING && pos >= brakeAt && pos <= lastCall) {
-                begin(State.BRAKING, minOf(brakeFrames, end!! - pos))
+                val left = end!! - pos
+                if (left >= scratchFrames + brakeFrames / 2) begin(State.SCRATCH, scratchFrames) else begin(State.BRAKING, minOf(brakeFrames, left))
             }
             // The stated length was wrong and the song goes on: so does the record.
             if (state == State.STOPPED && end != null && pos > end + rate) {
@@ -97,17 +111,25 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
             lag += 1.0 - speed
             if (state == State.STOPPED) {
                 for (c in 0 until channels) data[i * channels + c] = 0f
+                addNoise(data, i * channels, 0.0)
                 continue
             }
             val gain = when (state) {
                 // Loud enough from the first turn for the rising pitch to be heard.
                 State.SPIN_UP -> speed.pow(SPIN_GAIN).toFloat()
-                State.BRAKING -> sqrt(speed).toFloat()
+                State.BRAKING, State.CHIRP, State.SCRATCH -> sqrt(abs(speed)).coerceAtMost(1.0).toFloat()
                 else -> 1f
             }
             read(data, i * channels, gain)
-            advance()
+            addNoise(data, i * channels, speed)
+            advance(end?.let { it - pos } ?: Long.MAX_VALUE)
         }
+    }
+
+    private fun addNoise(data: FloatArray, offset: Int, speed: Double) {
+        val around = crackle && state != State.PLAYING && state != State.STOPPED
+        val noise = needle.next(around, abs(speed).coerceAtMost(1.0).toFloat())
+        if (noise != 0f) for (c in 0 until channels) data[offset + c] += noise
     }
 
     private fun isSound(data: FloatArray, frame: Int): Boolean =
@@ -119,15 +141,17 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
         steps = length.coerceAtLeast(1L)
     }
 
-    private fun advance() {
-        if (state != State.SPIN_UP && state != State.BRAKING) return
-        if (++step < steps) return
-        if (state == State.SPIN_UP) {
-            // A whole number of frames behind copies the sound exactly.
-            lag = lag.roundToLong().toDouble()
-            state = State.PLAYING
-        } else {
-            state = State.STOPPED
+    private fun advance(left: Long) {
+        if (state == State.PLAYING || ++step < steps) return
+        when (state) {
+            State.CHIRP -> begin(State.SPIN_UP, spinFrames)
+            State.SCRATCH -> begin(State.BRAKING, minOf(brakeFrames, left))
+            State.SPIN_UP -> {
+                // A whole number of frames behind copies the sound exactly.
+                lag = lag.roundToLong().toDouble()
+                state = State.PLAYING
+            }
+            else -> state = State.STOPPED
         }
     }
 
@@ -135,6 +159,10 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
         val t = step.toDouble() / steps
         return when (state) {
             State.PLAYING, State.WAITING -> 1.0
+            // Pushed forward and pulled back to where it was.
+            State.CHIRP -> CHIRP_REACH / CHIRP_SECS * PI * sin(2 * PI * t)
+            // Twice back and forth, hardest in the middle, leaving and rejoining normal speed.
+            State.SCRATCH -> cos(4 * PI * t) * (1.0 + SCRATCH_FORCE * sin(PI * t).pow(2))
             State.SPIN_UP -> 1.0 - (1.0 - t).pow(SPIN_CURVE)
             State.BRAKING -> (1.0 - t).pow(BRAKE_CURVE)
             State.STOPPED -> 0.0
@@ -154,10 +182,10 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
 
     /** Where to let go, so that the record stands still just as the sound runs out. */
     private fun brakeAt(end: Long, audibleEnd: Long?): Long =
-        minOf((minOf(audibleEnd ?: end, end) + lag - brakeFrames * BRAKE_SHARE).toLong(), end - brakeFrames)
+        minOf((minOf(audibleEnd ?: end, end) + lag - brakeFrames * BRAKE_SHARE).toLong(), end - brakeFrames - scratchFrames)
 
     companion object {
-        const val SPIN_SECS = 1.5
+        const val SPIN_SECS = 1.2
         private const val SPIN_CURVE = 1.6
         private const val SPIN_GAIN = 0.3
 
@@ -166,8 +194,15 @@ class VinylMotor(private val rate: Int, private val channels: Int) {
 
         /** A song this quiet for this long is a quiet song: leave it be. */
         private const val MAX_WAIT_SECS = 5.0
-        const val BRAKE_SECS = 1.8
-        const val SPIN_LOSS_SECS = SPIN_SECS / (SPIN_CURVE + 1.0)
+        const val BRAKE_SECS = 1.6
+
+        const val CHIRP_SECS = 0.4
+
+        /** Seconds of the song's opening that the first scratch runs over. */
+        private const val CHIRP_REACH = 0.16
+        const val SCRATCH_SECS = 0.7
+        private const val SCRATCH_FORCE = 1.2
+        const val START_LOSS_SECS = CHIRP_SECS + SPIN_SECS / (SPIN_CURVE + 1.0)
         private const val BRAKE_CURVE = 1.3
 
         /** Part of a stop's length that the song still moves on by. */

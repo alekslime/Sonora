@@ -49,9 +49,9 @@ class VinylMotorTest {
         val song = tone(10.0)
         val out = play(motor, song, stops = true)
         // Untouched until it lets go.
-        for (i in 0 until (8.1 * rate).toInt()) assertEquals(song[i], out[i], 0f)
-        val early = crossings(out, 8.2, 8.6)
-        val late = crossings(out, 9.2, 9.6)
+        for (i in 0 until (7.5 * rate).toInt()) assertEquals(song[i], out[i], 0f)
+        val early = crossings(out, 8.45, 8.75)
+        val late = crossings(out, 9.4, 9.7)
         assertTrue("$early then $late", late in 1 until early / 2 + 1)
         assertEquals(0f, out.last(), 0.02f)
     }
@@ -64,10 +64,10 @@ class VinylMotorTest {
         val out = play(motor, song, stops = true, audibleEnd = (sound * rate).toLong())
         // Lets go while there is sound, and is still heard after the song's own end.
         val letGo = sound - VinylMotor.BRAKE_SECS * VinylMotor.BRAKE_SHARE
-        assertTrue(crossings(out, letGo, sound) < crossings(song, letGo, sound))
+        assertFalse(song.copyOfRange((letGo * rate).toInt() + 200, (sound * rate).toInt()).contentEquals(out.copyOfRange((letGo * rate).toInt() + 200, (sound * rate).toInt())))
         assertTrue((0 until rate / 2).any { abs(out[(sound * rate).toInt() + it]) > 0.1f })
         // Standing still, it stays quiet.
-        for (i in ((letGo + VinylMotor.BRAKE_SECS + 0.01) * rate).toInt() until out.size) assertEquals(0f, out[i], 0f)
+        for (i in ((letGo + VinylMotor.SCRATCH_SECS + VinylMotor.BRAKE_SECS + 0.01) * rate).toInt() until out.size) assertEquals(0f, out[i], 0f)
     }
 
     @Test fun spinsUpThenPlaysTheSongExactlyALittleBehind() {
@@ -75,8 +75,8 @@ class VinylMotorTest {
         motor.start(spinUp = true)
         val song = tone(5.0)
         val out = play(motor, song, stops = false)
-        assertTrue(crossings(out, 0.0, 0.5) * 2 < crossings(song, 0.0, 0.5))
-        val behind = (VinylMotor.SPIN_LOSS_SECS * rate).toInt()
+        assertTrue(crossings(out, 0.4, 0.8) * 2 < crossings(song, 0.4, 0.8))
+        val behind = (VinylMotor.START_LOSS_SECS * rate).toInt()
         val lag = (behind - 3..behind + 3).first { d -> (2 * rate until 3 * rate).all { out[it] == song[it - d] } }
         assertTrue((3 * rate until out.size).all { out[it] == song[it - lag] })
     }
@@ -87,7 +87,7 @@ class VinylMotorTest {
         val silence = 2 * rate
         val out = play(motor, FloatArray(silence) { 0.001f } + tone(4.0), stops = false)
         assertTrue((0 until silence).all { out[it] == 0.001f })
-        assertTrue(crossings(out, 2.0, 2.5) in 5..50)
+        assertTrue(crossings(out, 2.4, 2.8) in 5..40)
         assertTrue(crossings(out, 4.0, 5.0) in 199..201)
     }
 
@@ -122,6 +122,39 @@ class VinylMotorTest {
         val buffer = last.copyOf()
         motor.process(buffer, buffer.size, end - buffer.size, end, null)
         assertTrue(last.contentEquals(buffer))
+    }
+
+    /** A rising ramp shows which way, and how far, the record moves. */
+    @Test fun theRecordIsPulledBackTwiceBeforeItStops() {
+        val motor = VinylMotor(rate, 1)
+        motor.start(spinUp = false)
+        val song = FloatArray(10 * rate) { it.toFloat() }
+        val scratchFrom = ((10 - VinylMotor.SCRATCH_SECS - VinylMotor.BRAKE_SECS) * rate).toInt()
+        val out = song.copyOf()
+        motor.process(out, out.size, 0, out.size.toLong(), null)
+        // Full volume wherever the record moves at speed: undo nothing, just count turns there.
+        var back = 0
+        var goingBack = false
+        for (i in scratchFrom + 1 until scratchFrom + (VinylMotor.SCRATCH_SECS * rate).toInt()) {
+            val d = out[i] - out[i - 1]
+            val fast = out[i] > 0.97f * scratchFrom * 0.9f && kotlin.math.abs(d) in 1.05f..3f
+            if (fast && d < 0 && !goingBack) { back++; goingBack = true }
+            if (fast && d > 0) goingBack = false
+        }
+        assertEquals(2, back)
+        assertTrue(out.all { it in 0f..song.last() })
+    }
+
+    @Test fun theNeedleIsHeardOnlyAroundStartsAndStops() {
+        val motor = VinylMotor(rate, 1)
+        motor.crackle = true
+        motor.start(spinUp = true)
+        val song = FloatArray(rate) + tone(14.0)
+        val out = play(motor, song, stops = true)
+        assertTrue((rate / 2 until rate).any { out[it] != 0f })
+        assertTrue((0 until rate).all { abs(out[it]) < 0.25f })
+        val behind = (4 * rate..4 * rate).first().let { at -> (0..2 * rate).first { d -> (at until at + 400).all { out[it] == song[it - d] } } }
+        assertTrue((4 * rate until 12 * rate).all { out[it] == song[it - behind] })
     }
 
     @Test fun channelsStayApart() {

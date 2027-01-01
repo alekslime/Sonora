@@ -39,6 +39,7 @@ class VinylPlaybackTest {
     }
 
     @After fun clean() {
+        VinylPlan.crackle = true
         VinylPlan.edges = emptyMap()
     }
 
@@ -96,6 +97,7 @@ class VinylPlaybackTest {
     /** Everything that reaches the speaker while [songs] play through. */
     private fun play(songs: List<String>): List<Short> {
         synchronized(heard) { heard.clear() }
+        VinylPlan.crackle = false
         VinylPlan.edges = songs.associateWith { VinylEdge(starts = true, stops = true) }
         val done = CountDownLatch(1)
         lateinit var player: ExoPlayer
@@ -124,10 +126,10 @@ class VinylPlaybackTest {
 
     private fun check(kind: String, songs: List<String>) {
         val sound = play(songs)
-        val pitches = (0 until songs.size).map { s -> listOf(0.0, 0.25, 0.5, 1.0, 3.0, 6.0, 6.5).map { pitch(sound, s * seconds + it) } }
+        val pitches = (0 until songs.size).map { s -> listOf(0.0, 0.4, 0.65, 1.0, 3.0, 5.5, 6.6).map { pitch(sound, s * seconds + it) } }
         Log.i("VinylTest", "$kind ${sound.size / rate.toFloat()} s: $pitches")
         for (p in pitches) {
-            assertTrue("$kind spins up: $pitches", p.first() < 200 && p[2] < 400)
+            assertTrue("$kind spins up: $pitches", p[1] < 200 && p[2] < 400)
             assertTrue("$kind plays true: $pitches", p[4] in 430..450)
             assertTrue("$kind slows down: $pitches", p.last() < 250)
         }

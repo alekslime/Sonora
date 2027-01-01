@@ -29,7 +29,12 @@ class VinylSinkTest {
     } as AudioSink
     private val sink = VinylSink(speaker)
 
+    @org.junit.Before fun quiet() {
+        VinylPlan.crackle = false
+    }
+
     @After fun clean() {
+        VinylPlan.crackle = true
         VinylPlan.edges = emptyMap()
     }
 

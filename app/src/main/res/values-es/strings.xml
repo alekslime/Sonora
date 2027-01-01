@@ -63,6 +63,11 @@
     <string name="library_empty_title">Tu biblioteca está vacía</string>
     <string name="library_empty_body">No se encontró audio reproducible en este dispositivo. Copia música al teléfono y vuelve a escanear, o explora la demo mientras tanto.</string>
     <string name="rescan">Volver a escanear</string>
+    <string name="scan_failed">Error al escanear</string>
+    <string name="scan_failed_title">No se pudo leer tu música</string>
+    <string name="scan_failed_body">El índice de música del teléfono no respondió. Tus archivos están bien; inténtalo de nuevo en un momento.</string>
+    <string name="try_again">Reintentar</string>
+    <string name="rescan_failed">No se pudo volver a escanear. Tu biblioteca no ha cambiado.</string>
     <string name="try_demo">Probar la demo</string>
     <string name="reading_library">Leyendo tu biblioteca</string>
     <string name="gate_offline">Siempre sin conexión</string>

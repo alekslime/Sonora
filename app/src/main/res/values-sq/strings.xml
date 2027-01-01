@@ -63,6 +63,11 @@
     <string name="library_empty_title">Biblioteka jote është bosh</string>
     <string name="library_empty_body">Nuk u gjet audio që luhet në këtë pajisje. Kopjo muzikë në telefon dhe skano përsëri, ose eksploro demon ndërkohë.</string>
     <string name="rescan">Skano përsëri</string>
+    <string name="scan_failed">Skanimi dështoi</string>
+    <string name="scan_failed_title">Muzika jote nuk u lexua dot</string>
+    <string name="scan_failed_body">Indeksi i muzikës në telefon nuk u përgjigj. Skedarët e tu janë në rregull; provo përsëri pas pak.</string>
+    <string name="try_again">Provo përsëri</string>
+    <string name="rescan_failed">Skanimi dështoi. Biblioteka jote nuk ka ndryshuar.</string>
     <string name="try_demo">Provo demon</string>
     <string name="reading_library">Po lexohet biblioteka</string>
     <string name="gate_offline">Gjithmonë offline</string>

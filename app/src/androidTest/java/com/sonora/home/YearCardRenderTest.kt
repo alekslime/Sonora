@@ -21,7 +21,7 @@ class YearCardRenderTest {
     @Test
     fun renders() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        val albums = runBlocking { MediaLibrary.scanLibrary(ctx.contentResolver) }
+        val albums = runBlocking { MediaLibrary.scanLibrary(ctx.contentResolver)!! }
         val album = albums.firstOrNull { it.title.contains("Lateralus", true) } ?: albums.first()
         val songs = album.tracks.indices.take(3).map { RecapSong(LikedEntry(album, it), 20 - it) }
         val recap = YearRecap(

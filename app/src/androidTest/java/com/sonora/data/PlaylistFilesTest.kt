@@ -19,7 +19,7 @@ class PlaylistFilesTest {
     @Test
     fun roundTrip(): Unit = runBlocking {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        val albums = MediaLibrary.scanLibrary(ctx.contentResolver)
+        val albums = MediaLibrary.scanLibrary(ctx.contentResolver)!!
         val keys = LibraryIndex.of(albums).entries.take(3).map { LikedStore.keyFor(it.album, it.trackIndex) }
         val file = File(ctx.cacheDir, "roundtrip.m3u8")
         val written = PlaylistFiles.export(ctx, Uri.fromFile(file), Playlist("t", "Round trip", keys), albums)

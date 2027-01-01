@@ -65,6 +65,11 @@
     <string name="library_empty_title">Your library is empty</string>
     <string name="library_empty_body">No playable audio turned up on this device. Copy some music onto the phone, then rescan, or explore the demo meanwhile.</string>
     <string name="rescan">Rescan</string>
+    <string name="scan_failed">Scan failed</string>
+    <string name="scan_failed_title">Couldn\'t read your music</string>
+    <string name="scan_failed_body">Your phone\'s music index didn\'t answer. Your files are fine; try again in a moment.</string>
+    <string name="try_again">Try again</string>
+    <string name="rescan_failed">Couldn\'t rescan. Your library is unchanged.</string>
     <string name="try_demo">Try the demo</string>
     <string name="reading_library">Reading your library</string>
     <string name="gate_offline">Offline, always</string>

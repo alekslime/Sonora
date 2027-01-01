@@ -94,6 +94,7 @@ import com.sonora.browse.ArtistDetailScreen
 import com.sonora.browse.BrowseScreen
 import com.sonora.browse.EmptyLibraryScreen
 import com.sonora.browse.FavoritePartsScreen
+import com.sonora.browse.LibraryFailedScreen
 import com.sonora.browse.LibraryGateScreen
 import com.sonora.browse.LikedScreen
 import com.sonora.browse.PlaylistDetailScreen
@@ -101,8 +102,6 @@ import com.sonora.data.Album
 import com.sonora.data.LibraryIndex
 import com.sonora.data.LibraryLists
 import com.sonora.data.MediaLibrary
-import com.sonora.data.LibraryHolder
-import com.sonora.data.MockLibrary
 import com.sonora.data.PlaybackSnapshot
 import com.sonora.data.SonoraPrefs
 import com.sonora.data.audioLibraryPermission
@@ -280,19 +279,10 @@ private val StackSaver = Saver<List<Destination>, ArrayList<String>>(
     restore = { routes -> routes.map { DestinationSaver.restore(it)!! } },
 )
 
-/** M5 library source: real scan, permission gate, empty state, or demo. */
 /** Lets the splash screen hold until the first real frame is ready. */
 object AppStartup {
     @Volatile
     var ready: Boolean = false
-}
-
-private sealed interface LibraryState {
-    data object Loading : LibraryState
-    data object NeedsPermission : LibraryState
-    data object Empty : LibraryState
-    data class Ready(val albums: List<Album>) : LibraryState
-    data class Demo(val albums: List<Album>) : LibraryState
 }
 
 /**
@@ -310,42 +300,17 @@ fun SonoraApp() {
         val colors = LocalSonoraColors.current
         val appContext = LocalContext.current.applicationContext
         val scope = rememberCoroutineScope()
-        var library by remember { mutableStateOf<LibraryState>(LibraryState.Loading) }
-
-        suspend fun refreshLibrary() {
-            if (ContextCompat.checkSelfPermission(appContext, audioLibraryPermission()) !=
-                PackageManager.PERMISSION_GRANTED
-            ) {
-                library = LibraryState.NeedsPermission
-                return
-            }
-            library = LibraryState.Loading
-            val albums = MediaLibrary.scanLibrary(appContext.contentResolver)
-            LibraryHolder.publish(albums)
-            library = if (albums.isEmpty()) LibraryState.Empty else LibraryState.Ready(albums)
+        val source = remember {
+            LibraryController(
+                scope = scope,
+                permitted = {
+                    ContextCompat.checkSelfPermission(appContext, audioLibraryPermission()) == PackageManager.PERMISSION_GRANTED
+                },
+                onRescanFailed = { Toast.makeText(appContext, tr(R.string.rescan_failed), Toast.LENGTH_LONG).show() },
+                scan = { MediaLibrary.scanLibrary(appContext.contentResolver) },
+            )
         }
-
-        var refreshing by remember { mutableStateOf(false) }
-
-        /** Pull-to-rescan: re-scans without flashing the loading screen. */
-        fun rescan() {
-            scope.launch {
-                if (refreshing) return@launch
-                if (ContextCompat.checkSelfPermission(appContext, audioLibraryPermission()) !=
-                    PackageManager.PERMISSION_GRANTED
-                ) {
-                    return@launch
-                }
-                refreshing = true
-                try {
-                    val albums = MediaLibrary.scanLibrary(appContext.contentResolver)
-                    LibraryHolder.publish(albums)
-                    library = if (albums.isEmpty()) LibraryState.Empty else LibraryState.Ready(albums)
-                } finally {
-                    refreshing = false
-                }
-            }
-        }
+        val library = source.state
 
         // After two refusals Android stops showing the dialog and the
         // request returns at once; then only the app's settings can help.
@@ -356,14 +321,14 @@ fun SonoraApp() {
                 val activity = hostActivity
                 deniedForGood = !granted && activity != null &&
                     !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, audioLibraryPermission())
-                scope.launch { refreshLibrary() }
+                scope.launch { source.load() }
             }
         // Coming back from the settings screen: look again.
         val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
         androidx.compose.runtime.DisposableEffect(lifecycle) {
             val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && library == LibraryState.NeedsPermission) {
-                    scope.launch { refreshLibrary() }
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && source.state == LibraryState.NeedsPermission) {
+                    scope.launch { source.load() }
                 }
             }
             lifecycle.addObserver(observer)
@@ -378,8 +343,8 @@ fun SonoraApp() {
             ThemeStore.replace(SonoraPrefs.loadTheme(appContext))
             // Song detail edits shape the scan, so they come first.
             com.sonora.data.TagEditStore.replace(SonoraPrefs.loadTagEdits(appContext))
-            launch { refreshLibrary() }
-            launch { com.sonora.data.TagEditStore.changed.collect { rescan() } }
+            launch { source.load() }
+            launch { com.sonora.data.TagEditStore.changed.collect { source.rescan() } }
             AudioStudioStore.replace(SonoraPrefs.loadStudio(appContext))
             GestureConfigStore.replace(SonoraPrefs.loadGestures(appContext))
             com.sonora.nowplaying.FavoriteParts.title = tr(R.string.favorite_parts)
@@ -662,12 +627,16 @@ fun SonoraApp() {
                             permissionLauncher.launch(audioLibraryPermission())
                         }
                     },
-                    onTryDemo = { library = LibraryState.Demo(MockLibrary.albums) },
+                    onTryDemo = { source.showDemo() },
                     deniedForGood = deniedForGood,
                 )
                 LibraryState.Empty -> EmptyLibraryScreen(
-                    onRescan = { scope.launch { refreshLibrary() } },
-                    onTryDemo = { library = LibraryState.Demo(MockLibrary.albums) },
+                    onRescan = { scope.launch { source.load() } },
+                    onTryDemo = { source.showDemo() },
+                )
+                LibraryState.Failed -> LibraryFailedScreen(
+                    onRetry = { scope.launch { source.load() } },
+                    onTryDemo = { source.showDemo() },
                 )
                 else -> Unit // Ready/Demo carry albums; unreachable here.
             }
@@ -690,7 +659,7 @@ fun SonoraApp() {
                 return libraryAlbums.first()
             }
             val exitDemo: (() -> Unit)? = if (isDemo) {
-                { scope.launch { refreshLibrary() } }
+                { scope.launch { source.load() } }
             } else {
                 null
             }
@@ -824,8 +793,8 @@ fun SonoraApp() {
                                 onOpenAlbum = { push(Destination.Detail(it.id)) },
                                 demo = isDemo,
                                 onExitDemo = exitDemo,
-                                isRefreshing = refreshing,
-                                onRefresh = ::rescan,
+                                isRefreshing = source.refreshing,
+                                onRefresh = { source.rescan() },
                                 onPlaySong = { entry, context ->
                                     playQueue(entry, context, QueueSpecs.all(context.size))
                                 },
@@ -1112,7 +1081,7 @@ fun SonoraApp() {
                             onDismiss = { settingsOpen = false },
                             onOpenStudio = { studioOpen = true },
                             onOpenSleep = { sleepOpen = true },
-                            onRescan = if (isDemo) null else ::rescan,
+                            onRescan = if (isDemo) null else ({ source.rescan() }),
                             onOpenDriving = {
                                 if (session != null) {
                                     drivingOpen = true

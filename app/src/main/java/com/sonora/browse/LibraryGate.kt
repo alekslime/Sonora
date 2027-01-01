@@ -92,6 +92,26 @@ fun EmptyLibraryScreen(
     )
 }
 
+/** The phone's media index could not be read; the music itself is fine. */
+@Composable
+fun LibraryFailedScreen(
+    onRetry: () -> Unit,
+    onTryDemo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GateScaffold(
+        kicker = tr(R.string.scan_failed),
+        title = tr(R.string.scan_failed_title),
+        body = tr(R.string.scan_failed_body),
+        primaryLabel = tr(R.string.try_again),
+        onPrimary = onRetry,
+        secondaryLabel = tr(R.string.try_demo),
+        onSecondary = onTryDemo,
+        modifier = modifier,
+        breathing = false,
+    )
+}
+
 /** Shown while a large library is being read (after the splash lets go). */
 @Composable
 fun LibraryLoadingScreen(modifier: Modifier = Modifier) {

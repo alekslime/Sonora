@@ -63,6 +63,11 @@
     <string name="library_empty_title">Deine Bibliothek ist leer</string>
     <string name="library_empty_body">Auf diesem Gerät wurde keine abspielbare Musik gefunden. Kopier Musik aufs Telefon und such erneut, oder schau dir solange die Demo an.</string>
     <string name="rescan">Erneut suchen</string>
+    <string name="scan_failed">Einlesen fehlgeschlagen</string>
+    <string name="scan_failed_title">Deine Musik ließ sich nicht lesen</string>
+    <string name="scan_failed_body">Das Musikverzeichnis des Telefons hat nicht geantwortet. Deinen Dateien ist nichts passiert; versuch es gleich noch einmal.</string>
+    <string name="try_again">Erneut versuchen</string>
+    <string name="rescan_failed">Einlesen fehlgeschlagen. Deine Bibliothek ist unverändert.</string>
     <string name="try_demo">Demo ausprobieren</string>
     <string name="reading_library">Bibliothek wird gelesen</string>
     <string name="gate_offline">Immer offline</string>

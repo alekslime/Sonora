@@ -6,6 +6,7 @@ import android.content.ContentUris
 import android.database.Cursor
 import android.os.Build
 import android.provider.MediaStore
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -94,19 +95,21 @@ object MediaLibrary {
     fun Int.disc(): Int = if (this >= 1000) this / 1000 else 0
 
     /**
-     * Reads every music file on shared storage into albums. Never throws.
+     * Reads every music file on shared storage into albums. Never throws:
+     * null means the scan failed, which is not the same as having no music.
      */
-    suspend fun scanLibrary(contentResolver: ContentResolver): List<Album> {
+    suspend fun scanLibrary(contentResolver: ContentResolver): List<Album>? {
         return withContext(Dispatchers.IO) {
             try {
-                groupIntoAlbums(TagEdits.apply(readRows(contentResolver), TagEditStore.edits))
-            } catch (_: Exception) {
-                emptyList()
+                readRows(contentResolver)?.let { groupIntoAlbums(TagEdits.apply(it, TagEditStore.edits)) }
+            } catch (e: Exception) {
+                Log.w("Spindle", "Library scan failed", e)
+                null
             }
         }
     }
 
-    private fun readRows(contentResolver: ContentResolver): List<AudioRow> {
+    private fun readRows(contentResolver: ContentResolver): List<AudioRow>? {
         val uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val projection = listOfNotNull(
             MediaStore.Audio.Media._ID,
@@ -130,7 +133,7 @@ object MediaLibrary {
             MediaStore.Audio.Media.IS_MUSIC + " != 0",
             null,
             MediaStore.Audio.Media.ARTIST + ", " + MediaStore.Audio.Media.ALBUM,
-        ) ?: return emptyList()
+        ) ?: return null
         cursor.use {
             val idCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val titleCol = it.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)

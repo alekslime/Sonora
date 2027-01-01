@@ -13,7 +13,7 @@ class FolderScanTest {
     @Test
     fun realLibraryHasFolders() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        val albums = runBlocking { MediaLibrary.scanLibrary(ctx.contentResolver) }
+        val albums = runBlocking { MediaLibrary.scanLibrary(ctx.contentResolver)!! }
         val withFolder = albums.sumOf { a -> a.tracks.count { it.folder != null } }
         val tree = FolderTree.build(albums)
         android.util.Log.i("FolderScan", "songs with folder=$withFolder top=" + tree.children.joinToString { "${it.name}(${it.totalSongs}; ${it.children.size} sub)" })

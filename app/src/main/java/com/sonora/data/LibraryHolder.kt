@@ -31,7 +31,8 @@ object LibraryHolder {
             if (ContextCompat.checkSelfPermission(app, audioLibraryPermission()) != PackageManager.PERMISSION_GRANTED) {
                 return@withLock emptyList()
             }
-            MediaLibrary.scanLibrary(app.contentResolver).also { albums = it }
+            // A failed scan is not kept, so the next caller tries again.
+            MediaLibrary.scanLibrary(app.contentResolver)?.also { albums = it } ?: emptyList()
         }
     }
 }
